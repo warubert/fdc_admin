@@ -15,7 +15,7 @@ export interface paths {
         put?: never;
         /**
          * Authenticate an administrative user
-         * @description Limited to 30 requests per minute per direct client IP.
+         * @description Creates a session valid for 30 days from login and returns a bearer access token valid for 15 minutes. The refresh token is set only in the HttpOnly cookie. Limited to 30 requests per minute per direct client IP.
          */
         post: {
             parameters: {
@@ -35,9 +35,10 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Bearer token and Unix expiration timestamp */
+                /** @description Bearer access token and its Unix expiration timestamp */
                 200: {
                     headers: {
+                        "Set-Cookie": components["headers"]["RefreshCookie"];
                         [name: string]: unknown;
                     };
                     content: {
@@ -64,7 +65,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/auth/logout": {
+    "/api/v1/auth/refresh": {
         parameters: {
             query?: never;
             header?: never;
@@ -73,7 +74,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Revoke the current administrative session */
+        /**
+         * Renew the administrative session with the refresh cookie
+         * @description Exchanges the refresh cookie for a new bearer access token and a new refresh cookie for the same session (the active tenant is kept). Each refresh token is single-use: presenting one that was already replaced revokes the session, so clients must serialize renewals across all browser tabs (concurrent renewals of the same cookie count as reuse). Renewal never extends the absolute session lifetime. The request must carry an `Origin` header matching a configured CORS origin (CSRF protection); browsers send it automatically and scripts cannot set it. Not rate limited: the token is a 256-bit random value.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -83,14 +87,84 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Session revoked */
+                /** @description New bearer access token; the refresh cookie is rotated */
+                200: {
+                    headers: {
+                        "Set-Cookie": components["headers"]["RefreshCookie"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Login"];
+                    };
+                };
+                /** @description Missing, unknown, reused or expired refresh token, or the session was revoked. The refresh cookie is cleared. */
+                401: {
+                    headers: {
+                        "Set-Cookie": components["headers"]["ClearedRefreshCookie"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Missing or unauthorized `Origin` */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                500: components["responses"]["InternalError"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke the current administrative session
+         * @description Revokes the session identified by the bearer token or, without a valid bearer token, by the refresh cookie (which requires an `Origin` matching a configured CORS origin). Always clears the refresh cookie.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Session revoked; the refresh cookie is cleared */
                 204: {
                     headers: {
+                        "Set-Cookie": components["headers"]["ClearedRefreshCookie"];
                         [name: string]: unknown;
                     };
                     content?: never;
                 };
-                401: components["responses"]["Unauthorized"];
+                /** @description No active session was identified; the refresh cookie is cleared */
+                401: {
+                    headers: {
+                        "Set-Cookie": components["headers"]["ClearedRefreshCookie"];
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 500: components["responses"]["InternalError"];
             };
         };
@@ -730,7 +804,18 @@ export interface components {
         AuditEntityType: "invitation" | "membership" | "coupon" | "variant_stock_threshold" | "material_stock_threshold";
     };
     requestBodies: never;
-    headers: never;
+    headers: {
+        /**
+         * @description `fdc_admin_refresh=<token>; HttpOnly; SameSite=Strict; Path=/api/v1/auth; Max-Age=<remaining session seconds>`, plus `Secure` outside the local environment. The token is never returned in a body.
+         * @example fdc_admin_refresh=3f9c…; HttpOnly; SameSite=Strict; Path=/api/v1/auth; Max-Age=2592000; Secure
+         */
+        RefreshCookie: string;
+        /**
+         * @description Expires the refresh cookie immediately (`Max-Age=0`).
+         * @example fdc_admin_refresh=; HttpOnly; SameSite=Strict; Path=/api/v1/auth; Max-Age=0; Secure
+         */
+        ClearedRefreshCookie: string;
+    };
     pathItems: never;
 }
 export type $defs = Record<string, never>;
