@@ -1,0 +1,7 @@
+.next/
+.tsupgrader/
+dist/
+out/
+build/
+next-env.d.ts
+src/api/generated/

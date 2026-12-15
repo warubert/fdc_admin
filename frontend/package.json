@@ -1,0 +1,40 @@
+{
+  "name": "frontend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --hostname localhost --port 5173",
+    "build": "next build",
+    "start": "next start --hostname localhost --port 5173",
+    "test": "vitest run",
+    "api:generate": "openapi-typescript ../docs/openapi-admin-identity.yaml -o src/api/generated/identity.ts && openapi-typescript ../docs/openapi-admin-catalog.yaml -o src/api/generated/catalog.ts && openapi-typescript ../docs/openapi-admin-inventory.yaml -o src/api/generated/inventory.ts",
+    "lint": "oxlint && eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "preview": "next start --hostname localhost --port 5173"
+  },
+  "dependencies": {
+    "lucide-react": "^1.91.0",
+    "next": "^16.5.1",
+    "openapi-fetch": "^0.17.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@next/eslint-plugin-next": "^16.5.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "openapi-typescript": "^7.13.0",
+    "oxlint": "^1.97.0",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  }
+}

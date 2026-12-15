@@ -1,0 +1,552 @@
+openapi: 3.1.0
+info:
+  title: FDC Administrative Inventory API
+  version: 1.0.0
+  description: Tenant-scoped stock balances, auditable movements, and configurable low-stock thresholds.
+servers:
+  - url: /
+security:
+  - bearerAuth: []
+paths:
+  /api/v1/admin/inventory/low-stock/variants:
+    get:
+      summary: List configured low-stock product variants
+      description: >
+        Requires inventory.stock.read. Only thresholds currently in the low
+        state are returned. Quantity is aggregated across the tenant's stock
+        locations. The response contains identifiers and stock values only;
+        product details remain owned by Catalog.
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: Low-stock variants ordered by variant ID
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LowStockVariant"
+              example:
+                - variant_id: 7d918c35-56de-4e8d-a3a1-c9a608dd6471
+                  threshold: 5
+                  quantity: 2
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /api/v1/admin/inventory/low-stock/materials:
+    get:
+      summary: List configured low-stock materials
+      description: >
+        Requires inventory.stock.read. Only thresholds currently in the low
+        state are returned. Quantity and threshold are exact decimal strings
+        in the material's base unit, aggregated across the tenant's locations.
+        Material details remain owned by Materials.
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: Low-stock materials ordered by material ID
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LowStockMaterial"
+              example:
+                - material_id: 346775a7-6dcc-4aa3-9eb3-8dfcd795f8b1
+                  threshold: "2"
+                  quantity: "1.5"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /api/v1/admin/inventory/variants/{variant_id}/stock:
+    get:
+      summary: Get the authorized tenant's stock balance for a variant
+      description: Returns the integer balance in the tenant's single default location.
+      parameters:
+        - $ref: "#/components/parameters/VariantId"
+      responses:
+        "200":
+          description: Current stock balance
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockBalance"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /api/v1/admin/inventory/variants/{variant_id}/movements:
+    get:
+      summary: List stock movements for a variant
+      parameters:
+        - $ref: "#/components/parameters/VariantId"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: Movements ordered newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StockMovement"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      summary: Record an inbound, outbound, or adjustment movement
+      description: >
+        Requires inventory.stock.adjust. Entry and exit quantities must be
+        positive integers; adjustments use a nonzero signed delta. The reason
+        is mandatory, and a note is required for reason `other`. A movement
+        that would make stock negative is rejected without changing either
+        the balance or history. Reusing an idempotency key with identical
+        command data returns the original result.
+      parameters:
+        - $ref: "#/components/parameters/VariantId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StockMovementRequest"
+      responses:
+        "201":
+          description: Movement recorded atomically with the new balance
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockMovement"
+        "200":
+          description: The original result for an identical idempotent retry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockMovement"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Insufficient stock, overflow, or idempotency key reused with different data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /api/v1/admin/inventory/variants/{variant_id}/low-stock-threshold:
+    parameters:
+      - $ref: "#/components/parameters/VariantId"
+    get:
+      summary: Get the low-stock threshold for a variant
+      description: Requires inventory.stock.read. A missing threshold is returned as null.
+      responses:
+        "200":
+          description: Threshold in whole units, or null when not configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VariantThreshold"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    put:
+      summary: Configure the low-stock threshold for a variant
+      description: >
+        Requires inventory.stock.adjust. Threshold is a non-negative whole
+        quantity. If current aggregate tenant stock is already at or below the
+        threshold, a low-stock notification is generated immediately.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VariantThresholdRequest"
+      responses:
+        "200":
+          description: Configured threshold
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VariantThreshold"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    delete:
+      summary: Remove the low-stock threshold for a variant
+      description: Requires inventory.stock.adjust.
+      responses:
+        "204":
+          description: Threshold removed
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /api/v1/admin/inventory/materials/{material_id}/low-stock-threshold:
+    parameters:
+      - $ref: "#/components/parameters/MaterialId"
+    get:
+      summary: Get the low-stock threshold for a material
+      description: Requires inventory.stock.read. A missing threshold is returned as null.
+      responses:
+        "200":
+          description: Threshold in the material's base unit, or null when not configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MaterialThreshold"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    put:
+      summary: Configure the low-stock threshold for a material
+      description: >
+        Requires inventory.stock.adjust. Threshold is a non-negative exact
+        decimal in the material's base unit, with at most six fractional
+        digits. If current aggregate tenant stock is already at or below the
+        threshold, a low-stock notification is generated immediately.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MaterialThresholdRequest"
+      responses:
+        "200":
+          description: Configured threshold in the material's base unit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MaterialThreshold"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    delete:
+      summary: Remove the low-stock threshold for a material
+      description: Requires inventory.stock.adjust.
+      responses:
+        "204":
+          description: Threshold removed
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    VariantId:
+      name: variant_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    MaterialId:
+      name: material_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    Offset:
+      name: offset
+      in: query
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: UUID unique within the authorized tenant.
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    LowStockVariant:
+      type: object
+      required: [variant_id, threshold, quantity]
+      properties:
+        variant_id:
+          type: string
+          format: uuid
+        threshold:
+          type: integer
+          format: int64
+          minimum: 0
+        quantity:
+          type: integer
+          format: int64
+          minimum: 0
+    LowStockMaterial:
+      type: object
+      required: [material_id, threshold, quantity]
+      properties:
+        material_id:
+          type: string
+          format: uuid
+        threshold:
+          type: string
+          pattern: "^[0-9]+(\\.[0-9]{1,6})?$"
+        quantity:
+          type: string
+          pattern: "^[0-9]+(\\.[0-9]{1,6})?$"
+    VariantThresholdRequest:
+      type: object
+      required: [threshold]
+      properties:
+        threshold:
+          type: string
+          pattern: "^[0-9]+$"
+          description: Non-negative whole quantity.
+    VariantThreshold:
+      type: object
+      required: [variant_id, threshold, unit]
+      properties:
+        variant_id:
+          type: string
+          format: uuid
+        threshold:
+          type: [string, "null"]
+          pattern: "^[0-9]+$"
+        unit:
+          type: string
+          const: unit
+    MaterialThresholdRequest:
+      type: object
+      required: [threshold]
+      properties:
+        threshold:
+          type: string
+          pattern: "^[0-9]+(\\.[0-9]{1,6})?$"
+          description: Non-negative exact decimal in the material's base unit.
+    MaterialThreshold:
+      type: object
+      required: [material_id, threshold, unit]
+      properties:
+        material_id:
+          type: string
+          format: uuid
+        threshold:
+          type: [string, "null"]
+          pattern: "^[0-9]+(\\.[0-9]{1,6})?$"
+        unit:
+          type: string
+    StockBalance:
+      type: object
+      required: [variant_id, location_id, location_name, quantity, unit]
+      properties:
+        variant_id:
+          type: string
+          format: uuid
+        location_id:
+          type: string
+          format: uuid
+        location_name:
+          type: string
+          const: Principal
+        quantity:
+          type: integer
+          format: int64
+          minimum: 0
+        unit:
+          type: string
+          const: unit
+    StockMovementRequest:
+      type: object
+      required: [movement_type, quantity, reason]
+      properties:
+        movement_type:
+          type: string
+          enum: [inbound, outbound, adjustment]
+        quantity:
+          type: integer
+          format: int64
+          not:
+            const: 0
+          description: Positive amount for inbound/outbound; signed delta for adjustment.
+        reason:
+          $ref: "#/components/schemas/MovementReason"
+        note:
+          type: [string, "null"]
+          maxLength: 500
+          description: Required when reason is `other`; otherwise optional.
+    StockMovement:
+      type: object
+      required:
+        - id
+        - variant_id
+        - location_id
+        - movement_type
+        - quantity_delta
+        - reason
+        - note
+        - balance_after
+        - actor_user_id
+        - occurred_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        variant_id:
+          type: string
+          format: uuid
+        location_id:
+          type: string
+          format: uuid
+        movement_type:
+          type: string
+          enum: [inbound, outbound, adjustment]
+        quantity_delta:
+          type: integer
+          format: int64
+          not:
+            const: 0
+        reason:
+          $ref: "#/components/schemas/MovementReason"
+        note:
+          type: [string, "null"]
+          maxLength: 500
+        balance_after:
+          type: integer
+          format: int64
+          minimum: 0
+        actor_user_id:
+          type: string
+          format: uuid
+        occurred_at:
+          type: string
+          format: date-time
+    MovementReason:
+      type: string
+      enum:
+        - opening_stock
+        - inventory_count
+        - damage
+        - loss
+        - internal_use
+        - return
+        - other
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+      example:
+        error:
+          code: validation_error
+          message: The request is invalid.
+  responses:
+    Unauthorized:
+      description: Authentication is required
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: The active tenant membership lacks the required permission
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: Variant does not exist in the authorized tenant
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Validation:
+      description: Invalid movement or pagination input
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unavailable:
+      description: Inventory storage is unavailable
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"

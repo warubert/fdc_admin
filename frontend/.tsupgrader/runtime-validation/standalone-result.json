@@ -1,0 +1,195 @@
+{
+  "planHash": "74033e8f14b17acd8d18f24d2d11701882053c042991096d8060d6826a4f93c4",
+  "phase": "standalone",
+  "recordedAtUtc": "2026-12-14T22:27:18.0794636Z",
+  "retryCount": 0,
+  "resetBaseline": false,
+  "complete": true,
+  "result": {
+    "setupSucceeded": true,
+    "setupDurationMs": 9330,
+    "setupFailureOutput": null,
+    "assertions": [
+      {
+        "name": "build",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "npm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm.\n\n\u003E frontend@0.0.0 build\n\u003E next build\n\n\u25B2 Next.js 16.5.1 (Turbopack)\n\u2713 Running next.config.mjs took 22ms\n\n  Creating an optimized production build ...\n\u2713 Compiled successfully in 148ms\n  Running TypeScript ...\n  Finished TypeScript in 2.0s ...\n  Collecting page data using 4 workers ...\n  Generating static pages using 4 workers (0/3) ...\n\u2713 Generating static pages using 4 workers (3/3) in 213ms\n  Finalizing page optimization ...\n\nRoute (app)\n\u250C \u25CB /\n\u2514 \u25CB /_not-found\n\n\n\u25CB  (Static)  prerendered as static content\n\n",
+        "durationMs": 3792
+      },
+      {
+        "name": "lint",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "npm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm.\n\n\u003E frontend@0.0.0 lint\n\u003E oxlint\n\nFound 0 warnings and 0 errors.\nFinished in 6ms on 11 files with 116 rules using 8 threads.\n",
+        "durationMs": 165
+      },
+      {
+        "name": "tests-pass",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "npm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm.\n\n\u003E frontend@0.0.0 test\n\u003E vitest run\n\n\n\u001B[1m\u001B[30m\u001B[46m RUN \u001B[49m\u001B[39m\u001B[22m \u001B[36mv5.1.2 \u001B[39m\u001B[90m/home/will/projetos/fdc/fdc_admin/frontend\u001B[39m\n\n \u001B[32m\u2713\u001B[39m src/api/client-next.test.ts \u001B[2m(\u001B[22m\u001B[2m1 test\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 11\u001B[2mms\u001B[22m\u001B[39m\n \u001B[32m\u2713\u001B[39m src/api/client.test.ts \u001B[2m(\u001B[22m\u001B[2m3 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 13\u001B[2mms\u001B[22m\u001B[39m\n \u001B[32m\u2713\u001B[39m src/app/app.test.tsx \u001B[2m(\u001B[22m\u001B[2m2 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 14\u001B[2mms\u001B[22m\u001B[39m\n\n\u001B[2m Test Files \u001B[22m \u001B[1m\u001B[32m3 passed\u001B[39m\u001B[22m\u001B[90m (3)\u001B[39m\n\u001B[2m      Tests \u001B[22m \u001B[1m\u001B[32m6 passed\u001B[39m\u001B[22m\u001B[90m (6)\u001B[39m\n\u001B[2m   Start at \u001B[22m 19:27:15\n\u001B[2m   Duration \u001B[22m 384ms\u001B[2m (import 59%, transform 29%, tests 9%, worker 3%)\u001B[22m\n\n",
+        "durationMs": 827,
+        "testResults": {
+          "testFramework": "vitest",
+          "runnerDetectedFrom": "package_json",
+          "testsTotal": 6,
+          "testsPassed": 6,
+          "testsFailed": 0,
+          "testsSkipped": 0,
+          "parseFailed": false
+        }
+      },
+      {
+        "name": "home-http",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n\u003C!DOCTYPE html\u003E\u003Chtml lang=\u0022pt-BR\u0022\u003E\u003Chead\u003E\u003Cmeta charSet=\u0022utf-8\u0022/\u003E\u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1\u0022/\u003E\u003Clink rel=\u0022stylesheet\u0022 href=\u0022/_next/static/chunks/src_1j05wv_70zdd8._.css\u0022 data-precedence=\u0022next_static/chunks/src_1j05wv_70zdd8._.css\u0022/\u003E\u003Clink rel=\u0022preload\u0022 as=\u0022script\u0022 fetchPriority=\u0022low\u0022 href=\u0022/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_0e27i7-3y4qvy._.js\u0022/\u003E\u003Cscript src=\u0022/_next/static/chunks/1daa_next_dist_compiled_react-dom_cjs_react-dom-client_development_0mp0cp_t-ezj9.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1q96_modules_next_dist_compiled_react-dom_cjs_react-dom_development_1sqry0_53krp4.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1qbtdezxzgjrw._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_compiled_react-server-dom-turbopack_164kp-67asdr9._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_compiled_next-devtools_index_090k2jmam7qwg.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_compiled_0b8pxyeiy7d15._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_client_0eb3my-z57ggn._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_1pux2tz4e9ns4._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_%40swc_helpers_cjs_1r9vbqwj2323d._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/_1anvha4rlo79g._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/turbopack-_0fchecvzksp84._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/_219uq1sj0q91c._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_11z0esw1whiw4._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_0wbyrch-m0myp._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Ctitle\u003EFDC Admin\u003C/title\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_build_polyfills_polyfill-nomodule.js\u0022 noModule=\u0022\u0022\u003E\u003C/script\u003E\u003C/head\u003E\u003Cbody\u003E\u003Cdiv hidden=\u0022\u0022\u003E\u003C!--$--\u003E\u003C!--/$--\u003E\u003C/div\u003E\u003Cdiv class=\u0022workspace\u0022\u003E\u003Cheader class=\u0022topbar\u0022\u003E\u003Ca class=\u0022brand\u0022 aria-label=\u0022FDC Admin, in\u00EDcio\u0022 href=\u0022/\u0022\u003E\u003Cspan class=\u0022brand-mark\u0022 aria-hidden=\u0022true\u0022\u003Ef.\u003C/span\u003E\u003Cspan\u003EFDC \u003Cspan class=\u0022brand-light\u0022\u003EAdmin\u003C/span\u003E\u003C/span\u003E\u003C/a\u003E\u003Cspan class=\u0022topbar-label\u0022\u003EAdministra\u00E7\u00E3o\u003C/span\u003E\u003C/header\u003E\u003Cdiv class=\u0022workspace-body\u0022\u003E\u003Caside class=\u0022sidebar\u0022\u003E\u003Cspan class=\u0022sidebar-label\u0022\u003EPAINEL\u003C/span\u003E\u003Cnav aria-label=\u0022Navega\u00E7\u00E3o principal\u0022\u003E\u003Ca class=\u0022nav-item\u0022 aria-current=\u0022page\u0022 href=\u0022/\u0022\u003E\u003Csvg xmlns=\u0022http://www.w3.org/2000/svg\u0022 width=\u002218\u0022 height=\u002218\u0022 viewBox=\u00220 0 24 24\u0022 fill=\u0022none\u0022 stroke=\u0022currentColor\u0022 stroke-width=\u00222\u0022 stroke-linecap=\u0022round\u0022 stroke-linejoin=\u0022round\u0022 class=\u0022lucide lucide-layout-grid\u0022 aria-hidden=\u0022true\u0022\u003E\u003Crect width=\u00227\u0022 height=\u00227\u0022 x=\u00223\u0022 y=\u00223\u0022 rx=\u00221\u0022\u003E\u003C/rect\u003E\u003Crect width=\u00227\u0022 height=\u00227\u0022 x=\u002214\u0022 y=\u00223\u0022 rx=\u00221\u0022\u003E\u003C/rect\u003E\u003Crect width=\u00227\u0022 height=\u00227\u0022 x=\u002214\u0022 y=\u002214\u0022 rx=\u00221\u0022\u003E\u003C/rect\u003E\u003Crect width=\u00227\u0022 height=\u00227\u0022 x=\u00223\u0022 y=\u002214\u0022 rx=\u00221\u0022\u003E\u003C/rect\u003E\u003C/svg\u003EVis\u00E3o geral\u003C/a\u003E\u003C/nav\u003E\u003C/aside\u003E\u003Cmain class=\u0022main-content\u0022\u003E\u003Cdiv class=\u0022page-heading\u0022\u003E\u003Cp class=\u0022eyebrow\u0022\u003EADMINISTRA\u00C7\u00C3O\u003C/p\u003E\u003Ch1\u003EVis\u00E3o geral\u003C/h1\u003E\u003C/div\u003E\u003Cdiv class=\u0022workspace-empty\u0022\u003E\u003Cspan class=\u0022empty-mark\u0022 aria-hidden=\u0022true\u0022\u003Ef.\u003C/span\u003E\u003Cp\u003EFDC Admin\u003C/p\u003E\u003C/div\u003E\u003C/main\u003E\u003C/div\u003E\u003C/div\u003E\u003C!--$--\u003E\u003C!--/$--\u003E\u003Cscript id=\u0022_R_\u0022\u003Eself.__next_r=\u0022EHg16ukfgloLixTiNnVe-\u0022;var __nextHmrInitialVersion=\u00220\u0022;\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_0e27i7-3y4qvy._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript\u003E(self.__next_f=self.__next_f||[]).push([0])\u003C/script\u003E\u003Cscript\u003Eself.__next_f.push([1,\u00227:\\\u0022[project]/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js [app-client] (ecmascript)\\\u0022\\n8:\\\u0022/_next/static/chunks/node_modules_next_dist_11z0esw1whiw4._.js\\\u0022\\n9:\\\u0022/_next/static/chunks/_219uq1sj0q91c._.js\\\u0022\\na:I[\\\u0022$7\\\u0022,[\\\u0022$8\\\u0022,\\\u0022$9\\\u0022],\\\u0022SegmentViewNode\\\u0022]\\nc:\\\u0022$Sreact.fragment\\\u0022\\n1e:\\\u0022[project]/node_modules/next/dist/client/components/layout-router.js [app-client] (ecmascript)\\\u0022\\n1f:I[\\\u0022$1e\\\u0022,[\\\u0022$8\\\u0022,\\\u0022$9\\\u0022],\\\u0022default\\\u0022]\\n21:\\\u0022[project]/node_modules/next/dist/client/components/rende\n\u2026[truncated]",
+        "durationMs": 1958
+      }
+    ],
+    "executions": [
+      {
+        "source": "setup[0]",
+        "resolvedExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/npm",
+        "args": [
+          "ci"
+        ],
+        "cwd": "/home/will/projetos/fdc/fdc_admin/frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "linux",
+        "nodeExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/node",
+        "nodeVersion": "v24.13.1",
+        "packageManager": "npm",
+        "packageManagerExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/npm",
+        "packageManagerVersion": "11.8.0",
+        "cleanup": {
+          "RootProcessId": 812387,
+          "Completed": true,
+          "ProcessesObserved": 1,
+          "ProcessesTerminated": 0,
+          "Failure": null
+        }
+      },
+      {
+        "source": "build",
+        "resolvedExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/npm",
+        "args": [
+          "run",
+          "build"
+        ],
+        "cwd": "/home/will/projetos/fdc/fdc_admin/frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "linux",
+        "nodeExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/node",
+        "nodeVersion": "v24.13.1",
+        "packageManager": "npm",
+        "packageManagerExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/npm",
+        "packageManagerVersion": "11.8.0",
+        "cleanup": {
+          "RootProcessId": 812617,
+          "Completed": true,
+          "ProcessesObserved": 1,
+          "ProcessesTerminated": 0,
+          "Failure": null
+        }
+      },
+      {
+        "source": "lint",
+        "resolvedExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/npm",
+        "args": [
+          "run",
+          "lint"
+        ],
+        "cwd": "/home/will/projetos/fdc/fdc_admin/frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "linux",
+        "nodeExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/node",
+        "nodeVersion": "v24.13.1",
+        "packageManager": "npm",
+        "packageManagerExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/npm",
+        "packageManagerVersion": "11.8.0",
+        "cleanup": {
+          "RootProcessId": 812778,
+          "Completed": true,
+          "ProcessesObserved": 1,
+          "ProcessesTerminated": 0,
+          "Failure": null
+        }
+      },
+      {
+        "source": "tests-pass",
+        "resolvedExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/npm",
+        "args": [
+          "test"
+        ],
+        "cwd": "/home/will/projetos/fdc/fdc_admin/frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "linux",
+        "nodeExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/node",
+        "nodeVersion": "v24.13.1",
+        "packageManager": "npm",
+        "packageManagerExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/npm",
+        "packageManagerVersion": "11.8.0",
+        "cleanup": {
+          "RootProcessId": 812823,
+          "Completed": true,
+          "ProcessesObserved": 1,
+          "ProcessesTerminated": 0,
+          "Failure": null
+        }
+      },
+      {
+        "source": "home-http",
+        "resolvedExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/npm",
+        "args": [
+          "run",
+          "dev",
+          "--",
+          "--port",
+          "5176"
+        ],
+        "cwd": "/home/will/projetos/fdc/fdc_admin/frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "linux",
+        "nodeExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/node",
+        "nodeVersion": "v24.13.1",
+        "packageManager": "npm",
+        "packageManagerExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/npm",
+        "packageManagerVersion": "11.8.0",
+        "cleanup": {
+          "RootProcessId": 812920,
+          "Completed": true,
+          "ProcessesObserved": 1,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      }
+    ]
+  }
+}
