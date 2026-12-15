@@ -40,6 +40,33 @@ esclareça antes de escolher uma regra silenciosamente.
 - Marque uma etapa concluída somente depois de validar seu aceite. Informe os
   arquivos alterados, verificações realizadas, bloqueios e trabalho restante.
 
+## Práticas de desenvolvimento
+
+Sempre que possível, desenvolva com TDD, DDD, Clean Architecture e SOLID. Isso
+vale também para trabalho conduzido pelo Spec Kit (`/speckit-plan`,
+`/speckit-tasks`, `/speckit-implement`): o plano e as tarefas geradas devem
+refletir essas práticas, e a implementação deve segui-las.
+
+- **TDD:** cada tarefa começa por um teste que falha; implemente a menor
+  solução e refatore com os testes verdes. No Spec Kit, as tarefas de teste
+  vêm antes das de implementação.
+- **DDD:** organize o código por domínio do negócio (identidade, catálogo,
+  preço, estoque) e use a linguagem dos contratos e do plano. Mantenha
+  produto, variante, preço e estoque como conceitos distintos.
+- **Clean Architecture:** regras e transformações do domínio não dependem de
+  React, Next, Redux ou HTTP. Componentes cuidam da apresentação, slices e
+  hooks orquestram o estado, e o acesso à API fica isolado no cliente tipado.
+- **Redux:** o estado compartilhado fica em slices por domínio. Escreva
+  primeiro os testes de reducers e selectors, que são funções puras; mantenha
+  regras de domínio em funções puras usadas pelos reducers e chamadas à API
+  fora deles. Detalhes em [Estado da aplicação](#estado-da-aplicação).
+- **SOLID:** prefira módulos e componentes com uma responsabilidade, dependa de
+  abstrações nas fronteiras (por exemplo, o cliente da API) e não altere
+  comportamento existente para acomodar casos novos.
+- Essas práticas não justificam camadas ou abstrações especulativas: aplique-as
+  na medida da necessidade concreta da tarefa. Quando não for possível
+  segui-las, registre o motivo no plano ou no relato final.
+
 ## Arquitetura e contratos
 
 - O frontend usa Next.js, React e TypeScript. Siga os blocos de instruções do
@@ -54,11 +81,46 @@ esclareça antes de escolher uma regra silenciosamente.
   e respostas pendentes do contexto anterior e não envie um tenant arbitrário
   como autoridade em operações de negócio.
 - Mantenha credenciais e tokens fora de logs, código e arquivos versionados. O
-  token administrativo fica somente em memória nesta versão; variáveis
-  `NEXT_PUBLIC_` são públicas e nunca devem conter segredos.
+  token de acesso fica somente em memória; a sessão é restaurada e renovada pelo
+  cookie `HttpOnly` de refresh do backend
+  ([ADR-014](../docs/decisions/ADR-014-sessao-renovavel-refresh-cookie.md)),
+  que o frontend nunca lê nem grava. Envie credenciais só às rotas de
+  autenticação e mantenha o Admin _same-site_ com a API (localmente,
+  `localhost` nos dois lados). Variáveis `NEXT_PUBLIC_` são públicas e nunca
+  devem conter segredos.
 - Preserve valores monetários como decimais exatos conforme o contrato e não
   arredonde silenciosamente. Respeite idempotência e `Idempotency-Key` quando
   exigidos; não repita mutações ambiguamente. Trate `429` e `Retry-After`.
+
+## Estado da aplicação
+
+- O estado global do app usa Redux Toolkit com `react-redux`, conforme o
+  [ADR-013](../docs/decisions/ADR-013-estado-frontend-redux.md). A configuração
+  fica em `src/store`: `store.ts` (`makeStore` e tipos), `hooks.ts` e
+  `StoreProvider.tsx`, montado no layout raiz.
+- Antes de criar ou alterar slices, selectors ou efeitos, consulte os guias que
+  acompanham o Redux Toolkit instalado em
+  `node_modules/@reduxjs/toolkit/skills/` (por exemplo,
+  `model-redux-state/design-state-ownership` e
+  `model-redux-state/build-slices-and-selectors`). Siga este arquivo quando
+  houver divergência; RTK Query não foi adotado (ADR-013).
+- Coloque no store somente estado compartilhado entre telas, como sessão, loja
+  ativa e permissões; estado de formulário e de interação local fica no
+  componente, e dados derivados são calculados por selectors.
+- Crie slices com `createSlice`, um por domínio, e registre-os em
+  `combineSlices` no `store.ts`. Nos componentes, use somente os hooks
+  tipados `useAppDispatch`, `useAppSelector` e `useAppStore`.
+- Não crie um store global de módulo: `makeStore` gera uma instância por
+  requisição no servidor e por sessão no navegador. Server Components não leem
+  nem alteram o store; componentes que o usam são Client Components.
+- O estado fica somente em memória: não use `redux-persist`, `localStorage` ou
+  cookies para persisti-lo, não registre o estado ou ações em logs e mantenha
+  as DevTools desativadas em produção.
+- Dados de uma loja devem ser descartados ao trocar de loja ou encerrar a
+  sessão; slices com dados por tenant precisam reagir a essas ações.
+- Guarde somente dados serializáveis. Valores monetários permanecem como
+  strings decimais exatas; produto, variante, preço e estoque ficam em estados
+  distintos.
 
 ## Qualidade e validação
 

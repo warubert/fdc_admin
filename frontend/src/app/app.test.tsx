@@ -1,17 +1,85 @@
-import { createElement } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
-import Home from './page'
+// @vitest-environment jsdom
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithStore } from '../test/renderWithStore'
+import {
+  buildIdentity,
+  createFakeIdentityGateway,
+  ok,
+} from '../identity/application/testing/fakeIdentityGateway'
+import { login } from '../identity/application/thunks'
+import LoginPage from './login/page'
 import NotFound from './not-found'
+import PanelHome from './(painel)/page'
 
-describe('Next routes', () => {
-  it('renders the admin home', () => {
-    expect(renderToStaticMarkup(createElement(Home))).toContain('Visão geral')
+const navigation = vi.hoisted(() => ({
+  router: { replace: vi.fn(), push: vi.fn() },
+  params: new URLSearchParams(),
+  suspend: false,
+}))
+vi.mock('next/navigation', () => ({
+  useRouter: () => navigation.router,
+  useSearchParams: () => {
+    // Simula a pré-renderização: os parâmetros ainda não estão disponíveis.
+    if (navigation.suspend) throw new Promise(() => {})
+    return navigation.params
+  },
+  usePathname: () => '/login',
+}))
+
+beforeEach(() => {
+  navigation.router.replace.mockReset()
+  navigation.params = new URLSearchParams()
+  navigation.suspend = false
+})
+afterEach(cleanup)
+
+const credentials = { email: 'pessoa@example.test', password: 'senha' }
+const gateway = () =>
+  createFakeIdentityGateway({ getIdentity: ok(buildIdentity({ activeTenantId: 'tenant-a' })) })
+
+describe('rota /login', () => {
+  it('mostra carregamento acessível enquanto os parâmetros não estão disponíveis', () => {
+    navigation.suspend = true
+    renderWithStore(<LoginPage />)
+    expect(screen.getByRole('status').textContent).toBe('Carregando…')
+    expect(screen.queryByLabelText('E-mail')).toBeNull()
   })
 
+  it('renderiza o formulário de login', async () => {
+    renderWithStore(<LoginPage />)
+    expect(await screen.findByLabelText('E-mail')).toBeTruthy()
+    expect(navigation.router.replace).not.toHaveBeenCalled()
+  })
+
+  it('navega para o returnTo seguro depois de autenticar', async () => {
+    navigation.params = new URLSearchParams({ returnTo: '/produtos?pagina=2' })
+    const { store } = renderWithStore(<LoginPage />, { deps: { gateway: gateway() } })
+    await act(() => store.dispatch(login(credentials)))
+    await waitFor(() =>
+      expect(navigation.router.replace).toHaveBeenCalledWith('/produtos?pagina=2'),
+    )
+  })
+
+  it('ignora um returnTo externo', async () => {
+    navigation.params = new URLSearchParams({ returnTo: 'https://exemplo.com' })
+    const { store } = renderWithStore(<LoginPage />, { deps: { gateway: gateway() } })
+    await act(() => store.dispatch(login(credentials)))
+    await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith('/'))
+  })
+})
+
+describe('rota / do painel', () => {
+  it('renderiza a visão geral', () => {
+    render(<PanelHome />)
+    expect(screen.getByRole('heading', { name: 'Visão geral' })).toBeTruthy()
+  })
+})
+
+describe('not-found', () => {
   it('renders the not-found page with a return link', () => {
-    const markup = renderToStaticMarkup(createElement(NotFound))
-    expect(markup).toContain('Página não encontrada')
-    expect(markup).toContain('href="/"')
+    render(<NotFound />)
+    expect(screen.getByRole('heading').textContent).toBe('Página não encontrada')
+    expect(screen.getByRole('link').getAttribute('href')).toBe('/')
   })
 })

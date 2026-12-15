@@ -1,7 +1,8 @@
 # FDC Admin
 
-Fundação do painel administrativo em Next.js, React e TypeScript. Esta etapa ainda
-não implementa login, seleção de loja ou operações de catálogo e estoque.
+Painel administrativo em Next.js, React e TypeScript. Inclui login, sessão,
+logout e seleção e troca de loja; operações de catálogo e estoque ainda não
+foram implementadas.
 
 ## Desenvolvimento
 
@@ -18,8 +19,10 @@ npm run dev
 
 O endereço local padrão é `http://localhost:5173`. `NEXT_PUBLIC_API_BASE_URL` define a
 origem do backend, sem `/api/v1` e sem segredos; o padrão é
-`http://127.0.0.1:3000`. Configure no backend `CORS_ALLOWED_ORIGINS` com a
-origem exata do frontend. Se outra porta for usada, ajuste também o CORS. O
+`http://localhost:3000`. Use `localhost`, não `127.0.0.1`: o cookie de refresh
+da sessão é `SameSite=Strict` e só acompanha chamadas entre origens do mesmo
+site. Configure no backend `CORS_ALLOWED_ORIGINS` com a origem exata do
+frontend. Se outra porta for usada, ajuste também o CORS. O
 backend e as instruções de bootstrap estão descritos no
 [plano do Admin](../docs/frontend_admin_plano.md).
 
@@ -32,6 +35,95 @@ estoque. Após alterar qualquer um deles, regenere e versione os tipos:
 ```bash
 npm run api:generate
 ```
+
+## Estado da aplicação
+
+O estado global usa [Redux Toolkit](https://redux-toolkit.js.org/) e
+`react-redux`. O store é criado em `src/store/store.ts` por `makeStore`, uma
+instância por requisição no servidor e por sessão no navegador, e é fornecido
+pelo `StoreProvider` no layout raiz. Use os hooks tipados de
+`src/store/hooks.ts`. O estado fica somente em memória e as Redux DevTools
+ficam ativas apenas fora de produção. As regras estão nas
+[instruções do frontend](AGENTS.md#estado-da-aplicação) e no
+[ADR-013](../docs/decisions/ADR-013-estado-frontend-redux.md).
+
+## Identidade administrativa
+
+O módulo `src/identity/` concentra login, sessão, logout e seleção de loja,
+organizado em camadas:
+
+- `domain/`: tipos e funções puras (`toIdentity`, `resolveTenantEntry`,
+  `navigationAreas`, `sanitizeReturnTo`, `parseRetryAfter`, `isSessionExpired`,
+  `isRenewalDue`),
+  sem React, Next, Redux ou HTTP.
+- `application/`: portas (`IdentityGateway`, `CredentialStore`, `RequestScope`,
+  `Clock`) e os thunks `login`, `restoreSession`, `renewSession`,
+  `loadIdentity`, `enterAfterLogin`, `selectTenant`, `handleForbidden`, `logout`
+  e `endSession`. Os thunks recebem
+  as dependências como `extraArgument` de `makeStore(deps)`; os testes injetam
+  o fake de `application/testing/`.
+- `infrastructure/`: `httpIdentityGateway`, que converte as respostas do
+  cliente tipado em `Result` com `IdentityError` e nunca lança exceções.
+- `state/`: slices `session` e `identity`, selectors e os eventos
+  compartilhados.
+- `ui/`: Client Components (`LoginForm`, `SessionGate`, `TenantPicker`,
+  `TenantSwitcher`, `AdminShell`, `LogoutButton`, `SessionExpiryWatcher`,
+  `UnsavedChangesProvider` e avisos).
+
+As rotas são `/login` (pública) e o grupo `(painel)`, cujo layout envolve as
+páginas com `SessionGate`, que decide no navegador entre login, carregamento,
+seleção de loja e a página. Novas áreas autenticadas entram nesse grupo e em
+`ADMIN_AREAS` (`domain/navigation.ts`), com a permissão exigida.
+
+O token bearer de acesso (15 minutos) fica só em memória, no `CredentialStore`
+de cada store, fora do estado Redux. Nenhuma ação despachada carrega senha ou
+token. A continuidade da sessão usa o refresh token que o backend mantém no
+cookie `HttpOnly` `fdc_admin_refresh`
+([ADR-014](../docs/decisions/ADR-014-sessao-renovavel-refresh-cookie.md)); o
+frontend nunca o lê nem grava:
+
+- ao carregar a página sem sessão em memória, `SessionGate` e a tela de login
+  despacham `restoreSession` uma única vez (`session.restore`). Com o cookie
+  válido, a sessão volta com a loja ativa; sem ele, o gate redireciona ao login;
+- `SessionExpiryWatcher` despacha `renewSession` um minuto antes de
+  `expiresAt`. Recusa (`401`/`403`) encerra a sessão como expirada; falha de rede
+  tenta de novo a cada 15 s até expirar;
+- `gateway.refresh()` é _single-flight_: o token é de uso único, e duas
+  renovações simultâneas fariam o backend revogar a sessão por reuso. Login,
+  refresh e logout usam `credentials: 'include'`; as demais rotas, não.
+
+### Cliente autenticado
+
+`createAuthorizedClient` (`src/api/client.ts`) injeta `Authorization: Bearer`
+a partir do `CredentialStore` e, ao receber `401`, chama `onUnauthorized` uma
+vez por token; chamadas simultâneas compartilham o resultado. O `makeStore`
+tenta `renewSession` e, se o servidor recusar, encerra a sessão como revogada.
+Com a sessão renovada, o cliente repete uma vez as consultas `GET`/`HEAD` com o
+novo token; mutações devolvem o `401` original, sem repetição implícita. Os
+`401` de `POST /api/v1/auth/logout` e `/refresh` são tratados pelos próprios
+thunks. O cliente não
+registra URLs, cabeçalhos ou corpos. Gateways das próximas etapas devem usá-lo
+com o `CredentialStore` e o sinal do `RequestScope` do store.
+
+### Dados por loja: `tenantContextReset` e `sessionEnded`
+
+Os eventos de `src/identity/state/events.ts` avisam os outros domínios:
+
+- `tenantContextReset({ reason: 'switch' | 'lost' })`: a loja ativa mudou ou
+  deixou de valer; incrementa `tenantContextVersion`.
+- `sessionEnded({ reason })`: a sessão terminou (`logout`,
+  `logout_unconfirmed`, `expired` ou `revoked`).
+
+Todo slice com dados de uma loja (catálogo, preço, estoque) deve voltar ao
+estado inicial nos dois eventos, em `extraReducers`, e seus thunks devem
+capturar `selectTenantContextVersion` no início e descartar o resultado se a
+versão mudou. A troca de loja também aborta as requisições abertas pelo
+`RequestScope`. Cada slice deve ter um teste que prove esse comportamento
+(exemplo em `src/identity/state/us3.test.ts`).
+
+Formulários com alterações não salvas registram-se com
+`useUnsavedChanges(isDirty)`; a troca de loja e o botão Sair pedem confirmação
+por `useConfirmDiscard()`.
 
 ## Verificações
 
@@ -53,9 +145,12 @@ npm run format
 
 A CI executa checks separados de lint, Prettier, testes e build. Ela também
 regenera os tipos e verifica se os arquivos versionados estão atualizados; os
-tipos OpenAPI gerados não são formatados automaticamente. Os testes do cliente
-usam respostas simuladas; a autenticação e a integração pelo navegador serão
-implementadas nas próximas etapas.
+tipos OpenAPI gerados não são formatados automaticamente. Testes de domínio,
+slices, thunks e gateway rodam no ambiente `node`; testes de componentes
+interativos usam Testing Library com `// @vitest-environment jsdom` no início
+do arquivo. Os testes usam respostas simuladas; a integração real com o backend
+é validada pelo roteiro de
+[`specs/001-identidade-admin/quickstart.md`](../specs/001-identidade-admin/quickstart.md).
 
 ## Execução de produção local
 
@@ -66,5 +161,4 @@ npm run build
 npm start
 ```
 
-`npm run preview` também inicia o servidor de produção após o build. O login
-continua fora do escopo atual.
+`npm run preview` também inicia o servidor de produção após o build.

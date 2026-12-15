@@ -1,0 +1,51 @@
+import { combineSlices, configureStore } from '@reduxjs/toolkit'
+import { apiBaseUrl } from '../api/client'
+import { createCredentialStore, createRequestScope } from '../identity/application/credentials'
+import type { IdentityDeps } from '../identity/application/ports'
+import { renewSession } from '../identity/application/thunks'
+import { createHttpIdentityGateway } from '../identity/infrastructure/httpIdentityGateway'
+import { identitySlice } from '../identity/state/identitySlice'
+import { sessionSlice } from '../identity/state/sessionSlice'
+
+export const rootReducer = combineSlices(sessionSlice, identitySlice)
+
+export type RootState = ReturnType<typeof rootReducer>
+
+/** Dependências por instância de store, entregues aos thunks como `extraArgument`. */
+export type StoreDeps = IdentityDeps
+
+// Cria um store novo por requisição no servidor e por sessão no navegador;
+// nunca compartilhe uma instância global entre usuários.
+export function makeStore(deps: Partial<StoreDeps> = {}) {
+  const credentials = deps.credentials ?? createCredentialStore()
+  const extra: StoreDeps = {
+    credentials,
+    requestScope: deps.requestScope ?? createRequestScope(),
+    clock: deps.clock ?? { now: () => Date.now() },
+    gateway:
+      deps.gateway ??
+      createHttpIdentityGateway({
+        baseUrl: apiBaseUrl(),
+        credentials,
+        onUnauthorized: () => handleUnauthorized(),
+      }),
+  }
+
+  const store = configureStore({
+    reducer: rootReducer,
+    middleware: (getDefaultMiddleware) => getDefaultMiddleware({ thunk: { extraArgument: extra } }),
+    // O token fica fora do estado; ainda assim, sem DevTools em produção.
+    devTools: process.env.NODE_ENV !== 'production',
+  })
+
+  // 401 numa requisição autenticada: tenta renovar pelo cookie de refresh (ADR-014); se o
+  // servidor recusar, a sessão termina como revogada.
+  async function handleUnauthorized() {
+    return (await store.dispatch(renewSession({ reason: 'revoked' }))) === 'renewed'
+  }
+
+  return store
+}
+
+export type AppStore = ReturnType<typeof makeStore>
+export type AppDispatch = AppStore['dispatch']

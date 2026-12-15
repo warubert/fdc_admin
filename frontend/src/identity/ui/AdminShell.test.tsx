@@ -1,0 +1,74 @@
+// @vitest-environment jsdom
+import { act, cleanup, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { renderWithStore } from '../../test/renderWithStore'
+import {
+  buildIdentity,
+  createFakeIdentityGateway,
+  deferred,
+  membership,
+  ok,
+} from '../application/testing/fakeIdentityGateway'
+import type { Result } from '../application/ports'
+import { handleForbidden, loadIdentity } from '../application/thunks'
+import type { Identity } from '../domain/types'
+import { AdminShell } from './AdminShell'
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  usePathname: () => '/',
+}))
+
+afterEach(cleanup)
+
+const identity = buildIdentity({
+  activeTenantId: 'tenant-a',
+  memberships: [membership({ role: 'catalog_manager', isOwner: false })],
+})
+
+async function setup() {
+  const gateway = createFakeIdentityGateway({ getIdentity: ok(identity) })
+  const rendered = renderWithStore(
+    <AdminShell>
+      <p>Página</p>
+    </AdminShell>,
+    { deps: { gateway } },
+  )
+  await act(() => rendered.store.dispatch(loadIdentity()))
+  return { ...rendered, gateway }
+}
+
+describe('AdminShell', () => {
+  it('exibe e-mail, loja, papel e a página', async () => {
+    await setup()
+    expect(screen.getByText('pessoa@example.test')).toBeTruthy()
+    expect(screen.getAllByText('Loja Alfa').length).toBeGreaterThan(0)
+    expect(screen.getByText('Gestor de catálogo')).toBeTruthy()
+    expect(screen.getByText('Página')).toBeTruthy()
+  })
+
+  it('deriva a navegação das áreas permitidas', async () => {
+    await setup()
+    const nav = screen.getByRole('navigation', { name: 'Navegação principal' })
+    expect(Array.from(nav.querySelectorAll('a')).map((link) => link.textContent)).toEqual([
+      'Visão geral',
+    ])
+  })
+
+  it('mostra um indicador discreto só durante a recarga da identidade', async () => {
+    const { store, gateway } = await setup()
+    const status = screen.getByTestId('identity-refresh')
+    expect(status.getAttribute('aria-live')).toBe('polite')
+    expect(status.textContent).toBe('')
+
+    const pending = deferred<Result<Identity>>()
+    gateway.respond('getIdentity', () => pending.promise)
+    act(() => {
+      store.dispatch(handleForbidden())
+    })
+    expect(status.textContent).toBe('Atualizando permissões…')
+
+    await act(async () => pending.resolve(ok(identity)))
+    expect(status.textContent).toBe('')
+  })
+})

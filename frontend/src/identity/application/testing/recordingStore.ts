@@ -1,0 +1,31 @@
+// Apenas para testes: store com as dependências informadas que registra cada ação despachada.
+import { configureStore, type Middleware, type UnknownAction } from '@reduxjs/toolkit'
+import { rootReducer, type StoreDeps } from '../../../store/store'
+import { createCredentialStore, createRequestScope } from '../credentials'
+import { createFakeIdentityGateway } from './fakeIdentityGateway'
+
+export const NOW = 1_800_000_000_000
+
+export function createRecordingStore(overrides: Partial<StoreDeps> = {}) {
+  const deps: StoreDeps = {
+    gateway: createFakeIdentityGateway(),
+    credentials: createCredentialStore(),
+    requestScope: createRequestScope(),
+    clock: { now: () => NOW },
+    ...overrides,
+  }
+  const actions: UnknownAction[] = []
+  const recorder: Middleware = () => (next) => (action) => {
+    actions.push(action as UnknownAction)
+    return next(action)
+  }
+  const store = configureStore({
+    reducer: rootReducer,
+    middleware: (getDefaultMiddleware) =>
+      getDefaultMiddleware({ thunk: { extraArgument: deps } }).concat(recorder),
+  })
+  return { store, deps, actions, types: () => actions.map((action) => action.type) }
+}
+
+/** Aguarda as promessas pendentes (timers reais). */
+export const flushPromises = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
