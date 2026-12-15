@@ -5,9 +5,12 @@ não implementa login, seleção de loja ou operações de catálogo e estoque.
 
 ## Desenvolvimento
 
-Pré-requisitos: Node.js 24 e npm. Na pasta `frontend`:
+Pré-requisitos: NVM e npm. A versão exata do Node está definida em
+[`.nvmrc`](../.nvmrc). Na pasta `frontend`:
 
 ```bash
+nvm install
+nvm use
 npm ci
 cp .env.example .env.local
 npm run dev
