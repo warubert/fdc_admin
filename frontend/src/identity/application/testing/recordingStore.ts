@@ -2,6 +2,7 @@
 import { configureStore, type Middleware, type UnknownAction } from '@reduxjs/toolkit'
 import { rootReducer, type StoreDeps } from '../../../store/store'
 import { createCredentialStore, createRequestScope } from '../credentials'
+import { createFakeCategoryGateway } from '../../../catalog/application/testing/fakeCategoryGateway'
 import { createFakeIdentityGateway } from './fakeIdentityGateway'
 
 export const NOW = 1_800_000_000_000
@@ -12,6 +13,7 @@ export function createRecordingStore(overrides: Partial<StoreDeps> = {}) {
     credentials: createCredentialStore(),
     requestScope: createRequestScope(),
     clock: { now: () => NOW },
+    categoryGateway: createFakeCategoryGateway(),
     ...overrides,
   }
   const actions: UnknownAction[] = []
