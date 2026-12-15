@@ -1,0 +1,83 @@
+// Categoria do catálogo. Sem dependência de React, Next, Redux ou HTTP.
+
+/** Categoria como devolvida pela API (data-model.md → Category). */
+export interface Category {
+  readonly id: string
+  readonly name: string
+  /** Único por loja entre categorias; normalizado pelo servidor; estável ao renomear. */
+  readonly slug: string
+  /** `null` = nível superior. */
+  readonly parentId: string | null
+}
+
+/** Rascunho do formulário de criação ou edição (data-model.md → CategoryDraft). */
+export interface CategoryDraft {
+  readonly name: string
+  readonly slug: string
+  readonly parentId: string | null
+}
+
+/** Dados enviados à API; o gateway traduz para o formato de transporte. */
+export interface CategoryInput {
+  readonly name: string
+  readonly slug: string | null
+  readonly parentId: string | null
+}
+
+export type CatalogErrorKind =
+  | 'unauthorized'
+  | 'forbidden'
+  | 'not_found'
+  | 'conflict'
+  | 'validation'
+  | 'unavailable'
+  | 'network'
+  | 'unexpected'
+
+export interface CatalogError {
+  readonly kind: CatalogErrorKind
+}
+
+export interface CategoryDraftErrors {
+  readonly name?: 'required'
+}
+
+export function validateCategoryDraft(draft: CategoryDraft): CategoryDraftErrors {
+  return draft.name.trim() === '' ? { name: 'required' } : {}
+}
+
+const blankToNull = (value: string) => (value.trim() === '' ? null : value)
+
+export function toCreateInput(draft: CategoryDraft): CategoryInput {
+  return { name: draft.name, slug: blankToNull(draft.slug), parentId: draft.parentId }
+}
+
+/**
+ * O pai pretendido vai sempre no envio (nunca removido por omissão); slug em branco ou igual ao
+ * original vira `null`, e o servidor mantém o atual.
+ */
+export function toUpdateInput(draft: CategoryDraft, original: Category): CategoryInput {
+  const slug = blankToNull(draft.slug)
+  return {
+    name: draft.name,
+    slug: slug === original.slug ? null : slug,
+    parentId: draft.parentId,
+  }
+}
+
+export function draftFromCategory(category: Category): CategoryDraft {
+  return { name: category.name, slug: category.slug, parentId: category.parentId }
+}
+
+export function isDraftDirty(draft: CategoryDraft, baseline: CategoryDraft): boolean {
+  return (
+    draft.name !== baseline.name ||
+    draft.slug !== baseline.slug ||
+    draft.parentId !== baseline.parentId
+  )
+}
+
+/** Mutação sem resposta definitiva: pode ou não ter sido aplicada no servidor. */
+export function isUncertain(error: CatalogError): boolean {
+  return error.kind === 'network' || error.kind === 'unexpected'
+}

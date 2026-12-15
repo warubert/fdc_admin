@@ -1,5 +1,8 @@
 import { combineSlices, configureStore } from '@reduxjs/toolkit'
 import { apiBaseUrl } from '../api/client'
+import type { CatalogDeps } from '../catalog/application/ports'
+import { createHttpCategoryGateway } from '../catalog/infrastructure/httpCategoryGateway'
+import { categoriesSlice } from '../catalog/state/categoriesSlice'
 import { createCredentialStore, createRequestScope } from '../identity/application/credentials'
 import type { IdentityDeps } from '../identity/application/ports'
 import { renewSession } from '../identity/application/thunks'
@@ -7,17 +10,18 @@ import { createHttpIdentityGateway } from '../identity/infrastructure/httpIdenti
 import { identitySlice } from '../identity/state/identitySlice'
 import { sessionSlice } from '../identity/state/sessionSlice'
 
-export const rootReducer = combineSlices(sessionSlice, identitySlice)
+export const rootReducer = combineSlices(sessionSlice, identitySlice, categoriesSlice)
 
 export type RootState = ReturnType<typeof rootReducer>
 
 /** Dependências por instância de store, entregues aos thunks como `extraArgument`. */
-export type StoreDeps = IdentityDeps
+export type StoreDeps = IdentityDeps & CatalogDeps
 
 // Cria um store novo por requisição no servidor e por sessão no navegador;
 // nunca compartilhe uma instância global entre usuários.
 export function makeStore(deps: Partial<StoreDeps> = {}) {
   const credentials = deps.credentials ?? createCredentialStore()
+  const onUnauthorized = () => handleUnauthorized()
   const extra: StoreDeps = {
     credentials,
     requestScope: deps.requestScope ?? createRequestScope(),
@@ -27,8 +31,11 @@ export function makeStore(deps: Partial<StoreDeps> = {}) {
       createHttpIdentityGateway({
         baseUrl: apiBaseUrl(),
         credentials,
-        onUnauthorized: () => handleUnauthorized(),
+        onUnauthorized,
       }),
+    categoryGateway:
+      deps.categoryGateway ??
+      createHttpCategoryGateway({ baseUrl: apiBaseUrl(), credentials, onUnauthorized }),
   }
 
   const store = configureStore({

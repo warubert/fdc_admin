@@ -11,6 +11,11 @@ import { login } from '../identity/application/thunks'
 import LoginPage from './login/page'
 import NotFound from './not-found'
 import PanelHome from './(painel)/page'
+import CategoriesPage from './(painel)/categorias/page'
+import { loadIdentity } from '../identity/application/thunks'
+import { membership } from '../identity/application/testing/fakeIdentityGateway'
+import { makeStore } from '../store/store'
+import { createFakeCategoryGateway } from '../catalog/application/testing/fakeCategoryGateway'
 
 const navigation = vi.hoisted(() => ({
   router: { replace: vi.fn(), push: vi.fn() },
@@ -73,6 +78,36 @@ describe('rota / do painel', () => {
   it('renderiza a visão geral', () => {
     render(<PanelHome />)
     expect(screen.getByRole('heading', { name: 'Visão geral' })).toBeTruthy()
+  })
+})
+
+describe('rota /categorias do painel', () => {
+  async function readerStore() {
+    const store = makeStore({
+      categoryGateway: createFakeCategoryGateway(),
+      gateway: createFakeIdentityGateway({
+        getIdentity: ok(
+          buildIdentity({
+            activeTenantId: 'tenant-a',
+            memberships: [membership({ permissions: ['catalog.products.read'] })],
+          }),
+        ),
+      }),
+    })
+    await store.dispatch(loadIdentity())
+    return store
+  }
+
+  it('mostra carregamento acessível enquanto os parâmetros não estão disponíveis', async () => {
+    navigation.suspend = true
+    renderWithStore(<CategoriesPage />, { store: await readerStore() })
+    expect(screen.getByRole('status').textContent).toBe('Carregando…')
+    expect(screen.queryByRole('heading', { name: 'Categorias' })).toBeNull()
+  })
+
+  it('renderiza a tela de categorias com leitura do catálogo', async () => {
+    renderWithStore(<CategoriesPage />, { store: await readerStore() })
+    expect(await screen.findByRole('heading', { name: 'Categorias' })).toBeTruthy()
   })
 })
 

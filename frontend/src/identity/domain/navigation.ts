@@ -9,9 +9,15 @@ export interface AdminArea {
   readonly requiredPermission?: string
 }
 
-/** Áreas do painel. Nesta etapa só a visão geral; as próximas etapas acrescentam áreas. */
+/** Áreas do painel; cada etapa acrescenta as suas. */
 export const ADMIN_AREAS: readonly AdminArea[] = [
   { id: 'overview', label: 'Visão geral', href: '/' },
+  {
+    id: 'categories',
+    label: 'Categorias',
+    href: '/categorias',
+    requiredPermission: 'catalog.products.read',
+  },
 ]
 
 /** Orienta a navegação pelas permissões; a decisão final é do backend. */

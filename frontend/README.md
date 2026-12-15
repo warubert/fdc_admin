@@ -125,6 +125,28 @@ Formulários com alterações não salvas registram-se com
 `useUnsavedChanges(isDirty)`; a troca de loja e o botão Sair pedem confirmação
 por `useConfirmDiscard()`.
 
+## Catálogo: categorias
+
+A área "Categorias" (`/categorias?pagina=N`, permissão `catalog.products.read`;
+criar, editar e excluir exigem `catalog.products.write`) fica em `src/catalog/`,
+nas mesmas camadas da identidade:
+
+- `domain/`: `Category`, rascunho e conversões para a API (`toCreateInput`,
+  `toUpdateInput`), paginação (25 por página) e hierarquia (`parentOptions`
+  exclui a categoria em edição e suas descendentes).
+- `application/`: porta `CategoryGateway` e os thunks `loadCategoryPage`,
+  `loadCategoryIndex` (até 1.000 categorias para as opções de pai),
+  `createCategory`, `updateCategory` e `deleteCategory`, que descartam
+  respostas de outro contexto de loja e chamam `handleForbidden` no `403`.
+- `infrastructure/`: `httpCategoryGateway`, sobre `createAuthorizedClient`.
+- `state/`: slice `categories` (limpo em `tenantContextReset` e `sessionEnded`)
+  e selectors.
+- `ui/`: `CategoriesScreen`, tabela, paginação e os diálogos de formulário e
+  de exclusão, sobre o `Dialog` acessível de `src/shared/ui/`.
+
+Formulários e mensagens seguem
+[`specs/002-categorias-catalogo/contracts/ui-routes.md`](../specs/002-categorias-catalogo/contracts/ui-routes.md).
+
 ## Verificações
 
 ```bash
@@ -149,8 +171,9 @@ tipos OpenAPI gerados não são formatados automaticamente. Testes de domínio,
 slices, thunks e gateway rodam no ambiente `node`; testes de componentes
 interativos usam Testing Library com `// @vitest-environment jsdom` no início
 do arquivo. Os testes usam respostas simuladas; a integração real com o backend
-é validada pelo roteiro de
-[`specs/001-identidade-admin/quickstart.md`](../specs/001-identidade-admin/quickstart.md).
+é validada pelos roteiros de
+[`specs/001-identidade-admin/quickstart.md`](../specs/001-identidade-admin/quickstart.md)
+e [`specs/002-categorias-catalogo/quickstart.md`](../specs/002-categorias-catalogo/quickstart.md).
 
 ## Execução de produção local
 

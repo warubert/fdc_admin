@@ -1,6 +1,6 @@
 'use client'
 
-import { LayoutGrid, type LucideIcon } from 'lucide-react'
+import { FolderTree, LayoutGrid, type LucideIcon } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
@@ -15,7 +15,7 @@ import {
   selectNavigationAreas,
 } from '../state/selectors'
 
-const AREA_ICONS: Record<string, LucideIcon> = { overview: LayoutGrid }
+const AREA_ICONS: Record<string, LucideIcon> = { overview: LayoutGrid, categories: FolderTree }
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname()

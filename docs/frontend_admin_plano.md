@@ -32,7 +32,7 @@ checkout e pedidos.
 | 2. Fundação (concluída)          | Criar aplicação Next.js, React e TypeScript. Configurar rotas, cliente HTTP tipado a partir dos OpenAPI, testes e CI.               | Aplicação inicia, compila e executa verificações.                                                 |
 | 3. Identidade (concluída)        | Login, sessão, logout e seletor de loja com permissões vindas de `/identity`.                                                       | Troca de loja atualiza identidade e limpa dados da loja anterior; sessão expirada volta ao login. |
 | 3.1 Sessão renovável (concluída) | Restaurar a sessão ao recarregar e renovar o token antes de expirar pelo cookie HttpOnly de refresh (Ciclo 13 do backend, ADR-014). | Recarregar mantém sessão e loja ativa; logout, revogação ou recusa da renovação voltam ao login.  |
-| 4. Categorias                    | Listagem paginada, criação e edição, incluindo categoria pai.                                                                       | Hierarquia e conflitos são tratados conforme a API.                                               |
+| 4. Categorias (concluída)        | Listagem paginada, criação, edição e exclusão com confirmação, incluindo categoria pai (Clarifications de 15/12/2026).              | Hierarquia e conflitos são tratados conforme a API.                                               |
 | 5. Produtos e variantes          | Listagem paginada, rascunho, edição, variantes com SKU e opções configuráveis; ativação e arquivamento.                             | Produto pode ser cadastrado gradualmente; estados e restrições são respeitados.                   |
 | 6. Preços                        | Consultar e definir preço por variante, sem usar ponto flutuante para transporte ou cálculo.                                        | Valor em BRL chega à API como string exata, com até duas casas decimais.                          |
 | 7. Estoque                       | Exibir saldo e histórico; registrar entrada, saída e ajuste com motivo.                                                             | Movimento usa chave de idempotência e saldo/histórico são atualizados após confirmação.           |
@@ -197,6 +197,47 @@ verificações passaram.
 A renovação antecipada (um minuto antes dos 15 minutos), as novas tentativas
 após falha de rede e a nova tentativa de `GET` após `401` foram verificadas
 por testes automatizados com relógio falso e API simulada, não em tempo real.
+
+### Evidências da etapa 4
+
+Especificação, plano e tarefas em
+[`specs/002-categorias-catalogo/`](../specs/002-categorias-catalogo/). A
+exclusão com confirmação entrou no escopo pelas Clarifications de 15/12/2026.
+
+Em 15/12/2026 os gates da CI passaram em `frontend/`: `npm ci`, `lint` (Oxlint
+e ESLint), `format:check`, `npm test` (56 arquivos, 560 testes),
+`api:generate` sem diferença nos tipos gerados e `build` (rota `/categorias`).
+
+Em 15/12/2026 o roteiro de
+[`quickstart.md`](../specs/002-categorias-catalogo/quickstart.md) foi executado
+manualmente pelo lojista e repetido no Chromium headless contra o `next dev`
+em `http://localhost:5173` e o backend local em `http://localhost:3000`, com as
+contas A e B da etapa 3. Resultado: 16 de 16 linhas passaram. As categorias
+criadas pela automação usaram um sufixo próprio e foram removidas ao final.
+
+| #   | Resultado                                                                                                                                        |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | A Loja Alfa já tinha categorias; o estado vazio com "Nova categoria" foi verificado nos testes automatizados.                                    |
+| 2   | "Roupas" criada só com o nome: slug gerado pelo servidor, pai "—", página 1.                                                                     |
+| 3   | "Camisetas" criada com pai "Roupas".                                                                                                             |
+| 4   | Slug repetido: erro no campo slug (`aria-invalid`), dados mantidos.                                                                              |
+| 5   | Renomear para "Camisetas e regatas" manteve o slug e o pai.                                                                                      |
+| 6   | Opções de pai de "Roupas" sem ela mesma e sem as descendentes.                                                                                   |
+| 7   | "Básicas" movida para "Sem categoria pai".                                                                                                       |
+| 8   | Exclusão de "Roupas" recusada com a mensagem de subcategorias e produtos; a categoria continua na lista.                                         |
+| 9   | Confirmação com o nome; "Categoria excluída."; some da lista e das opções de pai.                                                                |
+| 10  | "Próxima página" leva a `?pagina=2`; a recarga mantém a página; `?pagina=abc` volta à página 1; `?pagina=99` mostra o aviso de fim.              |
+| 11  | Com a edição alterada, o diálogo modal impede alcançar a troca de loja; fechá-lo pede o descarte. Na Beta, página 1 e nenhuma categoria da Alfa. |
+| 12  | Consultas atrasadas em 2,5 s e troca para a Beta antes da resposta: nenhuma categoria da Alfa na Beta.                                           |
+| 13  | Conta B (auditor): lista visível, sem "Nova categoria", "Editar" ou "Excluir".                                                                   |
+| 14  | Rede cortada no navegador ao salvar (em vez de parar o backend): aviso de resultado incerto, dados mantidos, um único envio.                     |
+| 15  | 320 px: lista, formulário e confirmação sem rolagem horizontal.                                                                                  |
+| 16  | Console sem senhas, tokens ou cabeçalho `Authorization`.                                                                                         |
+
+Os tempos das linhas 2 e 3 (SC-001) medidos pela automação não representam uma
+pessoa, e os tempos do roteiro manual não foram anotados. O teto de 1.000
+categorias e a recusa de ciclo pelo servidor são cobertos por testes com API
+simulada.
 
 ## Regras importantes
 

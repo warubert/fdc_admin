@@ -1,7 +1,14 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { loadCategoryPage } from '../catalog/application/categoryThunks'
+import {
+  createFakeCategoryGateway,
+  category,
+  okResult,
+} from '../catalog/application/testing/fakeCategoryGateway'
 import { loadIdentity, login } from '../identity/application/thunks'
+import { sessionEnded, tenantContextReset } from '../identity/state/events'
 import type { IdentityGateway } from '../identity/application/ports'
 import { useAppStore } from './hooks'
 import { makeStore } from './store'
@@ -35,7 +42,7 @@ describe('Redux store', () => {
     const second = makeStore()
 
     expect(first).not.toBe(second)
-    expect(Object.keys(first.getState()).sort()).toEqual(['identity', 'session'])
+    expect(Object.keys(first.getState()).sort()).toEqual(['categories', 'identity', 'session'])
   })
 
   it('registers the session and identity slices', () => {
@@ -102,6 +109,39 @@ describe('Redux store', () => {
     expect(store.getState().session).toMatchObject({ status: 'anonymous', endReason: 'revoked' })
   })
 
+  it('registra o slice de categorias vazio', () => {
+    expect(makeStore().getState().categories.page.items).toEqual([])
+  })
+
+  it('usa o gateway de categorias injetado', async () => {
+    const categoryGateway = createFakeCategoryGateway({ list: okResult([category('a')]) })
+    const store = makeStore({ categoryGateway })
+    await store.dispatch(loadCategoryPage({ page: 1 }))
+    expect(categoryGateway.calls.list).toHaveLength(1)
+    expect(store.getState().categories.page.items).toEqual([category('a')])
+  })
+
+  it('sem injeção, o gateway de categorias usa o mesmo token da identidade', async () => {
+    const calls = stubApi({ refresh: 200 })
+    const store = makeStore()
+    await store.dispatch(login({ email: 'pessoa@example.test', password: 'senha' }))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    calls.length = 0
+    await store.dispatch(loadCategoryPage({ page: 1 }))
+    expect(calls).toEqual(['/api/v1/admin/catalog/categories Bearer new-token'])
+  })
+
+  it.each([
+    ['troca de loja', tenantContextReset({ reason: 'switch' })],
+    ['fim da sessão', sessionEnded({ reason: 'logout' })],
+  ])('%s limpa as categorias', async (_, action) => {
+    const categoryGateway = createFakeCategoryGateway({ list: okResult([category('a')]) })
+    const store = makeStore({ categoryGateway })
+    await store.dispatch(loadCategoryPage({ page: 1 }))
+    store.dispatch(action)
+    expect(store.getState().categories.page.items).toEqual([])
+  })
+
   it('provides the store to client components', () => {
     function StoreConsumer() {
       const store = useAppStore()
@@ -143,6 +183,9 @@ function stubApi({ refresh }: { refresh: 200 | 401 }) {
               expires_at: EXPIRES_AT + 900,
             })
           : Response.json(error, { status: 401 })
+      }
+      if (path === '/api/v1/admin/catalog/categories' && auth === 'Bearer new-token') {
+        return Response.json([])
       }
       if (path === '/api/v1/identity' && auth === 'Bearer new-token') {
         return Response.json({
