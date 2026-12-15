@@ -1,0 +1,198 @@
+{
+  "planHash": "f1437afc433bc0d027e5c3662409ba30da560b2414a338db4b50dce00e90b552",
+  "phase": "standalone",
+  "recordedAtUtc": "2026-12-14T22:05:08.0718850Z",
+  "retryCount": 0,
+  "resetBaseline": false,
+  "complete": true,
+  "result": {
+    "setupSucceeded": true,
+    "setupDurationMs": 3081,
+    "setupFailureOutput": null,
+    "assertions": [
+      {
+        "name": "build",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "npm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm.\n\n\u003E frontend@0.0.0 build\n\u003E tsc -b \u0026\u0026 vite build\n\nvite v8.4.3 building client environment for production...\ntransforming...\n\u2713 2222 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.39 kB \u2502 gzip:  0.27 kB\ndist/assets/index-L8qQulz7.css    2.75 kB \u2502 gzip:  1.05 kB\ndist/assets/index-Co0S3H5_.js   262.63 kB \u2502 gzip: 83.75 kB\n\n\u2713 built in 202ms\n",
+        "durationMs": 2104
+      },
+      {
+        "name": "lint",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "npm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm.\n\n\u003E frontend@0.0.0 lint\n\u003E oxlint\n\nFound 0 warnings and 0 errors.\nFinished in 6ms on 9 files with 116 rules using 8 threads.\n",
+        "durationMs": 140
+      },
+      {
+        "name": "tests-pass",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "npm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm.\n\n\u003E frontend@0.0.0 test\n\u003E vitest run\n\n\n\u001B[1m\u001B[30m\u001B[46m RUN \u001B[49m\u001B[39m\u001B[22m \u001B[36mv5.1.2 \u001B[39m\u001B[90m/home/will/projetos/fdc/fdc_admin/frontend\u001B[39m\n\n \u001B[32m\u2713\u001B[39m src/api/client.test.ts \u001B[2m(\u001B[22m\u001B[2m3 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 11\u001B[2mms\u001B[22m\u001B[39m\n \u001B[32m\u2713\u001B[39m src/App.test.tsx \u001B[2m(\u001B[22m\u001B[2m2 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 17\u001B[2mms\u001B[22m\u001B[39m\n\n\u001B[2m Test Files \u001B[22m \u001B[1m\u001B[32m2 passed\u001B[39m\u001B[22m\u001B[90m (2)\u001B[39m\n\u001B[2m      Tests \u001B[22m \u001B[1m\u001B[32m5 passed\u001B[39m\u001B[22m\u001B[90m (5)\u001B[39m\n\u001B[2m   Start at \u001B[22m 19:05:06\n\u001B[2m   Duration \u001B[22m 425ms\u001B[2m (import 54%, transform 34%, tests 8%, worker 5%)\u001B[22m\n\n",
+        "durationMs": 930,
+        "testResults": {
+          "testFramework": "vitest",
+          "runnerDetectedFrom": "package_json",
+          "testsTotal": 5,
+          "testsPassed": 5,
+          "testsFailed": 0,
+          "testsSkipped": 0,
+          "parseFailed": false
+        }
+      },
+      {
+        "name": "home-http",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n\u003C!doctype html\u003E\n\u003Chtml lang=\u0022pt-BR\u0022\u003E\n  \u003Chead\u003E\n    \u003Cscript type=\u0022module\u0022\u003Eimport { injectIntoGlobalHook } from \u0022/@react-refresh\u0022;\ninjectIntoGlobalHook(window);\nwindow.$RefreshReg$ = () =\u003E {};\nwindow.$RefreshSig$ = () =\u003E (type) =\u003E type;\u003C/script\u003E\n\n    \u003Cscript type=\u0022module\u0022 src=\u0022/@vite/client\u0022\u003E\u003C/script\u003E\n\n    \u003Cmeta charset=\u0022UTF-8\u0022 /\u003E\n    \u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1.0\u0022 /\u003E\n    \u003Ctitle\u003EFDC Admin\u003C/title\u003E\n  \u003C/head\u003E\n  \u003Cbody\u003E\n    \u003Cdiv id=\u0022root\u0022\u003E\u003C/div\u003E\n    \u003Cscript type=\u0022module\u0022 src=\u0022/src/main.tsx\u0022\u003E\u003C/script\u003E\n  \u003C/body\u003E\n\u003C/html\u003E\n\n--- server output ---\nnpm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm.\n\n\u003E frontend@0.0.0 dev\n\u003E vite --host 127.0.0.1 --port 5174 --strictPort\n\n\n  VITE v8.4.3  ready in 148 ms\n\n  \u279C  Local:   http://127.0.0.1:5174/\n",
+        "durationMs": 746
+      }
+    ],
+    "executions": [
+      {
+        "source": "setup[0]",
+        "resolvedExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/npm",
+        "args": [
+          "ci"
+        ],
+        "cwd": "/home/will/projetos/fdc/fdc_admin/frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "linux",
+        "nodeExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/node",
+        "nodeVersion": "v24.13.1",
+        "packageManager": "npm",
+        "packageManagerExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/npm",
+        "packageManagerVersion": "11.8.0",
+        "cleanup": {
+          "RootProcessId": 775123,
+          "Completed": true,
+          "ProcessesObserved": 1,
+          "ProcessesTerminated": 0,
+          "Failure": null
+        }
+      },
+      {
+        "source": "build",
+        "resolvedExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/npm",
+        "args": [
+          "run",
+          "build"
+        ],
+        "cwd": "/home/will/projetos/fdc/fdc_admin/frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "linux",
+        "nodeExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/node",
+        "nodeVersion": "v24.13.1",
+        "packageManager": "npm",
+        "packageManagerExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/npm",
+        "packageManagerVersion": "11.8.0",
+        "cleanup": {
+          "RootProcessId": 775239,
+          "Completed": true,
+          "ProcessesObserved": 1,
+          "ProcessesTerminated": 0,
+          "Failure": null
+        }
+      },
+      {
+        "source": "lint",
+        "resolvedExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/npm",
+        "args": [
+          "run",
+          "lint"
+        ],
+        "cwd": "/home/will/projetos/fdc/fdc_admin/frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "linux",
+        "nodeExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/node",
+        "nodeVersion": "v24.13.1",
+        "packageManager": "npm",
+        "packageManagerExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/npm",
+        "packageManagerVersion": "11.8.0",
+        "cleanup": {
+          "RootProcessId": 775321,
+          "Completed": true,
+          "ProcessesObserved": 1,
+          "ProcessesTerminated": 0,
+          "Failure": null
+        }
+      },
+      {
+        "source": "tests-pass",
+        "resolvedExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/npm",
+        "args": [
+          "test"
+        ],
+        "cwd": "/home/will/projetos/fdc/fdc_admin/frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "linux",
+        "nodeExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/node",
+        "nodeVersion": "v24.13.1",
+        "packageManager": "npm",
+        "packageManagerExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/npm",
+        "packageManagerVersion": "11.8.0",
+        "cleanup": {
+          "RootProcessId": 775377,
+          "Completed": true,
+          "ProcessesObserved": 1,
+          "ProcessesTerminated": 0,
+          "Failure": null
+        }
+      },
+      {
+        "source": "home-http",
+        "resolvedExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/npm",
+        "args": [
+          "run",
+          "dev",
+          "--",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "5174",
+          "--strictPort"
+        ],
+        "cwd": "/home/will/projetos/fdc/fdc_admin/frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "linux",
+        "nodeExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/node",
+        "nodeVersion": "v24.13.1",
+        "packageManager": "npm",
+        "packageManagerExecutable": "/home/will/.nvm/versions/node/v24.13.1/bin/npm",
+        "packageManagerVersion": "11.8.0",
+        "cleanup": {
+          "RootProcessId": 775460,
+          "Completed": true,
+          "ProcessesObserved": 1,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      }
+    ]
+  }
+}
