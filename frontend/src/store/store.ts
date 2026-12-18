@@ -12,6 +12,9 @@ import { createHttpMaterialCategoryGateway } from '../materials/infrastructure/h
 import { createHttpMaterialGateway } from '../materials/infrastructure/httpMaterialGateway'
 import { materialCategoriesSlice } from '../materials/state/materialCategoriesSlice'
 import { materialsSlice } from '../materials/state/materialsSlice'
+import type { MaterialStockDeps } from '../materialStock/application/ports'
+import { createHttpMaterialStockGateway } from '../materialStock/infrastructure/httpMaterialStockGateway'
+import { materialStockSlice } from '../materialStock/state/materialStockSlice'
 import type { InventoryDeps } from '../inventory/application/ports'
 import { createHttpStockGateway } from '../inventory/infrastructure/httpStockGateway'
 import { stockSlice } from '../inventory/state/stockSlice'
@@ -35,12 +38,18 @@ export const rootReducer = combineSlices(
   stockSlice,
   materialCategoriesSlice,
   materialsSlice,
+  materialStockSlice,
 )
 
 export type RootState = ReturnType<typeof rootReducer>
 
 /** Dependências por instância de store, entregues aos thunks como `extraArgument`. */
-export type StoreDeps = IdentityDeps & CatalogDeps & PricingDeps & InventoryDeps & MaterialsDeps
+export type StoreDeps = IdentityDeps &
+  CatalogDeps &
+  PricingDeps &
+  InventoryDeps &
+  MaterialsDeps &
+  MaterialStockDeps
 
 // Cria um store novo por requisição no servidor e por sessão no navegador;
 // nunca compartilhe uma instância global entre usuários.
@@ -67,6 +76,7 @@ export function makeStore(deps: Partial<StoreDeps> = {}) {
     materialCategoryGateway:
       deps.materialCategoryGateway ?? createHttpMaterialCategoryGateway(http),
     materialGateway: deps.materialGateway ?? createHttpMaterialGateway(http),
+    materialStockGateway: deps.materialStockGateway ?? createHttpMaterialStockGateway(http),
     newIdempotencyKey: deps.newIdempotencyKey ?? (() => crypto.randomUUID()),
   }
 

@@ -5,6 +5,8 @@ import { useParams, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { selectIsSwitchingTenant } from '../../identity/state/selectors'
 import { AccessDenied } from '../../identity/ui/Notices'
+import { selectCanReadMaterialStock } from '../../materialStock/state/materialStockSelectors'
+import { materialStockHref } from '../../materialStock/ui/materialStockRoute'
 import { buttonClass, eyebrowClass, pageTitleClass, textLinkClass } from '../../shared/ui/styles'
 import { useAppDispatch, useAppSelector } from '../../store/hooks'
 import { loadMaterial, loadMaterialUnits } from '../application/materialThunks'
@@ -82,6 +84,7 @@ function MaterialDetailContent({ leftRef }: { leftRef: RefObject<boolean> }) {
   const validId = isMaterialId(materialId)
   const dispatch = useAppDispatch()
   const canManage = useAppSelector(selectCanManageMaterials)
+  const canReadStock = useAppSelector(selectCanReadMaterialStock)
   const switching = useAppSelector(selectIsSwitchingTenant)
   const listRequired = useAppSelector(selectMaterialListRequired)
   const backHref = useAppSelector(selectMaterialsBackHref)
@@ -196,24 +199,33 @@ function MaterialDetailContent({ leftRef }: { leftRef: RefObject<boolean> }) {
               </dd>
             </dl>
           </div>
-          {canManage && (
+          {(canManage || canReadStock) && (
             <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                className={buttonClass()}
-                onClick={() => openDialog({ kind: 'edit', material })}
-              >
-                Editar
-              </button>
-              <button
-                type="button"
-                className={buttonClass({
-                  variant: material.status === 'active' ? 'danger' : 'primary',
-                })}
-                onClick={() => openDialog({ kind: 'status', material })}
-              >
-                {material.status === 'active' ? 'Inativar' : 'Reativar'}
-              </button>
+              {canReadStock && (
+                <Link href={materialStockHref(material.id)} className={buttonClass()}>
+                  Estoque
+                </Link>
+              )}
+              {canManage && (
+                <>
+                  <button
+                    type="button"
+                    className={buttonClass()}
+                    onClick={() => openDialog({ kind: 'edit', material })}
+                  >
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    className={buttonClass({
+                      variant: material.status === 'active' ? 'danger' : 'primary',
+                    })}
+                    onClick={() => openDialog({ kind: 'status', material })}
+                  >
+                    {material.status === 'active' ? 'Inativar' : 'Reativar'}
+                  </button>
+                </>
+              )}
             </div>
           )}
         </header>

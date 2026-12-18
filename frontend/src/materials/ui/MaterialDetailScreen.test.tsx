@@ -222,3 +222,33 @@ describe('MaterialDetailScreen — edição', () => {
     expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull()
   })
 })
+
+describe('MaterialDetailScreen — ação "Estoque"', () => {
+  it('com inventory.stock.read mostra o link para a página de estoque', async () => {
+    await render({
+      permissions: [...READ, 'inventory.stock.read'],
+      materialGateway: createFakeMaterialGateway({ get: okResult(withCm()) }),
+    })
+    const link = await screen.findByRole('link', { name: 'Estoque' })
+    expect(link.getAttribute('href')).toBe(`/materiais/${MATERIAL_ID}/estoque`)
+  })
+
+  it('material inativo também mostra o link', async () => {
+    await render({
+      permissions: [...READ, 'inventory.stock.read'],
+      materialGateway: createFakeMaterialGateway({
+        get: okResult(materialDetails({ status: 'inactive' })),
+      }),
+    })
+    expect(await screen.findByRole('link', { name: 'Estoque' })).toBeTruthy()
+  })
+
+  it('sem inventory.stock.read o link não existe', async () => {
+    await render({
+      permissions: READ,
+      materialGateway: createFakeMaterialGateway({ get: okResult(withCm()) }),
+    })
+    await screen.findByRole('heading', { level: 1, name: 'Tecido algodão' })
+    expect(screen.queryByRole('link', { name: 'Estoque' })).toBeNull()
+  })
+})

@@ -52,9 +52,14 @@ describe('área "Materiais"', () => {
     )
   })
 
-  it('fica ativa em /materiais, nas categorias e na página do material', () => {
+  it('fica ativa em /materiais, nas categorias, na página do material e no estoque', () => {
     const materials = area('materials')
-    for (const path of ['/materiais', '/materiais/categorias', '/materiais/abc']) {
+    for (const path of [
+      '/materiais',
+      '/materiais/categorias',
+      '/materiais/abc',
+      '/materiais/abc/estoque',
+    ]) {
       expect(isAreaActive(materials, path)).toBe(true)
     }
     expect(isAreaActive(materials, '/materiaisx')).toBe(false)
