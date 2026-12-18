@@ -1,58 +1,13 @@
-import { createAsyncThunk, type ThunkDispatch, type UnknownAction } from '@reduxjs/toolkit'
-import type { IdentityDeps } from '../../identity/application/ports'
-import { handleForbidden } from '../../identity/application/thunks'
-import type { IdentityRootState } from '../../identity/state/types'
-import type { CatalogError, Category, CategoryInput } from '../domain/category'
+import type { Category, CategoryInput } from '../domain/category'
 import {
   CATEGORY_PAGE_SIZE,
   INDEX_MAX_PAGES,
   INDEX_PAGE_SIZE,
   pageOffset,
 } from '../domain/categoryPagination'
-import type { CatalogDeps, Result } from './ports'
+import { createCatalogThunk, DISCARDED, settle } from './catalogThunk'
 
-type Deps = IdentityDeps & CatalogDeps
-type CatalogDispatch = ThunkDispatch<IdentityRootState, Deps, UnknownAction>
-
-/** `discarded`: a loja ou a sessão mudou durante a chamada; o resultado não vale mais. */
-export interface CatalogRejectedMeta {
-  discarded: boolean
-}
-
-const createCatalogThunk = createAsyncThunk.withTypes<{
-  state: IdentityRootState
-  dispatch: CatalogDispatch
-  extra: Deps
-  rejectValue: CatalogError
-  rejectedMeta: CatalogRejectedMeta
-}>()
-
-const contextVersion = (state: IdentityRootState) => state.identity.tenantContextVersion
-
-interface ThunkTools {
-  getState: () => IdentityRootState
-  dispatch: CatalogDispatch
-}
-
-/**
- * Executa a chamada e decide o resultado: descarta se a versão de contexto mudou; em `403`,
- * recarrega papel e permissões antes de rejeitar.
- */
-async function settle<T>(
-  { getState, dispatch }: ThunkTools,
-  call: () => Promise<Result<T>>,
-): Promise<{ discarded: true } | { discarded: false; result: Result<T> }> {
-  const version = contextVersion(getState())
-  const result = await call()
-  if (contextVersion(getState()) !== version) return { discarded: true }
-  if (!result.ok && result.error.kind === 'forbidden') {
-    await dispatch(handleForbidden())
-    if (contextVersion(getState()) !== version) return { discarded: true }
-  }
-  return { discarded: false, result }
-}
-
-const DISCARDED: CatalogError = { kind: 'unexpected' }
+export type { CatalogRejectedMeta } from './catalogThunk'
 
 /** Página `page` da lista, na ordem do servidor. */
 export const loadCategoryPage = createCatalogThunk<Category[], { page: number }>(

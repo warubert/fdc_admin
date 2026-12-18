@@ -1,12 +1,15 @@
 'use client'
 
-import { FolderTree, LayoutGrid, type LucideIcon } from 'lucide-react'
+import { FolderTree, LayoutGrid, Package, type LucideIcon } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { useAppSelector } from '../../store/hooks'
 import { roleLabel } from '../domain/identity'
+import { isAreaActive } from '../domain/navigation'
+import { BrandContent } from './BrandContent'
 import { LogoutButton } from './LogoutButton'
+import { brandClass } from './styles'
 import { TenantSwitcher } from './TenantSwitcher'
 import {
   selectActiveMembership,
@@ -15,7 +18,11 @@ import {
   selectNavigationAreas,
 } from '../state/selectors'
 
-const AREA_ICONS: Record<string, LucideIcon> = { overview: LayoutGrid, categories: FolderTree }
+const AREA_ICONS: Record<string, LucideIcon> = {
+  overview: LayoutGrid,
+  categories: FolderTree,
+  products: Package,
+}
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname()
@@ -25,31 +32,32 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const refreshing = useAppSelector(selectIsRefreshingIdentity)
 
   return (
-    <div className="workspace">
-      <header className="topbar">
-        <Link className="brand" href="/" aria-label="FDC Admin, início">
-          <span className="brand-mark" aria-hidden="true">
-            f.
-          </span>
-          <span>
-            FDC <span className="brand-light">Admin</span>
-          </span>
+    <div className="min-h-screen">
+      <header className="flex min-h-15 flex-wrap items-center justify-between gap-2 border-b border-line bg-white px-4 py-2.5 sm:h-17 sm:flex-nowrap sm:px-8 sm:py-0">
+        <Link className={brandClass} href="/" aria-label="FDC Admin, início">
+          <BrandContent />
         </Link>
-        <div className="topbar-context">
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-4 gap-y-2 max-sm:w-full max-sm:justify-between">
           <TenantSwitcher />
-          <span className="topbar-refresh" data-testid="identity-refresh" aria-live="polite">
+          <span
+            className="text-xs text-muted empty:hidden"
+            data-testid="identity-refresh"
+            aria-live="polite"
+          >
             {refreshing ? 'Atualizando permissões…' : ''}
           </span>
-          <div className="user-info">
-            {identity && <span className="user-email">{identity.user.email}</span>}
-            {membership && <span className="user-role">{roleLabel(membership.role)}</span>}
+          <div className="flex min-w-0 flex-col items-end text-xs max-sm:items-start">
+            {identity && (
+              <span className="max-w-40 truncate sm:max-w-55">{identity.user.email}</span>
+            )}
+            {membership && <span className="text-muted">{roleLabel(membership.role)}</span>}
           </div>
           <LogoutButton />
         </div>
       </header>
-      <div className="workspace-body">
-        <aside className="sidebar">
-          <span className="sidebar-label">PAINEL</span>
+      <div className="sm:grid sm:min-h-[calc(100vh-68px)] sm:grid-cols-[220px_minmax(0,1fr)]">
+        <aside className="border-b border-line bg-white px-5 py-3 sm:border-r sm:border-b-0 sm:px-4 sm:py-[37px]">
+          <span className="hidden px-3 text-[10px] font-bold text-faint sm:block">PAINEL</span>
           <nav aria-label="Navegação principal">
             {areas.map((area) => {
               const Icon = AREA_ICONS[area.id] ?? LayoutGrid
@@ -57,8 +65,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 <Link
                   key={area.id}
                   href={area.href}
-                  className="nav-item"
-                  aria-current={pathname === area.href ? 'page' : undefined}
+                  className="inline-flex items-center gap-[11px] rounded-[5px] bg-brand-soft px-3 py-[11px] text-[13px] font-bold text-brand-ink no-underline sm:mt-[15px] sm:flex"
+                  aria-current={isAreaActive(area, pathname) ? 'page' : undefined}
                 >
                   <Icon size={18} aria-hidden="true" />
                   {area.label}
@@ -67,7 +75,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
             })}
           </nav>
         </aside>
-        <main className="main-content">{children}</main>
+        <main className="min-w-0 bg-linear-to-b from-canvas to-canvas-end px-[22px] py-8 sm:px-14 sm:py-12">
+          {children}
+        </main>
       </div>
     </div>
   )

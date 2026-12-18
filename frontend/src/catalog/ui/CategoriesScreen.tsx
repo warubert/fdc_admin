@@ -6,10 +6,12 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { selectIsSwitchingTenant } from '../../identity/state/selectors'
 import { AccessDenied } from '../../identity/ui/Notices'
+import { buttonClass, eyebrowClass, pageTitleClass } from '../../shared/ui/styles'
 import { useAppDispatch, useAppSelector } from '../../store/hooks'
 import { loadCategoryIndex, loadCategoryPage } from '../application/categoryThunks'
 import type { Category } from '../domain/category'
-import { pageAfterDelete, parsePageParam } from '../domain/categoryPagination'
+import { CATEGORY_PAGE_SIZE, pageAfterDelete, parsePageParam } from '../domain/categoryPagination'
+import { isBeyondOffsetLimit } from '../domain/listPagination'
 import { firstPageApplied } from '../state/categoriesSlice'
 import {
   selectCanReadCategories,
@@ -23,8 +25,12 @@ import { CategoryPagination } from './CategoryPagination'
 import { CATEGORIES_PATH, categoriesHref } from './categoriesRoute'
 import { CategoryTable } from './CategoryTable'
 import { DeleteCategoryDialog } from './DeleteCategoryDialog'
+import { CATEGORIES_MESSAGE_CLASS } from './categoriesStyles'
+import { CATALOG_STATUS_CLASS } from './catalogStyles'
 
 const BASE_PATH = CATEGORIES_PATH
+/** A região de status continua no DOM (e na árvore de acessibilidade) quando vazia. */
+const STATUS_CLASS = CATALOG_STATUS_CLASS
 
 /** Área "Categorias": lista paginada pelo endereço (contracts/ui-routes.md). */
 export function CategoriesScreen() {
@@ -35,7 +41,7 @@ export function CategoriesScreen() {
 
 function NewCategoryButton({ onClick }: { onClick?: () => void }) {
   return (
-    <button type="button" className="button button-primary" onClick={onClick}>
+    <button type="button" className={buttonClass({ variant: 'primary' })} onClick={onClick}>
       <Plus size={16} aria-hidden="true" />
       Nova categoria
     </button>
@@ -70,7 +76,9 @@ function CategoriesContent() {
   // Após a troca de loja a lista recomeça na página 1 (FR-021): nada é consultado com a
   // página antiga do endereço. Durante a troca a página antiga fica inerte e não consulta.
   const pendingFirstPage = pageState.firstPageRequired
-  const blocked = switching || (pendingFirstPage && page !== 1)
+  // Além do deslocamento máximo da API a página não é consultada: só o aviso de fim (FR-031).
+  const beyondLimit = isBeyondOffsetLimit(page, CATEGORY_PAGE_SIZE)
+  const blocked = switching || (pendingFirstPage && page !== 1) || beyondLimit
 
   useEffect(() => {
     if (switching) return
@@ -144,13 +152,24 @@ function CategoriesContent() {
   const current = number === page
   const loading = loadStatus === 'loading' || loadStatus === 'idle' || !current
 
-  const initialLoading = loading && items.length === 0 && !(loadStatus === 'failed' && current)
+  const initialLoading =
+    !beyondLimit && loading && items.length === 0 && !(loadStatus === 'failed' && current)
+  const endOfList = (
+    <div className={CATEGORIES_MESSAGE_CLASS}>
+      <p>Não há mais categorias.</p>
+      <Link href={BASE_PATH} className="font-bold text-brand-ink underline">
+        Ir para a primeira página
+      </Link>
+    </div>
+  )
   let body: ReactNode
-  if (loadStatus === 'failed' && current) {
+  if (beyondLimit) {
+    body = endOfList
+  } else if (loadStatus === 'failed' && current) {
     body = (
-      <div className="categories-message">
+      <div className={CATEGORIES_MESSAGE_CLASS}>
         <p role="alert">{error ? categoryErrorMessage('list', error).text : ''}</p>
-        <button type="button" className="button" onClick={refresh}>
+        <button type="button" className={buttonClass()} onClick={refresh}>
           Tentar novamente
         </button>
       </div>
@@ -160,21 +179,16 @@ function CategoriesContent() {
     body = null
   } else if (!loading && items.length === 0 && page === 1) {
     body = (
-      <div className="categories-message">
+      <div className={CATEGORIES_MESSAGE_CLASS}>
         <p>Nenhuma categoria cadastrada.</p>
         {canWrite && <NewCategoryButton onClick={openCreate} />}
       </div>
     )
   } else if (!loading && items.length === 0) {
-    body = (
-      <div className="categories-message">
-        <p>Não há mais categorias.</p>
-        <Link href={BASE_PATH}>Ir para a primeira página</Link>
-      </div>
-    )
+    body = endOfList
   } else {
     body = (
-      <div className="categories-list" aria-busy={loading || undefined}>
+      <div className="mt-5 aria-busy:opacity-60" aria-busy={loading || undefined}>
         <CategoryTable
           items={items}
           parentLabels={parentLabels}
@@ -193,19 +207,19 @@ function CategoriesContent() {
   }
 
   return (
-    <section className="categories">
-      <div className="page-heading page-heading-actions">
+    <section>
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
         <div>
-          <p className="eyebrow">CATÁLOGO</p>
-          <h1 ref={titleRef} tabIndex={-1}>
+          <p className={eyebrowClass}>CATÁLOGO</p>
+          <h1 ref={titleRef} tabIndex={-1} className={pageTitleClass}>
             Categorias
           </h1>
         </div>
         {canWrite && <NewCategoryButton onClick={openCreate} />}
-      </div>
+      </header>
       {/* Região de status única da página: carregamento inicial e avisos de sucesso. */}
       <p
-        className={status ? 'categories-status' : 'categories-message'}
+        className={status ? STATUS_CLASS : CATEGORIES_MESSAGE_CLASS}
         role="status"
         aria-live="polite"
       >

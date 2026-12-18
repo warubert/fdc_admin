@@ -2,7 +2,11 @@ import { combineSlices, configureStore } from '@reduxjs/toolkit'
 import { apiBaseUrl } from '../api/client'
 import type { CatalogDeps } from '../catalog/application/ports'
 import { createHttpCategoryGateway } from '../catalog/infrastructure/httpCategoryGateway'
+import { createHttpProductGateway } from '../catalog/infrastructure/httpProductGateway'
+import { createHttpVariantGateway } from '../catalog/infrastructure/httpVariantGateway'
 import { categoriesSlice } from '../catalog/state/categoriesSlice'
+import { productsSlice } from '../catalog/state/productsSlice'
+import { variantsSlice } from '../catalog/state/variantsSlice'
 import { createCredentialStore, createRequestScope } from '../identity/application/credentials'
 import type { IdentityDeps } from '../identity/application/ports'
 import { renewSession } from '../identity/application/thunks'
@@ -10,7 +14,13 @@ import { createHttpIdentityGateway } from '../identity/infrastructure/httpIdenti
 import { identitySlice } from '../identity/state/identitySlice'
 import { sessionSlice } from '../identity/state/sessionSlice'
 
-export const rootReducer = combineSlices(sessionSlice, identitySlice, categoriesSlice)
+export const rootReducer = combineSlices(
+  sessionSlice,
+  identitySlice,
+  categoriesSlice,
+  productsSlice,
+  variantsSlice,
+)
 
 export type RootState = ReturnType<typeof rootReducer>
 
@@ -22,6 +32,7 @@ export type StoreDeps = IdentityDeps & CatalogDeps
 export function makeStore(deps: Partial<StoreDeps> = {}) {
   const credentials = deps.credentials ?? createCredentialStore()
   const onUnauthorized = () => handleUnauthorized()
+  const http = { baseUrl: apiBaseUrl(), credentials, onUnauthorized }
   const extra: StoreDeps = {
     credentials,
     requestScope: deps.requestScope ?? createRequestScope(),
@@ -33,9 +44,9 @@ export function makeStore(deps: Partial<StoreDeps> = {}) {
         credentials,
         onUnauthorized,
       }),
-    categoryGateway:
-      deps.categoryGateway ??
-      createHttpCategoryGateway({ baseUrl: apiBaseUrl(), credentials, onUnauthorized }),
+    categoryGateway: deps.categoryGateway ?? createHttpCategoryGateway(http),
+    productGateway: deps.productGateway ?? createHttpProductGateway(http),
+    variantGateway: deps.variantGateway ?? createHttpVariantGateway(http),
   }
 
   const store = configureStore({

@@ -1,6 +1,14 @@
 'use client'
 
 import { useId, useMemo, useState, type Ref } from 'react'
+import {
+  fieldClass,
+  fieldErrorClass,
+  fieldHintClass,
+  inputClass,
+  labelClass,
+  linkButtonClass,
+} from '../../shared/ui/styles'
 import { useAppDispatch, useAppSelector } from '../../store/hooks'
 import { loadCategoryIndex } from '../application/categoryThunks'
 import { filterParentOptions, parentOptions } from '../domain/categoryHierarchy'
@@ -60,20 +68,26 @@ export function ParentCategoryField({
   const describedBy = [error ? errorId : null, hint ? hintId : null].filter(Boolean).join(' ')
 
   return (
-    <div className="field parent-field">
-      <label htmlFor={filterId}>Filtrar categorias</label>
+    <div className={fieldClass}>
+      <label htmlFor={filterId} className={labelClass}>
+        Filtrar categorias
+      </label>
       <input
         id={filterId}
+        className={inputClass}
         type="text"
         autoComplete="off"
         value={filter}
         disabled={disabled}
         onChange={(event) => setFilter(event.target.value)}
       />
-      <label htmlFor={selectId}>Categoria pai</label>
+      <label htmlFor={selectId} className={labelClass}>
+        Categoria pai
+      </label>
       <select
         ref={selectRef}
         id={selectId}
+        className={inputClass}
         value={value ?? ''}
         disabled={disabled}
         aria-invalid={error ? true : undefined}
@@ -88,19 +102,19 @@ export function ParentCategoryField({
         ))}
       </select>
       {error && (
-        <p id={errorId} className="field-error">
+        <p id={errorId} className={fieldErrorClass}>
           {error}
         </p>
       )}
       {hint && (
-        <p id={hintId} className="field-hint">
+        <p id={hintId} className={fieldHintClass}>
           {hint}
           {index.status === 'failed' && (
             <>
               {' '}
               <button
                 type="button"
-                className="button button-link"
+                className={linkButtonClass}
                 onClick={() => void dispatch(loadCategoryIndex())}
               >
                 Tentar novamente

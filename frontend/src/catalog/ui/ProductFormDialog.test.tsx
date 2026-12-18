@@ -1,0 +1,272 @@
+// @vitest-environment jsdom
+import { act, cleanup, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  buildIdentity,
+  deferred,
+  membership,
+  ok,
+} from '../../identity/application/testing/fakeIdentityGateway'
+import { sessionEnded } from '../../identity/state/events'
+import type { Result } from '../application/ports'
+import {
+  createFakeProductGateway,
+  failResult,
+  okResult,
+  product,
+  type FakeProductResponses,
+} from '../application/testing/fakeProductGateway'
+import type { CatalogErrorKind } from '../domain/category'
+import { ProductFormDialog } from './ProductFormDialog'
+import { renderProducts } from './testing/renderProducts'
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+  useParams: () => ({}),
+  usePathname: () => '/produtos',
+}))
+
+afterEach(cleanup)
+
+const editing = product({ id: 'p1', name: 'Camiseta básica', slug: 'camiseta-basica' })
+
+async function setup(
+  mode: 'create' | 'edit',
+  responses: Partial<Pick<FakeProductResponses, 'create' | 'update'>> = {},
+) {
+  const productGateway = createFakeProductGateway(responses)
+  const props = {
+    onClose: vi.fn(),
+    onSaved: vi.fn(),
+    onRefresh: vi.fn(),
+    onUnavailable: vi.fn(),
+  }
+  const ui =
+    mode === 'create' ? (
+      <ProductFormDialog mode="create" {...props} />
+    ) : (
+      <ProductFormDialog mode="edit" product={editing} {...props} />
+    )
+  const rendered = await renderProducts(ui, { productGateway })
+  return { ...rendered, ...props }
+}
+
+const nameInput = () => screen.getByRole('textbox', { name: /Nome/ }) as HTMLInputElement
+const slugInput = () => screen.getByRole('textbox', { name: /Slug/ }) as HTMLInputElement
+const createButton = () =>
+  screen.getByRole('button', { name: 'Criar produto' }) as HTMLButtonElement
+const saveButton = () =>
+  screen.getByRole('button', { name: 'Salvar alterações' }) as HTMLButtonElement
+
+describe('ProductFormDialog — criação', () => {
+  it('abre com foco no nome e o texto de ajuda do slug', async () => {
+    await setup('create')
+    expect(screen.getByRole('dialog', { name: 'Novo produto' })).toBeTruthy()
+    expect(document.activeElement).toBe(nameInput())
+    expect(screen.getByText('Opcional. Em branco, será gerado a partir do nome.')).toBeTruthy()
+  })
+
+  it('nome vazio bloqueia o envio com erro no campo', async () => {
+    const { user, productGateway } = await setup('create')
+    await user.type(nameInput(), '   ')
+    await user.click(createButton())
+    expect(nameInput().getAttribute('aria-invalid')).toBe('true')
+    const describedBy = nameInput().getAttribute('aria-describedby')!
+    expect(document.getElementById(describedBy)?.textContent).toBe('Informe o nome.')
+    expect(productGateway.calls.create).toHaveLength(0)
+  })
+
+  it('envia o nome com slug nulo e informa o id criado', async () => {
+    const { user, productGateway, onSaved } = await setup('create', {
+      create: okResult({ id: 'novo' }),
+    })
+    await user.type(nameInput(), 'Camiseta básica')
+    await user.click(createButton())
+    expect(productGateway.calls.create).toEqual([{ name: 'Camiseta básica', slug: null }])
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith({ kind: 'created', id: 'novo' }))
+  })
+
+  it('envia uma única vez enquanto aguarda a resposta', async () => {
+    const pending = deferred<Result<{ id: string }>>()
+    const { user, productGateway } = await setup('create', { create: () => pending.promise })
+    await user.type(nameInput(), 'Camiseta')
+    await user.click(createButton())
+    expect(createButton().disabled).toBe(true)
+    await user.click(createButton())
+    expect(productGateway.calls.create).toHaveLength(1)
+    await act(async () => pending.resolve(okResult({ id: 'x' })))
+  })
+
+  it.each([
+    ['conflict', 'slug', 'Este slug já está em uso por outro produto.'],
+    ['validation', 'general', 'Não foi possível salvar. Verifique o nome e o slug.'],
+    [
+      'unavailable',
+      'general',
+      'Serviço temporariamente indisponível. Tente novamente em instantes.',
+    ],
+    ['unauthorized', 'general', 'Não foi possível confirmar sua sessão. Envie novamente.'],
+  ] as const)('%s mostra a mensagem e mantém os dados', async (kind, field, text) => {
+    const { user, onSaved, onRefresh } = await setup('create', {
+      create: failResult(kind as CatalogErrorKind),
+    })
+    await user.type(nameInput(), 'Camiseta')
+    await user.type(slugInput(), 'camiseta-basica')
+    await user.click(createButton())
+    const message = await screen.findByText(text)
+    if (field === 'slug') {
+      expect(slugInput().getAttribute('aria-invalid')).toBe('true')
+      expect(slugInput().getAttribute('aria-describedby')).toContain(message.id)
+      await waitFor(() => expect(document.activeElement).toBe(slugInput()))
+    } else {
+      expect(message.getAttribute('role')).toBe('alert')
+    }
+    expect(nameInput().value).toBe('Camiseta')
+    expect(slugInput().value).toBe('camiseta-basica')
+    expect(onSaved).not.toHaveBeenCalled()
+    expect(onRefresh).not.toHaveBeenCalled()
+    expect(createButton().disabled).toBe(false)
+  })
+
+  it('401 com a sessão encerrada não mostra a mensagem de reenvio', async () => {
+    let end = () => {}
+    const { user, store } = await setup('create', {
+      create: () => {
+        end()
+        return failResult('unauthorized')
+      },
+    })
+    end = () => store.dispatch(sessionEnded({ reason: 'expired' }))
+    await user.type(nameInput(), 'Camiseta')
+    await user.click(createButton())
+    await waitFor(() => expect(store.getState().session.status).toBe('anonymous'))
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it.each(['network', 'unexpected'] as const)(
+    '%s avisa do resultado incerto, pede recarga e não reenvia',
+    async (kind) => {
+      const { user, productGateway, onRefresh, onSaved } = await setup('create', {
+        create: failResult(kind),
+      })
+      await user.type(nameInput(), 'Camiseta')
+      await user.click(createButton())
+      expect(
+        await screen.findByText(
+          'Não foi possível confirmar se o produto foi salvo. Confira antes de tentar de novo.',
+        ),
+      ).toBeTruthy()
+      expect(onRefresh).toHaveBeenCalledTimes(1)
+      expect(onSaved).not.toHaveBeenCalled()
+      expect(productGateway.calls.create).toHaveLength(1)
+      expect(nameInput().value).toBe('Camiseta')
+    },
+  )
+
+  it('403 recarrega as permissões; sem escrita, o diálogo fica aberto com o envio desabilitado', async () => {
+    const { user, gateway, onClose } = await setup('create', { create: failResult('forbidden') })
+    gateway.respond(
+      'getIdentity',
+      ok(
+        buildIdentity({
+          activeTenantId: 'tenant-a',
+          memberships: [membership({ permissions: ['catalog.products.read'] })],
+        }),
+      ),
+    )
+    await user.type(nameInput(), 'Camiseta')
+    await user.click(createButton())
+    expect(await screen.findByText('Você não tem permissão para esta ação.')).toBeTruthy()
+    await waitFor(() => expect(createButton().disabled).toBe(true))
+    expect(nameInput().value).toBe('Camiseta')
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('Cancelar sem alterações fecha direto', async () => {
+    const { user, onClose } = await setup('create')
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('com alterações, fechar pede confirmação de descarte', async () => {
+    const { user, onClose } = await setup('create')
+    await user.type(nameInput(), 'Camiseta')
+    await user.keyboard('{Escape}')
+    expect(await screen.findByRole('dialog', { name: 'Descartar alterações?' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Continuar editando' }))
+    expect(onClose).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+    await user.click(await screen.findByRole('button', { name: 'Descartar alterações' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('ProductFormDialog — edição', () => {
+  it('abre preenchido com nome e slug e a ajuda de edição', async () => {
+    await setup('edit')
+    expect(screen.getByRole('dialog', { name: 'Editar produto' })).toBeTruthy()
+    expect(nameInput().value).toBe('Camiseta básica')
+    expect(slugInput().value).toBe('camiseta-basica')
+    expect(
+      screen.getByText('Alterar o nome não altera o slug. Em branco, o slug atual é mantido.'),
+    ).toBeTruthy()
+  })
+
+  it('renomear mantém o slug: envia slug nulo', async () => {
+    const { user, productGateway, onSaved } = await setup('edit')
+    await user.clear(nameInput())
+    await user.type(nameInput(), 'Camiseta básica lisa')
+    await user.click(saveButton())
+    expect(productGateway.calls.update).toEqual([
+      { id: 'p1', input: { name: 'Camiseta básica lisa', slug: null } },
+    ])
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith({ kind: 'updated', id: 'p1' }))
+  })
+
+  it('404 informa que o produto não está disponível', async () => {
+    const { user, onUnavailable, onSaved } = await setup('edit', {
+      update: failResult('not_found'),
+    })
+    await user.type(nameInput(), ' X')
+    await user.click(saveButton())
+    await waitFor(() => expect(onUnavailable).toHaveBeenCalledTimes(1))
+    expect(onSaved).not.toHaveBeenCalled()
+  })
+
+  it('409 mostra o conflito de slug com os dados mantidos', async () => {
+    const { user } = await setup('edit', { update: failResult('conflict') })
+    await user.clear(slugInput())
+    await user.type(slugInput(), 'outro')
+    await user.click(saveButton())
+    expect(await screen.findByText('Este slug já está em uso por outro produto.')).toBeTruthy()
+    expect(slugInput().value).toBe('outro')
+  })
+
+  it('503 mostra a indisponibilidade com os dados mantidos', async () => {
+    const { user } = await setup('edit', { update: failResult('unavailable') })
+    await user.type(nameInput(), ' X')
+    await user.click(saveButton())
+    expect(
+      await screen.findByText(
+        'Serviço temporariamente indisponível. Tente novamente em instantes.',
+      ),
+    ).toBeTruthy()
+    expect(nameInput().value).toBe('Camiseta básica X')
+  })
+
+  it('network avisa do resultado incerto e pede recarga', async () => {
+    const { user, onRefresh, productGateway } = await setup('edit', {
+      update: failResult('network'),
+    })
+    await user.type(nameInput(), ' X')
+    await user.click(saveButton())
+    expect(
+      await screen.findByText(
+        'Não foi possível confirmar se o produto foi salvo. Confira antes de tentar de novo.',
+      ),
+    ).toBeTruthy()
+    expect(onRefresh).toHaveBeenCalledTimes(1)
+    expect(productGateway.calls.update).toHaveLength(1)
+  })
+})

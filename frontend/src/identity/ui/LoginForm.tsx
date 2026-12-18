@@ -1,6 +1,13 @@
 'use client'
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import {
+  buttonClass,
+  fieldClass,
+  formErrorClass,
+  inputClass,
+  labelClass,
+} from '../../shared/ui/styles'
 import { useAppDispatch, useAppSelector } from '../../store/hooks'
 import { login } from '../application/thunks'
 import type { IdentityError } from '../domain/types'
@@ -81,11 +88,14 @@ export function LoginForm() {
   const locked = remainingSeconds > 0
 
   return (
-    <form className="login-form" onSubmit={handleSubmit} aria-busy={submitting}>
-      <div className="field">
-        <label htmlFor="login-email">E-mail</label>
+    <form className="flex flex-col gap-4" onSubmit={handleSubmit} aria-busy={submitting}>
+      <div className={fieldClass}>
+        <label htmlFor="login-email" className={labelClass}>
+          E-mail
+        </label>
         <input
           id="login-email"
+          className={inputClass}
           name="email"
           type="email"
           autoComplete="username"
@@ -94,10 +104,13 @@ export function LoginForm() {
           onChange={(event) => setEmail(event.target.value)}
         />
       </div>
-      <div className="field">
-        <label htmlFor="login-password">Senha</label>
+      <div className={fieldClass}>
+        <label htmlFor="login-password" className={labelClass}>
+          Senha
+        </label>
         <input
           id="login-password"
+          className={inputClass}
           name="password"
           type="password"
           autoComplete="current-password"
@@ -107,11 +120,15 @@ export function LoginForm() {
         />
       </div>
       {message && (
-        <p ref={alertRef} className="form-error" role="alert" tabIndex={-1}>
+        <p ref={alertRef} className={formErrorClass} role="alert" tabIndex={-1}>
           {message}
         </p>
       )}
-      <button className="button button-primary" type="submit" disabled={submitting || locked}>
+      <button
+        className={buttonClass({ variant: 'primary' })}
+        type="submit"
+        disabled={submitting || locked}
+      >
         {submitting ? 'Entrando…' : 'Entrar'}
       </button>
     </form>

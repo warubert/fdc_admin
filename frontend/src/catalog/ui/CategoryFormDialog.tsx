@@ -2,6 +2,16 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Dialog } from '../../shared/ui/Dialog'
+import {
+  buttonClass,
+  dialogActionsClass,
+  fieldClass,
+  fieldErrorClass,
+  fieldHintClass,
+  formErrorClass,
+  inputClass,
+  labelClass,
+} from '../../shared/ui/styles'
 import { selectIsAuthenticated } from '../../identity/state/selectors'
 import { useAppDispatch, useAppSelector, useAppStore } from '../../store/hooks'
 import { useConfirmDiscard, useUnsavedChanges } from '../../identity/ui/unsavedChangesContext'
@@ -171,14 +181,22 @@ export function CategoryFormDialog(props: CategoryFormDialogProps) {
       onRequestClose={() => void requestClose()}
       initialFocusRef={nameRef}
       returnFocusFallback={returnFocusFallback}
-      className="dialog-form"
+      size="lg"
     >
-      <form onSubmit={handleSubmit} aria-busy={submitting} noValidate>
-        <div className="field">
-          <label htmlFor={ids.name}>Nome (obrigatório)</label>
+      <form
+        className="flex flex-col gap-3.5"
+        onSubmit={handleSubmit}
+        aria-busy={submitting}
+        noValidate
+      >
+        <div className={fieldClass}>
+          <label htmlFor={ids.name} className={labelClass}>
+            Nome (obrigatório)
+          </label>
           <input
             ref={nameRef}
             id={ids.name}
+            className={inputClass}
             type="text"
             autoComplete="off"
             value={draft.name}
@@ -187,16 +205,19 @@ export function CategoryFormDialog(props: CategoryFormDialogProps) {
             onChange={(event) => update({ name: event.target.value })}
           />
           {nameError && (
-            <p id={ids.nameError} className="field-error">
+            <p id={ids.nameError} className={fieldErrorClass}>
               {NAME_REQUIRED}
             </p>
           )}
         </div>
-        <div className="field">
-          <label htmlFor={ids.slug}>Slug</label>
+        <div className={fieldClass}>
+          <label htmlFor={ids.slug} className={labelClass}>
+            Slug
+          </label>
           <input
             ref={slugRef}
             id={ids.slug}
+            className={inputClass}
             type="text"
             autoComplete="off"
             value={draft.slug}
@@ -207,11 +228,11 @@ export function CategoryFormDialog(props: CategoryFormDialogProps) {
             onChange={(event) => update({ slug: event.target.value })}
           />
           {slugMessage && (
-            <p id={ids.slugError} className="field-error">
+            <p id={ids.slugError} className={fieldErrorClass}>
               {slugMessage.text}
             </p>
           )}
-          <p id={ids.slugHint} className="field-hint">
+          <p id={ids.slugHint} className={fieldHintClass}>
             {editing ? SLUG_HINT_EDIT : SLUG_HINT_CREATE}
           </p>
         </div>
@@ -224,15 +245,15 @@ export function CategoryFormDialog(props: CategoryFormDialogProps) {
           selectRef={parentRef}
         />
         {generalMessage && (
-          <p className="form-error" role="alert">
+          <p className={formErrorClass} role="alert">
             {generalMessage.text}
           </p>
         )}
-        <div className="dialog-actions">
+        <div className={dialogActionsClass}>
           <button
             ref={cancelRef}
             type="button"
-            className="button"
+            className={buttonClass()}
             onClick={() => void requestClose()}
           >
             Cancelar
@@ -240,7 +261,7 @@ export function CategoryFormDialog(props: CategoryFormDialogProps) {
           <button
             ref={submitRef}
             type="submit"
-            className="button button-primary"
+            className={buttonClass({ variant: 'primary' })}
             disabled={submitting || !canWrite}
           >
             {editing ? 'Salvar alterações' : 'Criar categoria'}

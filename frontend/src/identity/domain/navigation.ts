@@ -18,6 +18,12 @@ export const ADMIN_AREAS: readonly AdminArea[] = [
     href: '/categorias',
     requiredPermission: 'catalog.products.read',
   },
+  {
+    id: 'products',
+    label: 'Produtos',
+    href: '/produtos',
+    requiredPermission: 'catalog.products.read',
+  },
 ]
 
 /** Orienta a navegação pelas permissões; a decisão final é do backend. */
@@ -28,4 +34,13 @@ export function navigationAreas(
   return areas.filter(
     (area) => !area.requiredPermission || hasPermission(membership, area.requiredPermission),
   )
+}
+
+/**
+ * A área corresponde ao endereço atual: a própria rota e as sub-rotas (`/produtos/{id}`); a
+ * raiz ("Visão geral") só na correspondência exata.
+ */
+export function isAreaActive(area: AdminArea, pathname: string): boolean {
+  if (area.href === '/') return pathname === '/'
+  return pathname === area.href || pathname.startsWith(`${area.href}/`)
 }

@@ -1,6 +1,6 @@
 # FDC Admin
 
-Painel administrativo em Next.js, React e TypeScript. Inclui login, sessão,
+Painel administrativo em Next.js, React, TypeScript e Tailwind CSS. Inclui login, sessão,
 logout e seleção e troca de loja; operações de catálogo e estoque ainda não
 foram implementadas.
 
@@ -46,6 +46,27 @@ pelo `StoreProvider` no layout raiz. Use os hooks tipados de
 ficam ativas apenas fora de produção. As regras estão nas
 [instruções do frontend](AGENTS.md#estado-da-aplicação) e no
 [ADR-013](../docs/decisions/ADR-013-estado-frontend-redux.md).
+
+## Estilos
+
+Os estilos usam [Tailwind CSS](https://tailwindcss.com/) v4, integrado ao
+Turbopack pelo loader `@tailwindcss/turbopack` em `next.config.mjs`. A única
+folha de estilos é `src/app/globals.css`, que importa o Tailwind e define:
+
+- em `@theme`, os tokens visuais (cores como `brand`, `ink`, `line`, `danger`
+  e as fontes `sans` e `display`), que geram utilitários como `bg-brand`,
+  `text-ink-soft` e `font-display`;
+- em `@layer base`, só regras do documento inteiro (fonte, cores e foco
+  visível).
+
+Os componentes usam utilitários direto no `className`. Combinações repetidas
+ficam em módulos de estilos: `src/shared/ui/styles.ts` (por exemplo,
+`buttonClass({ variant, size })`, `inputClass`, `dialogPanelClass(size)`),
+`src/identity/ui/styles.ts` e `src/catalog/ui/categoriesStyles.ts`. Use os
+tokens em vez de cores arbitrárias e não crie novas classes globais. O
+`prettier-plugin-tailwindcss` ordena as classes ao rodar `npm run format`. As
+regras estão nas [instruções do frontend](AGENTS.md#estilos) e no
+[ADR-017](../docs/decisions/ADR-017-estilos-frontend-tailwind.md).
 
 ## Identidade administrativa
 

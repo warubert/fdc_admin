@@ -6,6 +6,7 @@ import {
   toCreateInput,
   toUpdateInput,
   validateCategoryDraft,
+  type CatalogError,
   type Category,
   type CategoryDraft,
 } from './category'
@@ -97,4 +98,15 @@ describe('isUncertain', () => {
       expect(isUncertain({ kind })).toBe(false)
     }
   })
+})
+
+describe('CatalogError.reason', () => {
+  it.each(['duplicate_sku', 'duplicate_variant_combination'] as const)(
+    'conflito com reason %s continua definitivo',
+    (reason) => {
+      const error: CatalogError = { kind: 'conflict', reason }
+      expect(error.reason).toBe(reason)
+      expect(isUncertain(error)).toBe(false)
+    },
+  )
 })

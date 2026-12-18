@@ -69,7 +69,7 @@ refletir essas práticas, e a implementação deve segui-las.
 
 ## Arquitetura e contratos
 
-- O frontend usa Next.js, React e TypeScript. Siga os blocos de instruções do
+- O frontend usa Next.js, React, TypeScript e Tailwind CSS. Siga os blocos de instruções do
   Next acima e consulte a documentação instalada antes de alterar código Next.
 - O backend é a autoridade para tenant, permissões, preço, disponibilidade e
   regras de negócio. A interface orienta o usuário, mas não substitui essas
@@ -121,6 +121,34 @@ refletir essas práticas, e a implementação deve segui-las.
 - Guarde somente dados serializáveis. Valores monetários permanecem como
   strings decimais exatas; produto, variante, preço e estoque ficam em estados
   distintos.
+
+## Estilos
+
+- Os estilos usam Tailwind CSS v4, conforme o
+  [ADR-017](../docs/decisions/ADR-017-estilos-frontend-tailwind.md). Antes de
+  mudar a integração, consulte o guia de CSS da documentação instalada do Next
+  (`node_modules/next/dist/docs/app/getting-started/css.md`).
+- Estilize com utilitários no `className`. Não crie arquivos CSS por componente
+  nem classes globais novas; `src/app/globals.css` contém somente o import do
+  Tailwind, os tokens em `@theme` e regras de `@layer base` para o documento
+  inteiro.
+- Use os tokens de cor e fonte (`bg-brand`, `text-ink-soft`, `border-line`,
+  `font-display`). Para uma cor nova, crie um token em `@theme` em vez de usar
+  valores arbitrários como `bg-[#304c42]`.
+- Reutilize os módulos de estilos antes de repetir combinações:
+  `src/shared/ui/styles.ts` (botões, campos, diálogos, títulos) e os módulos de
+  cada domínio, como `src/identity/ui/styles.ts`. Uma combinação usada em mais
+  de um lugar deve ir para esses módulos ou virar componente.
+- Variantes devem ser mapas completos e exclusivos (veja `buttonClass`): não
+  concatene classes que definem a mesma propriedade, porque a ordem no
+  `className` não decide qual vence.
+- Expresse estados com variantes ligadas a atributos semânticos e de
+  acessibilidade (`aria-invalid:`, `aria-busy:`, `aria-[current=true]:`,
+  `disabled:`, `empty:`) e preserve o foco visível definido em `globals.css`.
+- Testes não localizam elementos por classe CSS; use papéis, rótulos e
+  elementos semânticos.
+- Mantenha as classes ordenadas pelo `prettier-plugin-tailwindcss`
+  (`npm run format`); o `format:check` da CI falha se a ordem divergir.
 
 ## Qualidade e validação
 

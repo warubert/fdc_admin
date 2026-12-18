@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { selectIsAuthenticated } from '../../identity/state/selectors'
 import { Dialog } from '../../shared/ui/Dialog'
+import { buttonClass, dialogActionsClass, formErrorClass } from '../../shared/ui/styles'
 import { useAppDispatch, useAppSelector, useAppStore } from '../../store/hooks'
 import { deleteCategory } from '../application/categoryThunks'
 import type { Category } from '../domain/category'
@@ -85,15 +86,15 @@ export function DeleteCategoryDialog({
       returnFocusFallback={returnFocusFallback}
     >
       {message && (
-        <p className="form-error" role="alert">
+        <p className={formErrorClass} role="alert">
           {message}
         </p>
       )}
-      <div className="dialog-actions">
+      <div className={dialogActionsClass}>
         <button
           ref={cancelRef}
           type="button"
-          className="button"
+          className={buttonClass()}
           disabled={submitting}
           onClick={onClose}
         >
@@ -102,7 +103,7 @@ export function DeleteCategoryDialog({
         <button
           ref={confirmRef}
           type="button"
-          className="button button-danger"
+          className={buttonClass({ variant: 'danger' })}
           disabled={submitting || !canWrite}
           onClick={() => void handleConfirm()}
         >

@@ -54,7 +54,8 @@ export function parentOptions(
   return options
 }
 
-const normalize = (text: string) =>
+/** Texto para busca: sem acentos e sem maiúsculas. */
+export const normalizeSearchText = (text: string) =>
   text
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
@@ -66,11 +67,12 @@ export function filterParentOptions(
   text: string,
   selectedId: string | null,
 ): ParentOption[] {
-  const query = normalize(text.trim())
+  const query = normalizeSearchText(text.trim())
   if (query === '') return [...options]
   return options.filter(
     (option) =>
-      option.id === selectedId || (option.name !== null && normalize(option.name).includes(query)),
+      option.id === selectedId ||
+      (option.name !== null && normalizeSearchText(option.name).includes(query)),
   )
 }
 
