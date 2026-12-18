@@ -31,6 +31,37 @@ describe('área "Produtos"', () => {
   })
 })
 
+describe('área "Materiais"', () => {
+  it('leva a /materiais, exige materials.read e vem depois de "Produtos"', () => {
+    expect(area('materials')).toEqual({
+      id: 'materials',
+      label: 'Materiais',
+      href: '/materiais',
+      requiredPermission: 'materials.read',
+    })
+    const ids = ADMIN_AREAS.map((item) => item.id)
+    expect(ids.indexOf('materials')).toBe(ids.indexOf('products') + 1)
+  })
+
+  it('aparece só com materials.read', () => {
+    expect(
+      navigationAreas(membership(['catalog.products.read'])).map((item) => item.id),
+    ).not.toContain('materials')
+    expect(navigationAreas(membership(['materials.read'])).map((item) => item.id)).toContain(
+      'materials',
+    )
+  })
+
+  it('fica ativa em /materiais, nas categorias e na página do material', () => {
+    const materials = area('materials')
+    for (const path of ['/materiais', '/materiais/categorias', '/materiais/abc']) {
+      expect(isAreaActive(materials, path)).toBe(true)
+    }
+    expect(isAreaActive(materials, '/materiaisx')).toBe(false)
+    expect(isAreaActive(materials, '/produtos')).toBe(false)
+  })
+})
+
 describe('isAreaActive', () => {
   it('marca a área na própria rota e nas sub-rotas', () => {
     expect(isAreaActive(area('products'), '/produtos')).toBe(true)

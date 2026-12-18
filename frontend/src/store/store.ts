@@ -7,6 +7,11 @@ import { createHttpVariantGateway } from '../catalog/infrastructure/httpVariantG
 import { categoriesSlice } from '../catalog/state/categoriesSlice'
 import { productsSlice } from '../catalog/state/productsSlice'
 import { variantsSlice } from '../catalog/state/variantsSlice'
+import type { MaterialsDeps } from '../materials/application/ports'
+import { createHttpMaterialCategoryGateway } from '../materials/infrastructure/httpMaterialCategoryGateway'
+import { createHttpMaterialGateway } from '../materials/infrastructure/httpMaterialGateway'
+import { materialCategoriesSlice } from '../materials/state/materialCategoriesSlice'
+import { materialsSlice } from '../materials/state/materialsSlice'
 import type { InventoryDeps } from '../inventory/application/ports'
 import { createHttpStockGateway } from '../inventory/infrastructure/httpStockGateway'
 import { stockSlice } from '../inventory/state/stockSlice'
@@ -28,12 +33,14 @@ export const rootReducer = combineSlices(
   variantsSlice,
   pricesSlice,
   stockSlice,
+  materialCategoriesSlice,
+  materialsSlice,
 )
 
 export type RootState = ReturnType<typeof rootReducer>
 
 /** Dependências por instância de store, entregues aos thunks como `extraArgument`. */
-export type StoreDeps = IdentityDeps & CatalogDeps & PricingDeps & InventoryDeps
+export type StoreDeps = IdentityDeps & CatalogDeps & PricingDeps & InventoryDeps & MaterialsDeps
 
 // Cria um store novo por requisição no servidor e por sessão no navegador;
 // nunca compartilhe uma instância global entre usuários.
@@ -57,6 +64,9 @@ export function makeStore(deps: Partial<StoreDeps> = {}) {
     variantGateway: deps.variantGateway ?? createHttpVariantGateway(http),
     priceGateway: deps.priceGateway ?? createHttpPriceGateway(http),
     stockGateway: deps.stockGateway ?? createHttpStockGateway(http),
+    materialCategoryGateway:
+      deps.materialCategoryGateway ?? createHttpMaterialCategoryGateway(http),
+    materialGateway: deps.materialGateway ?? createHttpMaterialGateway(http),
     newIdempotencyKey: deps.newIdempotencyKey ?? (() => crypto.randomUUID()),
   }
 

@@ -19,6 +19,16 @@ import {
 import { loadVariantPage } from '../catalog/application/variantThunks'
 import { issueIdempotencyKey, loadVariantStock } from '../inventory/application/stockThunks'
 import { createFakeStockGateway } from '../inventory/application/testing/fakeStockGateway'
+import { loadMaterialCategoryPage } from '../materials/application/materialCategoryThunks'
+import { loadMaterialPage } from '../materials/application/materialThunks'
+import {
+  createFakeMaterialCategoryGateway,
+  materialCategory,
+} from '../materials/application/testing/fakeMaterialCategoryGateway'
+import {
+  createFakeMaterialGateway,
+  material,
+} from '../materials/application/testing/fakeMaterialGateway'
 import { loadVariantPrice } from '../pricing/application/priceThunks'
 import {
   createFakePriceGateway,
@@ -62,6 +72,8 @@ describe('Redux store', () => {
     expect(Object.keys(first.getState()).sort()).toEqual([
       'categories',
       'identity',
+      'materialCategories',
+      'materials',
       'prices',
       'products',
       'session',
@@ -91,6 +103,22 @@ describe('Redux store', () => {
     expect(stockGateway.calls.getBalance).toHaveLength(1)
     expect(store.getState().stock.balances.v1).toMatchObject({ status: 'ready', quantity: 5 })
     expect(store.dispatch(issueIdempotencyKey())).toBe('chave-fixa')
+  })
+
+  it('registra os slices de materiais vazios e usa os gateways injetados', async () => {
+    const materialGateway = createFakeMaterialGateway({ list: okResult([material()]) })
+    const materialCategoryGateway = createFakeMaterialCategoryGateway({
+      list: okResult([materialCategory('mc-1')]),
+    })
+    const store = makeStore({ materialGateway, materialCategoryGateway })
+    expect(store.getState().materials.page.items).toEqual([])
+    expect(store.getState().materialCategories.page.items).toEqual([])
+    await store.dispatch(loadMaterialPage({ page: 1, status: null }))
+    await store.dispatch(loadMaterialCategoryPage({ page: 1 }))
+    expect(materialGateway.calls.list).toHaveLength(1)
+    expect(materialCategoryGateway.calls.list).toHaveLength(1)
+    expect(store.getState().materials.page.items).toEqual([material()])
+    expect(store.getState().materialCategories.page.items).toEqual([materialCategory('mc-1')])
   })
 
   it('gera chaves de idempotência únicas por padrão', () => {
