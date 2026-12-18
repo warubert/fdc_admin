@@ -13,6 +13,10 @@ import type { Identity } from '../../../identity/domain/types'
 import { AdminShell } from '../../../identity/ui/AdminShell'
 import { SessionGate } from '../../../identity/ui/SessionGate'
 import { UnsavedChangesProvider } from '../../../identity/ui/UnsavedChanges'
+import {
+  createFakePriceGateway,
+  type FakePriceGateway,
+} from '../../../pricing/application/testing/fakePriceGateway'
 import { renderWithStore } from '../../../test/renderWithStore'
 import {
   createFakeProductGateway,
@@ -47,7 +51,12 @@ export async function renderWithTwoStores(
   {
     productGateway = createFakeProductGateway(),
     variantGateway = createFakeVariantGateway(),
-  }: { productGateway?: FakeProductGateway; variantGateway?: FakeVariantGateway } = {},
+    priceGateway = createFakePriceGateway(),
+  }: {
+    productGateway?: FakeProductGateway
+    variantGateway?: FakeVariantGateway
+    priceGateway?: FakePriceGateway
+  } = {},
 ) {
   const gateway = createFakeIdentityGateway({ getIdentity: ok(twoStores('tenant-a')) })
   gateway.respond('selectTenant', (tenantId) => ok(twoStores(tenantId)))
@@ -57,10 +66,10 @@ export async function renderWithTwoStores(
         <AdminShell>{ui}</AdminShell>
       </SessionGate>
     </UnsavedChangesProvider>,
-    { deps: { gateway, productGateway, variantGateway } },
+    { deps: { gateway, productGateway, variantGateway, priceGateway } },
   )
   await act(() => rendered.store.dispatch(login({ email: 'a@b.c', password: 'x' })))
-  return { ...rendered, gateway, productGateway, variantGateway }
+  return { ...rendered, gateway, productGateway, variantGateway, priceGateway }
 }
 
 export async function switchToBeta(user: UserEvent) {

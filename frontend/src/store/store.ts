@@ -13,6 +13,9 @@ import { renewSession } from '../identity/application/thunks'
 import { createHttpIdentityGateway } from '../identity/infrastructure/httpIdentityGateway'
 import { identitySlice } from '../identity/state/identitySlice'
 import { sessionSlice } from '../identity/state/sessionSlice'
+import type { PricingDeps } from '../pricing/application/ports'
+import { createHttpPriceGateway } from '../pricing/infrastructure/httpPriceGateway'
+import { pricesSlice } from '../pricing/state/pricesSlice'
 
 export const rootReducer = combineSlices(
   sessionSlice,
@@ -20,12 +23,13 @@ export const rootReducer = combineSlices(
   categoriesSlice,
   productsSlice,
   variantsSlice,
+  pricesSlice,
 )
 
 export type RootState = ReturnType<typeof rootReducer>
 
 /** Dependências por instância de store, entregues aos thunks como `extraArgument`. */
-export type StoreDeps = IdentityDeps & CatalogDeps
+export type StoreDeps = IdentityDeps & CatalogDeps & PricingDeps
 
 // Cria um store novo por requisição no servidor e por sessão no navegador;
 // nunca compartilhe uma instância global entre usuários.
@@ -47,6 +51,7 @@ export function makeStore(deps: Partial<StoreDeps> = {}) {
     categoryGateway: deps.categoryGateway ?? createHttpCategoryGateway(http),
     productGateway: deps.productGateway ?? createHttpProductGateway(http),
     variantGateway: deps.variantGateway ?? createHttpVariantGateway(http),
+    priceGateway: deps.priceGateway ?? createHttpPriceGateway(http),
   }
 
   const store = configureStore({

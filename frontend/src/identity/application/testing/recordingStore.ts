@@ -5,6 +5,7 @@ import { createCredentialStore, createRequestScope } from '../credentials'
 import { createFakeCategoryGateway } from '../../../catalog/application/testing/fakeCategoryGateway'
 import { createFakeProductGateway } from '../../../catalog/application/testing/fakeProductGateway'
 import { createFakeVariantGateway } from '../../../catalog/application/testing/fakeVariantGateway'
+import { createFakePriceGateway } from '../../../pricing/application/testing/fakePriceGateway'
 import { createFakeIdentityGateway } from './fakeIdentityGateway'
 
 export const NOW = 1_800_000_000_000
@@ -18,6 +19,7 @@ export function createRecordingStore(overrides: Partial<StoreDeps> = {}) {
     categoryGateway: createFakeCategoryGateway(),
     productGateway: createFakeProductGateway(),
     variantGateway: createFakeVariantGateway(),
+    priceGateway: createFakePriceGateway(),
     ...overrides,
   }
   const actions: UnknownAction[] = []

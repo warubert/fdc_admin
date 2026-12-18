@@ -373,6 +373,69 @@ endereço, troca de loja, conta somente leitura, tela estreita e aparência com
 Tailwind) e aprovou a etapa sem apontar problemas. Rede lenta, rede cortada e
 console ficaram cobertos pela execução automatizada acima.
 
+### Evidências da etapa 6
+
+Especificação, plano e tarefas em
+[`specs/004-precos-variantes/`](../specs/004-precos-variantes/). A tabela de
+variantes da página do produto mostra o preço vigente em BRL ("R$ 129,90" ou
+"Sem preço") e quem tem `catalog.products.write` define ou altera o preço de
+variantes ativas num diálogo próprio. O texto digitado no formato brasileiro é
+validado e normalizado por funções puras de texto (`frontend/src/pricing/domain`)
+e chega ao `PUT /variants/{variant_id}/price` como string exata com até duas
+casas, sem ponto flutuante; zero exige confirmação. O preço tem domínio
+(`frontend/src/pricing/`) e slice `prices` próprios, separados de `variants`.
+
+Em 18/12/2026 os gates da CI passaram em `frontend/`: `npm ci`, `lint`,
+`format:check`, `npm test` (104 arquivos, 1.323 testes), `api:generate` sem
+alterar os tipos gerados, `git ls-files --error-unmatch` dos três tipos gerados,
+`git diff --exit-code -- src/api/generated` e `build` (rotas `/produtos` e
+`/produtos/[produtoId]` inalteradas). Nenhum contrato, tipo gerado, migration ou
+dependência mudou. Nenhum módulo de `frontend/src/pricing/` usa `Number`,
+`parseFloat`, `parseInt`, `toFixed`, `Intl.NumberFormat` nem `console`.
+
+O `.gitignore` da raiz foi verificado depois de `npm ci`, `npm test` e
+`npm run build`: `git status --short` não lista `node_modules/`, `.vite/`,
+`.vitest-cache/`, `.next/` nem `*.tsbuildinfo`, e `git ls-files -ci
+--exclude-standard` sai vazio.
+
+Decisão sobre `429`: o contrato do `PUT` de preço não documenta esse status; ele
+e qualquer status não documentado viram resultado incerto (`unexpected`), sem
+reenvio automático (`specs/004-precos-variantes/decisoes-autonomas.md`, D1).
+
+Em 18/12/2026 o roteiro de
+[`quickstart.md`](../specs/004-precos-variantes/quickstart.md) foi executado com
+Playwright no Chrome headless, contra o `next dev` em `http://localhost:5173` e o
+backend local em `http://localhost:3000`, com as contas A e B da etapa 3 (lojas
+Alfa e Beta). Resultado: 13 de 13 linhas passaram. Os dados criados usam o
+sufixo `QA61830` (produto em rascunho com duas variantes, uma arquivada); as
+execuções anteriores, interrompidas no ajuste do roteiro, deixaram produtos com
+os sufixos `QA66529` e `QA62337`.
+
+| #   | Resultado                                                                                                                            |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Coluna "Preço" entre "Opções" e "Estado"; variantes novas com "Sem preço" (não "R$ 0,00").                                           |
+| 2   | "Definir preço" com `129,90`: corpo `{"amount":"129.90"}`, um único `PUT`, linha "R$ 129,90" e status "Preço salvo.".                |
+| 3   | Após recarregar, "R$ 129,90".                                                                                                        |
+| 4   | "Alterar preço" abre com `129,90`; `1.234,5` envia `{"amount":"1234.5"}` e a linha mostra "R$ 1.234,50".                             |
+| 5   | `10,999`, `-5`, `abc`, vazio e `1,2,3` bloqueados com mensagem no campo (`aria-invalid`); nenhum `PUT`.                              |
+| 6   | `0` pede confirmação "R$ 0,00"; "Voltar" mantém o valor sem envio; "Confirmar preço zero" envia `{"amount":"0"}`; linha "R$ 0,00".   |
+| 7   | Fechar com valor alterado pede descarte; "Continuar editando" mantém o valor; com o diálogo aberto, a troca de loja não é acionável. |
+| 8   | Variante arquivada mantém "R$ 0,00", sem ações.                                                                                      |
+| 9   | Conta B (auditor): preços visíveis, nenhuma ação "Definir/Alterar preço".                                                            |
+| 10  | Consultas de preço atrasadas em 3 s e troca para a Beta antes da resposta: nenhum SKU nem preço da Alfa na Beta.                     |
+| 11  | `PUT` abortado pela rede: aviso de resultado incerto, valor `99,90` mantido, um único envio, preço da linha reconsultado.            |
+| 12  | 320 px: tabela com a coluna "Preço" e o diálogo sem rolagem horizontal.                                                              |
+| 13  | 21 linhas de console, nenhuma com token, senha ou cabeçalho `Authorization`.                                                         |
+
+Defeito anterior encontrado (não é desta etapa): depois de "Continuar editando"
+na confirmação "Descartar alterações?", o foco vai para o `body` em vez de voltar
+ao diálogo, e Esc e Tab deixam de agir no diálogo até a pessoa clicar nele. O
+mesmo ocorre no diálogo de variante da etapa 5. A causa provável está em
+`UnsavedChangesProvider`, que torna o conteúdo `inert` antes de a confirmação
+guardar o elemento focado. A linha 7 foi conduzida pelo mouse.
+
+A etapa 6 só será marcada como concluída depois do aceite do lojista.
+
 ## Regras importantes
 
 - O token bearer de acesso (15 minutos) fica **somente em memória**. A sessão
