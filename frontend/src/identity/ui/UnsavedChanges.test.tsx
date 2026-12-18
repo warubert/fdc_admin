@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useState } from 'react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { StrictMode, useState } from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { UnsavedChangesProvider } from './UnsavedChanges'
 import { useConfirmDiscard, useUnsavedChanges } from './unsavedChangesContext'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
 
 function DirtyForm() {
   const [dirty, setDirty] = useState(false)
@@ -32,15 +35,27 @@ function Action() {
   )
 }
 
-function setup({ withForm = true } = {}) {
+function setup({ withForm = true, strict = false } = {}) {
   const user = userEvent.setup()
-  render(
+  const tree = (
     <UnsavedChangesProvider>
       {withForm && <DirtyForm />}
       <Action />
-    </UnsavedChangesProvider>,
+    </UnsavedChangesProvider>
   )
+  render(strict ? <StrictMode>{tree}</StrictMode> : tree)
   return user
+}
+
+/** Como no navegador, `focus()` não alcança elementos dentro de um contêiner `inert`. */
+function ignoreFocusInsideInert() {
+  const focus = HTMLElement.prototype.focus
+  vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (
+    this: HTMLElement,
+    options?: FocusOptions,
+  ) {
+    if (!this.closest('[inert]')) focus.call(this, options)
+  })
 }
 
 describe('UnsavedChanges', () => {
@@ -90,6 +105,28 @@ describe('UnsavedChanges', () => {
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.getByRole('status').textContent).toBe('false')
+  })
+
+  it.each([
+    [
+      '"Continuar editando"',
+      async (user: ReturnType<typeof userEvent.setup>) =>
+        user.click(screen.getByRole('button', { name: 'Continuar editando' })),
+    ],
+    ['Esc', async (user: ReturnType<typeof userEvent.setup>) => user.keyboard('{Escape}')],
+  ])('devolve o foco ao controle de origem ao cancelar com %s', async (_, cancel) => {
+    // O app roda em Strict Mode no desenvolvimento: efeitos de montagem são executados duas vezes.
+    ignoreFocusInsideInert()
+    const user = setup({ strict: true })
+    await user.click(screen.getByLabelText('Alterado'))
+    const action = screen.getByRole('button', { name: 'Ação' })
+    await user.click(action)
+    expect(screen.getByRole('dialog', { name: 'Descartar alterações?' })).toBeTruthy()
+
+    await cancel(user)
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(action)
   })
 
   it('deixa de exigir confirmação quando o formulário volta a ficar limpo', async () => {

@@ -427,12 +427,16 @@ os sufixos `QA66529` e `QA62337`.
 | 12  | 320 px: tabela com a coluna "Preço" e o diálogo sem rolagem horizontal.                                                              |
 | 13  | 21 linhas de console, nenhuma com token, senha ou cabeçalho `Authorization`.                                                         |
 
-Defeito anterior encontrado (não é desta etapa): depois de "Continuar editando"
-na confirmação "Descartar alterações?", o foco vai para o `body` em vez de voltar
-ao diálogo, e Esc e Tab deixam de agir no diálogo até a pessoa clicar nele. O
-mesmo ocorre no diálogo de variante da etapa 5. A causa provável está em
-`UnsavedChangesProvider`, que torna o conteúdo `inert` antes de a confirmação
-guardar o elemento focado. A linha 7 foi conduzida pelo mouse.
+Defeito anterior encontrado e corrigido: depois de "Continuar editando" na
+confirmação "Descartar alterações?", o foco ia para o `body` em vez de voltar ao
+diálogo, e Esc e Tab deixavam de agir nele (também no diálogo de variante da
+etapa 5). Causa: no Strict Mode do desenvolvimento, o efeito de montagem da
+confirmação roda duas vezes; na segunda, guardava como destino o próprio botão
+"Continuar editando", porque o controle de origem já estava `inert` e não recebia
+o foco de volta. O `UnsavedChangesProvider` passou a guardar o elemento focado no
+momento do pedido de confirmação e a devolver o foco só depois de remover o
+`inert`. Há teste em Strict Mode, e o roteiro foi repetido com o Esc na linha 7:
+13 de 13 linhas passaram (sufixo `QA62890`).
 
 A etapa 6 só será marcada como concluída depois do aceite do lojista.
 

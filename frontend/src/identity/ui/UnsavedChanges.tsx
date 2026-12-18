@@ -23,6 +23,8 @@ import { UnsavedChangesContext, type UnsavedChangesContextValue } from './unsave
 export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
   const dirtyIds = useRef(new Set<string>())
   const [resolvePending, setResolvePending] = useState<((discard: boolean) => void) | null>(null)
+  // Quem tinha o foco ao pedir a confirmação; guardado antes de o conteúdo ficar `inert`.
+  const returnFocus = useRef<HTMLElement | null>(null)
 
   const value = useMemo<UnsavedChangesContextValue>(
     () => ({
@@ -32,11 +34,23 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
       },
       confirmDiscard() {
         if (dirtyIds.current.size === 0) return Promise.resolve(true)
+        const active = document.activeElement
+        returnFocus.current = active instanceof HTMLElement ? active : null
         return new Promise<boolean>((resolve) => setResolvePending(() => resolve))
       },
     }),
     [],
   )
+
+  // Fechada a confirmação (e removido o `inert`), o foco volta a quem o tinha, se ainda existir.
+  // Ao descartar, quem fecha o formulário pode movê-lo de novo para o próprio destino.
+  const pending = resolvePending !== null
+  useEffect(() => {
+    if (pending) return
+    const target = returnFocus.current
+    returnFocus.current = null
+    if (target?.isConnected) target.focus()
+  }, [pending])
 
   function settle(discard: boolean) {
     resolvePending?.(discard)
@@ -68,9 +82,7 @@ function ConfirmDiscardDialog({
   const discardRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null
     keepRef.current?.focus()
-    return () => previous?.focus?.()
   }, [])
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
