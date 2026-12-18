@@ -22,6 +22,10 @@ import {
   createFakeMaterialGateway,
   type FakeMaterialGateway,
 } from '../../application/testing/fakeMaterialGateway'
+import {
+  createFakeMaterialStockGateway,
+  type FakeMaterialStockGateway,
+} from '../../../materialStock/application/testing/fakeMaterialStockGateway'
 import { READ_MANAGE } from './renderMaterials'
 
 /** `betaPermissions`: permissões na Loja Beta; por padrão, as mesmas da Loja A. */
@@ -52,11 +56,13 @@ export async function renderWithTwoStores(
   {
     materialGateway = createFakeMaterialGateway(),
     materialCategoryGateway = createFakeMaterialCategoryGateway(),
+    materialStockGateway = createFakeMaterialStockGateway(),
     permissions = READ_MANAGE,
     betaPermissions = permissions,
   }: {
     materialGateway?: FakeMaterialGateway
     materialCategoryGateway?: FakeMaterialCategoryGateway
+    materialStockGateway?: FakeMaterialStockGateway
     permissions?: string[]
     betaPermissions?: string[]
   } = {},
@@ -73,10 +79,10 @@ export async function renderWithTwoStores(
         <AdminShell>{ui}</AdminShell>
       </SessionGate>
     </UnsavedChangesProvider>,
-    { deps: { gateway, materialGateway, materialCategoryGateway } },
+    { deps: { gateway, materialGateway, materialCategoryGateway, materialStockGateway } },
   )
   await act(() => rendered.store.dispatch(login({ email: 'a@b.c', password: 'x' })))
-  return { ...rendered, gateway, materialGateway, materialCategoryGateway }
+  return { ...rendered, gateway, materialGateway, materialCategoryGateway, materialStockGateway }
 }
 
 export async function switchToBeta(user: UserEvent) {

@@ -11,6 +11,10 @@ import {
 import { login } from '../../../identity/application/thunks'
 import type { Identity } from '../../../identity/domain/types'
 import { UnsavedChangesProvider } from '../../../identity/ui/UnsavedChanges'
+import {
+  createFakeMaterialStockGateway,
+  type FakeMaterialStockGateway,
+} from '../../../materialStock/application/testing/fakeMaterialStockGateway'
 import { makeStore, type AppStore } from '../../../store/store'
 import { renderWithStore } from '../../../test/renderWithStore'
 import {
@@ -61,18 +65,28 @@ export async function renderMaterials(
     identity = activeIdentity(permissions),
     materialGateway = createFakeMaterialGateway(),
     materialCategoryGateway = createFakeMaterialCategoryGateway(),
+    materialStockGateway = createFakeMaterialStockGateway(),
+    newIdempotencyKey,
     beforeRender,
   }: {
     permissions?: string[]
     identity?: Identity
     materialGateway?: FakeMaterialGateway
     materialCategoryGateway?: FakeMaterialCategoryGateway
+    materialStockGateway?: FakeMaterialStockGateway
+    newIdempotencyKey?: () => string
     /** Ajusta o store depois do login e antes de renderizar (ex.: sinal de troca já emitido). */
     beforeRender?: (store: AppStore) => void
   } = {},
 ) {
   const gateway = createFakeIdentityGateway({ getIdentity: ok(identity) })
-  const store = makeStore({ gateway, materialGateway, materialCategoryGateway })
+  const store = makeStore({
+    gateway,
+    materialGateway,
+    materialCategoryGateway,
+    materialStockGateway,
+    ...(newIdempotencyKey ? { newIdempotencyKey } : {}),
+  })
   await store.dispatch(login({ email: 'pessoa@example.test', password: 'senha-de-teste' }))
   await waitFor(() => {
     if (store.getState().identity.identity === null) throw new Error('identidade pendente')
@@ -81,5 +95,5 @@ export async function renderMaterials(
   const rendered = renderWithStore(<UnsavedChangesProvider>{ui}</UnsavedChangesProvider>, {
     store,
   })
-  return { ...rendered, gateway, materialGateway, materialCategoryGateway }
+  return { ...rendered, gateway, materialGateway, materialCategoryGateway, materialStockGateway }
 }

@@ -62,7 +62,7 @@ facção, lote e número de série, e contabilidade ou fiscal.
 | 6. Preços (concluída)                                 | Consultar e definir preço por variante, sem usar ponto flutuante para transporte ou cálculo.                                                                                                                                                                                                                                                               | Valor em BRL chega à API como string exata, com até duas casas decimais.                                                                                                                               |
 | 7. Estoque (concluída)                                | Exibir saldo e histórico; registrar entrada, saída e ajuste com motivo. O histórico mostra também os movimentos gerados pela produção (`production_output` e estorno), que não podem ser registrados à mão.                                                                                                                                                | Movimento usa chave de idempotência e saldo/histórico são atualizados após confirmação.                                                                                                                |
 | 8. Matérias-primas (concluída)                        | Categorias de material; materiais com unidade-base, ativação e inativação; conversões de unidade.                                                                                                                                                                                                                                                          | Quantidades e fatores com até seis casas decimais chegam à API como strings exatas; conflitos de conversão em uso são exibidos.                                                                        |
-| 9. Estoque de materiais                               | Saldo, histórico e movimentos manuais na unidade escolhida; disponibilidade com as reservas ativas da produção.                                                                                                                                                                                                                                            | Movimento usa chave de idempotência; motivos da produção aparecem no histórico, mas não no registro manual; disponibilidade negativa é exibida sem erro.                                               |
+| 9. Estoque de materiais (concluída)                   | Saldo, histórico e movimentos manuais na unidade escolhida; disponibilidade com as reservas ativas da produção.                                                                                                                                                                                                                                            | Movimento usa chave de idempotência; motivos da produção aparecem no histórico, mas não no registro manual; disponibilidade negativa é exibida sem erro.                                               |
 | 10. Recursos produtivos                               | Funções, colaboradores, centros de trabalho e máquinas, com ativação e inativação; histórico de taxas, inclusão de taxa com vigência e cancelamento de taxa futura.                                                                                                                                                                                        | Dados de colaboradores só aparecem com `resources.employees.read`; taxas sobrepostas e recursos estrangeiros são tratados conforme a API.                                                              |
 | 11. Ficha técnica e roteiro                           | Na variante: versões da ficha, rascunho vazio, revisão ou cópia de outra variante; itens (material, quantidade, unidade e perda planejada) e operações (sequência, centro de trabalho, máquina, preparação e tempo por unidade); aprovação e obsolescência.                                                                                                | Versão aprovada não é editável; a vigente é destacada; material ou recurso inativo é recusado com a mensagem da API. Variante sem ficha continua vendável.                                             |
 | 12. Custos e valorização                              | Estoque valorizado (total, por variante e por material), valorização inicial e reavaliação; taxa de overhead por vigência; custo estimado com composição e pendências, fixação e histórico do custo padrão; resumo por produto com menor/maior custo e margem.                                                                                             | Custo e margem só aparecem com as permissões de custo; custo incompleto é exibido como tal, nunca como zero; custos unitários com seis casas e valores em BRL com duas, sem arredondamento no cliente. |
@@ -644,6 +644,67 @@ Aceite: em 18/12/2026, o lojista aprovou a etapa 8 com base no roteiro acima
 na seção de conversões e do sinal de volta à lista), sem apontar problemas. O
 defeito equivalente da página do produto segue pendente, fora desta etapa.
 
+### Evidências da etapa 9
+
+Especificação, plano e tarefas em
+[`specs/007-estoque-materiais/`](../specs/007-estoque-materiais/). A página
+`/materiais/[materialId]/estoque`, aberta pela ação "Estoque" da página do
+material (só com `inventory.stock.read`), mostra o saldo na unidade-base, a
+disponibilidade (físico, reservado e disponível, com "Falta" quando negativo, e
+as reservas ativas), o histórico paginado de 25 movimentos (com motivos de
+compra e da produção e a equivalência na unidade-base) e o diálogo "Registrar
+movimento" (entrada, saída ou ajuste, na unidade-base ou numa conversão
+habilitada, quantidade de até seis casas como texto exato, sete motivos manuais,
+observação e custo unitário opcional). Cada intenção usa uma `Idempotency-Key`
+gerada uma vez e reutilizada só com o mesmo pedido normalizado; o envio nunca é
+repetido sozinho, nem após `401`. O domínio `frontend/src/materialStock/` tem o
+slice `materialStock`, limpo na troca de loja e no fim da sessão; a página volta
+a `/materiais` após a troca de loja. A aritmética decimal usa `BigInt` escalado
+(sem `Number`, `parseFloat`, `toFixed` nem `Intl.NumberFormat` em
+`frontend/src/materialStock`). Decisões autônomas em
+[`decisoes-autonomas.md`](../specs/007-estoque-materiais/decisoes-autonomas.md).
+
+Gates em `frontend/` (`npm ci --dry-run`, `npm run lint`, `npm run format:check`,
+`npm test` com 165 arquivos e 2.279 testes, `npm run api:generate` sem diferença
+em `src/api/generated`, `npm run build` listando a rota
+`/materiais/[materialId]/estoque`).
+
+Em 18/12/2026 o roteiro de
+[`quickstart.md`](../specs/007-estoque-materiais/quickstart.md) foi executado com
+Playwright no Chrome headless, contra o `next dev` em `http://localhost:5173` e o
+backend local da `main` (`e6e40c3`) em `http://localhost:3000`, com as contas A e B
+da etapa 3 (lojas Alfa e Beta). Resultado: 19 de 19 linhas passaram. Os dados
+criados usam o sufixo `QA96547`; as execuções anteriores, interrompidas no ajuste
+do roteiro, deixaram dados com os sufixos `QA90946`, `QA90180` e `QA98317`. Antes da
+execução, as senhas das duas contas foram redefinidas pelo fluxo de recuperação do
+backend (MailCatcher local), porque o arquivo de credenciais fora do repositório se
+perdeu num reinício da máquina.
+
+| #   | Resultado                                                                                                                                                                                                                                            |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Link "Estoque" na página do material, para `/materiais/{id}/estoque`.                                                                                                                                                                                |
+| 2   | Material sem movimentos: "0 m", "Nenhum movimento registrado.", disponibilidade com físico, reservado e disponível e "Nenhuma reserva ativa.".                                                                                                       |
+| 3   | Entrada de 150 cm com custo `12,345678`: um `POST` com `Idempotency-Key` UUID e corpo `{"movement_type":"inbound","quantity":"150","unit_code":"cm","reason":"opening_stock","unit_cost":"12.345678"}`; saldo "1,5 m"; linha "+150 cm" e "= +1,5 m". |
+| 4   | Após recarregar, mesmo saldo, histórico e disponibilidade.                                                                                                                                                                                           |
+| 5   | Saída de 5 m: `409` com a mensagem de conflito, dados mantidos, um único `POST`, saldo inalterado.                                                                                                                                                   |
+| 6   | Ajuste `-0,25` m: "Saldo previsto: 1,25 m"; corpo com `quantity: "-0.25"`; saldo "1,25 m".                                                                                                                                                           |
+| 7   | `0`, `1,1234567`, `abc`, `1.234`, vazio e "Outro" sem observação bloqueados com mensagem no campo (`aria-invalid`); nenhum `POST`.                                                                                                                   |
+| 8   | Custo em Entrada e Ajuste positivo, ausente em Saída e Ajuste negativo; o select só tem os sete motivos manuais.                                                                                                                                     |
+| 9   | Resposta do `POST` perdida depois de gravado: aviso de resultado incerto; a nova tentativa usou a mesma chave e o mesmo corpo; um único "+1 m" (conferido também na base).                                                                           |
+| 10  | 30 movimentos: página 1 com 25, "Mais antigos" mostra 5 e some no fim, "Mais recentes" volta.                                                                                                                                                        |
+| 11  | Disponibilidade simulada com `available: "-2.5"`: "−2,5 m" com "Falta", reserva "Ordem de produção", aviso de lista truncada e nenhum alerta.                                                                                                        |
+| 12  | Movimentos simulados de compra e produção: "Recebimento de compra", "Consumo da produção", "Perda da produção" e "Devolução da produção".                                                                                                            |
+| 13  | Material inativo: saldo "5 un", histórico e o aviso de material inativo, sem "Registrar movimento".                                                                                                                                                  |
+| 14  | Conta B (auditor): página e histórico visíveis, sem "Registrar movimento" e sem custo.                                                                                                                                                               |
+| 15  | Conta A na Beta (`catalog_manager`, sem `materials.read`): sem "Materiais"; endereço direto com acesso negado e nenhuma consulta.                                                                                                                    |
+| 16  | Consultas de materiais atrasadas 3 s e troca para a Beta na página de estoque: volta a `/materiais`, sem dados da Alfa.                                                                                                                              |
+| 17  | Id inválido (sem consulta) e inexistente: "Este material não está disponível.".                                                                                                                                                                      |
+| 18  | 320 px: página de estoque e diálogo sem rolagem horizontal.                                                                                                                                                                                          |
+| 19  | 50 linhas de console, nenhuma com token, senha ou cabeçalho `Authorization`.                                                                                                                                                                         |
+
+Aceite: em 18/12/2026, o lojista aprovou a etapa 9 com base no roteiro acima
+(19 de 19 linhas com o backend da `main`), sem apontar problemas.
+
 ## Regras importantes
 
 - O token bearer de acesso (15 minutos) fica **somente em memória**. A sessão
@@ -715,12 +776,14 @@ defeito equivalente da página do produto segue pendente, fora desta etapa.
    ADR-024, porque o backend usou o 017. Como o backend já reserva o ADR-013
    para o frontend (registrado no ADR-014 dele), deve também pular o 024 ao
    criar o próximo ADR.
-6. **Custo unitário nas entradas manuais (resolvido para a etapa 7):** desde o
+6. **Custo unitário nas entradas manuais (resolvido para as etapas 7 e 9):** desde o
    estoque v1.3.0, entradas e ajustes positivos aceitam `unit_cost` opcional,
    que exige também `inventory.costs.read`. A etapa 7 inclui o campo, só para
    quem tem `inventory.costs.read` e `inventory.stock.adjust`, apenas em entrada
-   e ajuste positivo, como texto decimal exato com até seis casas. Falta decidir
-   o mesmo para as entradas de materiais (etapa 9).
+   e ajuste positivo, como texto decimal exato com até seis casas. A etapa 9
+   adota o mesmo critério para materiais (clarify de 18/12/2026): campo opcional
+   "Custo unitário (R$ por {unidade})", por unidade escolhida, enviado como
+   `unit_cost` em texto exato e omitido se vazio.
 7. **Ambiente para o lojista:** confirmar como acessar o backend e criar a
    conta inicial; recuperação de senha por e-mail fora do ambiente local depende
    de provedor ainda não aprovado.

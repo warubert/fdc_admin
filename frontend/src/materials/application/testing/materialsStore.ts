@@ -22,6 +22,11 @@ import { sessionSlice } from '../../../identity/state/sessionSlice'
 import { materialCategoriesSlice } from '../../state/materialCategoriesSlice'
 import { materialsSlice } from '../../state/materialsSlice'
 import {
+  createFakeMaterialStockGateway,
+  type FakeMaterialStockGateway,
+} from '../../../materialStock/application/testing/fakeMaterialStockGateway'
+import { materialStockSlice } from '../../../materialStock/state/materialStockSlice'
+import {
   createFakeMaterialCategoryGateway,
   type FakeMaterialCategoryGateway,
 } from './fakeMaterialCategoryGateway'
@@ -33,11 +38,16 @@ export async function setupMaterialsStore(
   gateways: {
     materialCategoryGateway?: FakeMaterialCategoryGateway
     materialGateway?: FakeMaterialGateway
+    materialStockGateway?: FakeMaterialStockGateway
+    newIdempotencyKey?: () => string
   } = {},
 ) {
   const materialCategoryGateway =
     gateways.materialCategoryGateway ?? createFakeMaterialCategoryGateway()
   const materialGateway = gateways.materialGateway ?? createFakeMaterialGateway()
+  const materialStockGateway = gateways.materialStockGateway ?? createFakeMaterialStockGateway()
+  let keyCount = 0
+  const newIdempotencyKey = gateways.newIdempotencyKey ?? (() => `chave-${(keyCount += 1)}`)
   const gateway = createFakeIdentityGateway({
     getIdentity: ok(buildIdentity({ activeTenantId: 'tenant-a', memberships: [MATERIALS_WRITER] })),
   })
@@ -49,6 +59,8 @@ export async function setupMaterialsStore(
     clock: { now: () => 0 },
     materialCategoryGateway,
     materialGateway,
+    materialStockGateway,
+    newIdempotencyKey,
   }
   const actions: UnknownAction[] = []
   const recorder: Middleware = () => (next) => (action) => {
@@ -56,10 +68,24 @@ export async function setupMaterialsStore(
     return next(action)
   }
   const store = configureStore({
-    reducer: combineSlices(sessionSlice, identitySlice, materialCategoriesSlice, materialsSlice),
+    reducer: combineSlices(
+      sessionSlice,
+      identitySlice,
+      materialCategoriesSlice,
+      materialsSlice,
+      materialStockSlice,
+    ),
     middleware: (getDefault) => getDefault({ thunk: { extraArgument: extra } }).concat(recorder),
   })
   await store.dispatch(login({ email: 'pessoa@example.test', password: 'senha' }))
   await vi.waitFor(() => expect(store.getState().identity.status).toBe('ready'))
-  return { store, gateway, materialCategoryGateway, materialGateway, requestScope, actions }
+  return {
+    store,
+    gateway,
+    materialCategoryGateway,
+    materialGateway,
+    materialStockGateway,
+    requestScope,
+    actions,
+  }
 }

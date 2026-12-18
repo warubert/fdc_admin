@@ -36,6 +36,7 @@ import {
 } from '../pricing/application/testing/fakePriceGateway'
 import { loadIdentity, login } from '../identity/application/thunks'
 import { sessionEnded, tenantContextReset } from '../identity/state/events'
+import { initialMaterialStockState } from '../materialStock/state/materialStockSlice'
 import type { IdentityGateway } from '../identity/application/ports'
 import { useAppStore } from './hooks'
 import { makeStore } from './store'
@@ -73,6 +74,7 @@ describe('Redux store', () => {
       'categories',
       'identity',
       'materialCategories',
+      'materialStock',
       'materials',
       'prices',
       'products',
@@ -80,6 +82,13 @@ describe('Redux store', () => {
       'stock',
       'variants',
     ])
+  })
+
+  it('registra o slice de estoque de materiais vazio e volta ao inicial na troca de loja', () => {
+    const store = makeStore()
+    expect(store.getState().materialStock).toEqual(initialMaterialStockState)
+    store.dispatch(tenantContextReset({ reason: 'switch' }))
+    expect(store.getState().materialStock).toEqual(initialMaterialStockState)
   })
 
   it('registra o slice de preços vazio e usa o gateway de preço injetado', async () => {
