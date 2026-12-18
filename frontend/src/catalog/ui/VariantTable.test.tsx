@@ -117,3 +117,27 @@ describe('VariantTable — ação de preço', () => {
     expect(screen.queryAllByRole('button')).toHaveLength(0)
   })
 })
+
+describe('VariantTable — coluna Estoque', () => {
+  const renderStock: VariantTableProps['renderStock'] = (item) => (
+    <td data-label="Estoque">{item.id === 'v1' ? '12 un.' : '0 un.'}</td>
+  )
+
+  it('com renderStock mostra a coluna entre Preço e Estado', () => {
+    table({ renderStock })
+    const headers = screen.getAllByRole('columnheader').map((header) => header.textContent)
+    expect(headers).toEqual(['SKU', 'Opções', 'Preço', 'Estoque', 'Estado'])
+    const [first] = screen.getAllByRole('row').slice(1)
+    expect(
+      within(first)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual(['CAM-AZUL-M', 'Tamanho: M · Cor: Azul', 'R$ 129,90', '12 un.', 'Ativa'])
+  })
+
+  it('sem renderStock as colunas atuais ficam inalteradas', () => {
+    table()
+    const headers = screen.getAllByRole('columnheader').map((header) => header.textContent)
+    expect(headers).toEqual(['SKU', 'Opções', 'Preço', 'Estado'])
+  })
+})

@@ -12,6 +12,11 @@ import { login } from '../../../identity/application/thunks'
 import type { Identity } from '../../../identity/domain/types'
 import { UnsavedChangesProvider } from '../../../identity/ui/UnsavedChanges'
 import {
+  createFakeStockGateway,
+  type FakeStockGateway,
+} from '../../../inventory/application/testing/fakeStockGateway'
+import { sequentialKeys } from '../../../identity/application/testing/recordingStore'
+import {
   createFakePriceGateway,
   type FakePriceGateway,
 } from '../../../pricing/application/testing/fakePriceGateway'
@@ -48,13 +53,25 @@ export interface ProductsNavigation {
 /** Limpa as chamadas e define o endereço (`query`) e o produto aberto (`produtoId`). */
 export function resetNavigation(
   navigation: ProductsNavigation,
-  { query = '', produtoId }: { query?: string; produtoId?: string } = {},
+  {
+    query = '',
+    produtoId,
+    varianteId,
+  }: { query?: string; produtoId?: string; varianteId?: string } = {},
 ) {
   navigation.router.push.mockReset()
   navigation.router.replace.mockReset()
   navigation.params = new URLSearchParams(query)
-  navigation.routeParams = produtoId ? { produtoId } : {}
-  navigation.pathname = produtoId ? `/produtos/${produtoId}` : '/produtos'
+  navigation.routeParams = {
+    ...(produtoId ? { produtoId } : {}),
+    ...(varianteId ? { varianteId } : {}),
+  }
+  navigation.pathname =
+    produtoId && varianteId
+      ? `/produtos/${produtoId}/variantes/${varianteId}/estoque`
+      : produtoId
+        ? `/produtos/${produtoId}`
+        : '/produtos'
 }
 
 export function activeIdentity(permissions: string[] = READ_WRITE): Identity {
@@ -71,6 +88,7 @@ export async function renderProducts(
     variantGateway = createFakeVariantGateway(),
     categoryGateway = createFakeCategoryGateway(),
     priceGateway = createFakePriceGateway(),
+    stockGateway = createFakeStockGateway(),
   }: {
     permissions?: string[]
     identity?: Identity
@@ -78,6 +96,7 @@ export async function renderProducts(
     variantGateway?: FakeVariantGateway
     categoryGateway?: FakeCategoryGateway
     priceGateway?: FakePriceGateway
+    stockGateway?: FakeStockGateway
   } = {},
 ) {
   const gateway = createFakeIdentityGateway({ getIdentity: ok(identity) })
@@ -87,6 +106,8 @@ export async function renderProducts(
     variantGateway,
     categoryGateway,
     priceGateway,
+    stockGateway,
+    newIdempotencyKey: sequentialKeys(),
   })
   await store.dispatch(login({ email: 'pessoa@example.test', password: 'senha-de-teste' }))
   await waitFor(() => {
@@ -95,5 +116,13 @@ export async function renderProducts(
   const rendered = renderWithStore(<UnsavedChangesProvider>{ui}</UnsavedChangesProvider>, {
     store,
   })
-  return { ...rendered, gateway, productGateway, variantGateway, categoryGateway, priceGateway }
+  return {
+    ...rendered,
+    gateway,
+    productGateway,
+    variantGateway,
+    categoryGateway,
+    priceGateway,
+    stockGateway,
+  }
 }

@@ -6,7 +6,14 @@ import { createFakeCategoryGateway } from '../../../catalog/application/testing/
 import { createFakeProductGateway } from '../../../catalog/application/testing/fakeProductGateway'
 import { createFakeVariantGateway } from '../../../catalog/application/testing/fakeVariantGateway'
 import { createFakePriceGateway } from '../../../pricing/application/testing/fakePriceGateway'
+import { createFakeStockGateway } from '../../../inventory/application/testing/fakeStockGateway'
 import { createFakeIdentityGateway } from './fakeIdentityGateway'
+
+/** Gerador determinístico de chaves de idempotência para testes: `key-1`, `key-2`… */
+export function sequentialKeys(prefix = 'key') {
+  let count = 0
+  return () => `${prefix}-${++count}`
+}
 
 export const NOW = 1_800_000_000_000
 
@@ -20,6 +27,8 @@ export function createRecordingStore(overrides: Partial<StoreDeps> = {}) {
     productGateway: createFakeProductGateway(),
     variantGateway: createFakeVariantGateway(),
     priceGateway: createFakePriceGateway(),
+    stockGateway: createFakeStockGateway(),
+    newIdempotencyKey: sequentialKeys(),
     ...overrides,
   }
   const actions: UnknownAction[] = []

@@ -59,8 +59,8 @@ facção, lote e número de série, e contabilidade ou fiscal.
 | 4. Categorias (concluída)                             | Listagem paginada, criação, edição e exclusão com confirmação, incluindo categoria pai (Clarifications de 15/12/2026).                                                                                                                                                                                                                                     | Hierarquia e conflitos são tratados conforme a API.                                                                                                                                                    |
 | 5. Produtos e variantes (concluída)                   | Listagem paginada com filtro por estado, rascunho, edição, variantes com SKU e opções configuráveis; ativação, reativação e arquivamento; categorias do produto; limite de deslocamento na lista de categorias (correção da etapa 4).                                                                                                                      | Produto pode ser cadastrado gradualmente; estados e restrições são respeitados.                                                                                                                        |
 | 5.1 Sincronização com o escopo industrial (concluída) | Trazer do backend os contratos e ADRs novos ou alterados (identidade, estoque v1.3.0, matérias-primas v1.2.0, recursos, engenharia, custeio e produção; ADRs 018 a 023 e as emendas aos ADRs 001, 003, 007, 008, 012 e 015), resolver a colisão de numeração do ADR-017 e regenerar os tipos. Aceitar o papel `production_manager` ("Gestor de produção"). | Uma membership com `production_manager` entra no painel; contratos e tipos gerados estão em dia com o backend e são versionados juntos; testes, lint e build passam.                                   |
-| 6. Preços                                             | Consultar e definir preço por variante, sem usar ponto flutuante para transporte ou cálculo.                                                                                                                                                                                                                                                               | Valor em BRL chega à API como string exata, com até duas casas decimais.                                                                                                                               |
-| 7. Estoque                                            | Exibir saldo e histórico; registrar entrada, saída e ajuste com motivo. O histórico mostra também os movimentos gerados pela produção (`production_output` e estorno), que não podem ser registrados à mão.                                                                                                                                                | Movimento usa chave de idempotência e saldo/histórico são atualizados após confirmação.                                                                                                                |
+| 6. Preços (concluída)                                 | Consultar e definir preço por variante, sem usar ponto flutuante para transporte ou cálculo.                                                                                                                                                                                                                                                               | Valor em BRL chega à API como string exata, com até duas casas decimais.                                                                                                                               |
+| 7. Estoque (concluída)                                | Exibir saldo e histórico; registrar entrada, saída e ajuste com motivo. O histórico mostra também os movimentos gerados pela produção (`production_output` e estorno), que não podem ser registrados à mão.                                                                                                                                                | Movimento usa chave de idempotência e saldo/histórico são atualizados após confirmação.                                                                                                                |
 | 8. Matérias-primas                                    | Categorias de material; materiais com unidade-base, ativação e inativação; conversões de unidade.                                                                                                                                                                                                                                                          | Quantidades e fatores com até seis casas decimais chegam à API como strings exatas; conflitos de conversão em uso são exibidos.                                                                        |
 | 9. Estoque de materiais                               | Saldo, histórico e movimentos manuais na unidade escolhida; disponibilidade com as reservas ativas da produção.                                                                                                                                                                                                                                            | Movimento usa chave de idempotência; motivos da produção aparecem no histórico, mas não no registro manual; disponibilidade negativa é exibida sem erro.                                               |
 | 10. Recursos produtivos                               | Funções, colaboradores, centros de trabalho e máquinas, com ativação e inativação; histórico de taxas, inclusão de taxa com vigência e cancelamento de taxa futura.                                                                                                                                                                                        | Dados de colaboradores só aparecem com `resources.employees.read`; taxas sobrepostas e recursos estrangeiros são tratados conforme a API.                                                              |
@@ -438,7 +438,110 @@ momento do pedido de confirmação e a devolver o foco só depois de remover o
 `inert`. Há teste em Strict Mode, e o roteiro foi repetido com o Esc na linha 7:
 13 de 13 linhas passaram (sufixo `QA62890`).
 
-A etapa 6 só será marcada como concluída depois do aceite do lojista.
+Aceite: em 18/12/2026, o lojista aprovou a etapa 6 com base no roteiro acima
+(13 de 13 linhas, inclusive a repetição após a correção do foco), sem apontar
+problemas.
+
+### Evidências da etapa 7
+
+Especificação, plano e tarefas em
+[`specs/005-estoque-variantes/`](../specs/005-estoque-variantes/). A tabela de
+variantes da página do produto ganhou a coluna "Estoque" (para quem tem
+`inventory.stock.read`), com o saldo ("12 un.") e o link "Estoque". A página
+`/produtos/[produtoId]/variantes/[varianteId]/estoque` mostra o SKU, o produto, o
+saldo e o histórico paginado de movimentos (25 por página), inclusive
+`production_output` e `production_output_reversal` ("Entrada da produção" e
+"Estorno de entrada da produção"). Quem tem `inventory.stock.adjust` registra
+entrada, saída ou ajuste (diferença com sinal) num diálogo, com motivo,
+observação (obrigatória em "Outro") e, para quem também tem
+`inventory.costs.read`, custo unitário opcional em entrada e ajuste positivo,
+enviado como texto decimal exato com até seis casas.
+
+Cada intenção de movimento gera uma chave de idempotência (UUID) uma única vez; a
+nova tentativa com os mesmos dados reutiliza a chave e qualquer alteração gera
+uma chave nova. O registro nunca é repetido automaticamente, inclusive após
+`401`. Saldo e histórico são atualizados depois da confirmação do servidor (o
+saldo vem de `balance_after`). O estoque tem domínio (`frontend/src/inventory/`)
+e slice `stock` próprios; a variante da página de estoque é localizada na lista
+paginada do produto (`locateVariant`), porque o contrato não tem consulta
+individual de variante. O analisador do formato decimal brasileiro foi extraído
+para `frontend/src/shared/domain/decimalInput.ts` e o preço passou a delegar a
+ele sem alterar seus testes.
+
+Gates da CI em `frontend/` (Node 24.13.1), executados na última rodada:
+`npm ci`, `lint`, `format:check`, `npm test` (123 arquivos, 1.664 testes; antes
+da etapa eram 104 arquivos e 1.325 testes), `api:generate` sem alterar os tipos
+gerados, `git ls-files --error-unmatch` dos três tipos gerados,
+`git diff --exit-code -- src/api/generated` e `build` (a rota
+`/produtos/[produtoId]/variantes/[varianteId]/estoque` foi listada; `/produtos`
+e `/produtos/[produtoId]` inalteradas). Nenhum contrato, tipo gerado, migration
+ou dependência mudou. Nenhum módulo de `frontend/src/inventory/` nem
+`decimalInput.ts` usa `console`, `Number(`, `parseFloat`, `parseInt`, `toFixed`
+ou `Intl.NumberFormat`; as datas usam `Intl.DateTimeFormat` com o fuso
+`America/Sao_Paulo`.
+
+Decisões autônomas D1 a D15 em
+[`decisoes-autonomas.md`](../specs/005-estoque-variantes/decisoes-autonomas.md).
+As principais: o `409` do registro é um conflito genérico (não distingue saldo
+insuficiente, estouro e chave reutilizada); no custo, um único ponto seguido de
+três dígitos ("1.234", "0.125") é recusado com a orientação de usar vírgula; o
+fuso da loja é uma constante única enquanto o contrato de identidade não o
+expõe.
+
+Em 18/12/2026 o roteiro de
+[`quickstart.md`](../specs/005-estoque-variantes/quickstart.md) foi executado com
+Playwright no Chrome headless, contra o `next dev` em `http://localhost:5173` e o
+backend local em `http://localhost:3000`, com as contas A e B da etapa 3 (lojas
+Alfa e Beta). Resultado: 17 de 17 linhas passaram. Os dados criados usam o
+sufixo `QA70804` (produto em rascunho com duas variantes, uma arquivada); as
+execuções anteriores deixaram produtos com os sufixos `QA73223`, `QA76772` e
+`QA78262`.
+
+| #   | Resultado                                                                                                                                     |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Coluna "Estoque" entre "Preço" e "Estado"; variantes novas com "0 un." e link "Estoque".                                                      |
+| 2   | Página de estoque com SKU, produto, "Tamanho: M", "0 un." e "Nenhum movimento registrado.".                                                   |
+| 3   | Entrada de 10, "Estoque inicial", custo `12,345678`: um `POST` com `Idempotency-Key` UUID e `"unit_cost":"12.345678"`; saldo "10 un.".        |
+| 4   | Após recarregar, mesmo saldo e histórico.                                                                                                     |
+| 5   | Saída de 50: `409` com a mensagem de conflito, dados mantidos, saldo e histórico inalterados.                                                 |
+| 6   | Ajuste `-2`: "Saldo previsto: 8 un."; corpo com `quantity: -2`; saldo "8 un." e "−2" no topo.                                                 |
+| 7   | "Outro" sem observação, `0`, `1,5`, `abc` e custo `0.125` bloqueados com mensagem no campo; nenhum `POST`.                                    |
+| 8   | Campo de custo em Entrada, ausente em Saída e Ajuste negativo; o select só tem os sete motivos manuais.                                       |
+| 9   | Resposta do `POST` perdida depois de gravado: aviso de resultado incerto; a nova tentativa usou a mesma chave e o mesmo corpo; um único "+1". |
+| 10  | 30 movimentos: página 1 com 25, "Mais antigos" mostra 5 e some no fim, "Mais recentes" volta.                                                 |
+| 11  | Sem movimento da produção na base; rótulos da produção cobertos por testes.                                                                   |
+| 12  | Conta B (auditor): coluna, página e histórico visíveis; sem "Registrar movimento"; nenhum custo exibido.                                      |
+| 13  | Consultas de estoque atrasadas em 3 s e troca para a Beta: volta a `/produtos`, sem SKU, saldo ou movimento da Alfa.                          |
+| 14  | Variante arquivada: saldo e "Arquivada" na página de estoque, sem "Registrar movimento".                                                      |
+| 15  | Id inválido, variante e produto inexistentes: "Esta variante não está disponível.".                                                           |
+| 16  | 320 px: página do produto, página de estoque e diálogo sem rolagem horizontal.                                                                |
+| 17  | 101 linhas de console, nenhuma com token, senha ou cabeçalho `Authorization`.                                                                 |
+
+Na primeira execução, o backend em execução era um binário de 15/12 (ciclo
+15), anterior ao estoque v1.3.0: a conta A não recebia `inventory.costs.read` e
+o campo de custo ficava oculto. O backend foi reiniciado com a `main` atual
+(`0584e12`), com as migrations 0021 a 0028 aplicadas na base `fdc_admin_stage3`,
+e o roteiro foi repetido por inteiro: 17 de 17 linhas, com o custo unitário. A
+linha 3 enviou `"unit_cost":"12.345678"`, a linha 7 recusou `0.125` com "Use
+vírgula para separar as casas decimais." e a linha 8 mostrou o campo de custo
+em Entrada e o escondeu em Saída e Ajuste negativo. Um ajuste de `+2` com custo
+`1.234,5` enviou `"unit_cost":"1234.5"`, e a valorização da variante
+(`GET /inventory/variants/{id}/valuation`) passou a `has_cost: true`. A linha 11
+continua sem movimento da produção na base; os rótulos da produção ficam
+cobertos por testes.
+
+Defeito encontrado e corrigido: na linha 13, a conta A é `catalog_manager` na
+Beta, sem leitura de estoque; a página de estoque mostrava "Você não tem
+permissão para acessar esta área." em vez de voltar à lista, porque a saída após
+a troca de loja ficava no componente desmontado pela verificação de permissão.
+A saída passou para o componente externo (`useLeaveAfterTenantSwitch`), com
+teste que troca para uma loja sem `inventory.stock.read`. Depois da correção,
+`npm test` passou com 123 arquivos e 1.665 testes, e o roteiro foi repetido por
+inteiro (17 de 17).
+
+Aceite: em 18/12/2026, o lojista aprovou a etapa 7 com base no roteiro acima
+(17 de 17 linhas com o backend da `main`, inclusive o custo unitário e a
+correção da saída após a troca de loja), sem apontar problemas.
 
 ## Regras importantes
 
@@ -494,7 +597,13 @@ A etapa 6 só será marcada como concluída depois do aceite do lojista.
 3. **Acesso por perfil:** quem pode ajustar estoque pode não ter leitura de
    catálogo. O perfil `inventory_manager` não tem leitura de catálogo conforme
    o ADR-003; falta definir como localizar variantes sem essa permissão antes
-   da entrega.
+   da entrega. A etapa 7 acessa o estoque pela página do produto e pela página
+   de estoque da variante, que localiza a variante na lista do produto; ambas
+   exigem `catalog.products.read` além de `inventory.stock.read`. Sem essa
+   leitura o perfil não chega ao estoque: a lacuna segue aberta e depende de
+   combinar com o backend (por exemplo, uma consulta de variante por
+   identificador ou um catálogo de leitura para o estoque) antes da etapa 15,
+   sem presumir endpoints.
 4. **Leituras do gestor de produção:** o papel `production_manager` recebe
    recursos, engenharia, custeio, produção e `inventory.costs.read`, mas não
    leitura de catálogo, materiais nem estoque. As respostas de ficha técnica e
@@ -506,10 +615,12 @@ A etapa 6 só será marcada como concluída depois do aceite do lojista.
    ADR-024, porque o backend usou o 017. Como o backend já reserva o ADR-013
    para o frontend (registrado no ADR-014 dele), deve também pular o 024 ao
    criar o próximo ADR.
-6. **Custo unitário nas entradas manuais:** desde o estoque v1.3.0, entradas e
-   ajustes positivos aceitam `unit_cost` opcional, que exige também
-   `inventory.costs.read`. Decidir se o campo entra na etapa 7 (e na 9) ou só na
-   etapa 12; sem ele, o estoque inicial fica sem custo até a valorização.
+6. **Custo unitário nas entradas manuais (resolvido para a etapa 7):** desde o
+   estoque v1.3.0, entradas e ajustes positivos aceitam `unit_cost` opcional,
+   que exige também `inventory.costs.read`. A etapa 7 inclui o campo, só para
+   quem tem `inventory.costs.read` e `inventory.stock.adjust`, apenas em entrada
+   e ajuste positivo, como texto decimal exato com até seis casas. Falta decidir
+   o mesmo para as entradas de materiais (etapa 9).
 7. **Ambiente para o lojista:** confirmar como acessar o backend e criar a
    conta inicial; recuperação de senha por e-mail fora do ambiente local depende
    de provedor ainda não aprovado.

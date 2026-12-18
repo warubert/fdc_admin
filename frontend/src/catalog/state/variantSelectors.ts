@@ -9,6 +9,9 @@ export interface VariantsRootState {
 
 export const selectVariantPage = (state: VariantsRootState) => state.variants
 
+/** Variante aberta pela página de estoque (localizada na lista do produto). */
+export const selectLocatedVariant = (state: VariantsRootState) => state.variants.located
+
 /** Nomes de opção já usados nas variantes carregadas (sugestões do formulário). */
 export const selectOptionNameSuggestions = createSelector(
   [(state: VariantsRootState) => state.variants.items],

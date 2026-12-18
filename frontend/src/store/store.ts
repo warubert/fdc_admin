@@ -7,6 +7,9 @@ import { createHttpVariantGateway } from '../catalog/infrastructure/httpVariantG
 import { categoriesSlice } from '../catalog/state/categoriesSlice'
 import { productsSlice } from '../catalog/state/productsSlice'
 import { variantsSlice } from '../catalog/state/variantsSlice'
+import type { InventoryDeps } from '../inventory/application/ports'
+import { createHttpStockGateway } from '../inventory/infrastructure/httpStockGateway'
+import { stockSlice } from '../inventory/state/stockSlice'
 import { createCredentialStore, createRequestScope } from '../identity/application/credentials'
 import type { IdentityDeps } from '../identity/application/ports'
 import { renewSession } from '../identity/application/thunks'
@@ -24,12 +27,13 @@ export const rootReducer = combineSlices(
   productsSlice,
   variantsSlice,
   pricesSlice,
+  stockSlice,
 )
 
 export type RootState = ReturnType<typeof rootReducer>
 
 /** Dependências por instância de store, entregues aos thunks como `extraArgument`. */
-export type StoreDeps = IdentityDeps & CatalogDeps & PricingDeps
+export type StoreDeps = IdentityDeps & CatalogDeps & PricingDeps & InventoryDeps
 
 // Cria um store novo por requisição no servidor e por sessão no navegador;
 // nunca compartilhe uma instância global entre usuários.
@@ -52,6 +56,8 @@ export function makeStore(deps: Partial<StoreDeps> = {}) {
     productGateway: deps.productGateway ?? createHttpProductGateway(http),
     variantGateway: deps.variantGateway ?? createHttpVariantGateway(http),
     priceGateway: deps.priceGateway ?? createHttpPriceGateway(http),
+    stockGateway: deps.stockGateway ?? createHttpStockGateway(http),
+    newIdempotencyKey: deps.newIdempotencyKey ?? (() => crypto.randomUUID()),
   }
 
   const store = configureStore({

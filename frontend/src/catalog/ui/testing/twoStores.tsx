@@ -14,6 +14,11 @@ import { AdminShell } from '../../../identity/ui/AdminShell'
 import { SessionGate } from '../../../identity/ui/SessionGate'
 import { UnsavedChangesProvider } from '../../../identity/ui/UnsavedChanges'
 import {
+  createFakeStockGateway,
+  type FakeStockGateway,
+} from '../../../inventory/application/testing/fakeStockGateway'
+import { sequentialKeys } from '../../../identity/application/testing/recordingStore'
+import {
   createFakePriceGateway,
   type FakePriceGateway,
 } from '../../../pricing/application/testing/fakePriceGateway'
@@ -28,18 +33,23 @@ import {
 } from '../../application/testing/fakeVariantGateway'
 import { READ_WRITE } from './renderProducts'
 
-export function twoStores(activeTenantId: string): Identity {
+/** `betaPermissions`: permissões na Loja Beta; por padrão, as mesmas da Loja A. */
+export function twoStores(
+  activeTenantId: string,
+  permissions: string[] = READ_WRITE,
+  betaPermissions: string[] = permissions,
+): Identity {
   return buildIdentity({
     activeTenantId,
     memberships: [
-      membership({ permissions: READ_WRITE }),
+      membership({ permissions }),
       membership({
         tenantId: 'tenant-b',
         name: 'Loja Beta',
         slug: 'loja-beta',
         isOwner: false,
         role: 'catalog_manager',
-        permissions: READ_WRITE,
+        permissions: betaPermissions,
       }),
     ],
   })
@@ -52,24 +62,43 @@ export async function renderWithTwoStores(
     productGateway = createFakeProductGateway(),
     variantGateway = createFakeVariantGateway(),
     priceGateway = createFakePriceGateway(),
+    stockGateway = createFakeStockGateway(),
+    permissions = READ_WRITE,
+    betaPermissions = permissions,
   }: {
     productGateway?: FakeProductGateway
     variantGateway?: FakeVariantGateway
     priceGateway?: FakePriceGateway
+    stockGateway?: FakeStockGateway
+    permissions?: string[]
+    betaPermissions?: string[]
   } = {},
 ) {
-  const gateway = createFakeIdentityGateway({ getIdentity: ok(twoStores('tenant-a')) })
-  gateway.respond('selectTenant', (tenantId) => ok(twoStores(tenantId)))
+  const gateway = createFakeIdentityGateway({
+    getIdentity: ok(twoStores('tenant-a', permissions, betaPermissions)),
+  })
+  gateway.respond('selectTenant', (tenantId) =>
+    ok(twoStores(tenantId, permissions, betaPermissions)),
+  )
   const rendered = renderWithStore(
     <UnsavedChangesProvider>
       <SessionGate>
         <AdminShell>{ui}</AdminShell>
       </SessionGate>
     </UnsavedChangesProvider>,
-    { deps: { gateway, productGateway, variantGateway, priceGateway } },
+    {
+      deps: {
+        gateway,
+        productGateway,
+        variantGateway,
+        priceGateway,
+        stockGateway,
+        newIdempotencyKey: sequentialKeys(),
+      },
+    },
   )
   await act(() => rendered.store.dispatch(login({ email: 'a@b.c', password: 'x' })))
-  return { ...rendered, gateway, productGateway, variantGateway, priceGateway }
+  return { ...rendered, gateway, productGateway, variantGateway, priceGateway, stockGateway }
 }
 
 export async function switchToBeta(user: UserEvent) {
