@@ -17,6 +17,11 @@ import {
   variant,
 } from '../catalog/application/testing/fakeVariantGateway'
 import { loadVariantPage } from '../catalog/application/variantThunks'
+import { loadVariantPrice } from '../pricing/application/priceThunks'
+import {
+  createFakePriceGateway,
+  variantPrice,
+} from '../pricing/application/testing/fakePriceGateway'
 import { loadIdentity, login } from '../identity/application/thunks'
 import { sessionEnded, tenantContextReset } from '../identity/state/events'
 import type { IdentityGateway } from '../identity/application/ports'
@@ -55,10 +60,22 @@ describe('Redux store', () => {
     expect(Object.keys(first.getState()).sort()).toEqual([
       'categories',
       'identity',
+      'prices',
       'products',
       'session',
       'variants',
     ])
+  })
+
+  it('registra o slice de preços vazio e usa o gateway de preço injetado', async () => {
+    const priceGateway = createFakePriceGateway({
+      get: okResult(variantPrice({ variantId: 'v1' })),
+    })
+    const store = makeStore({ priceGateway })
+    expect(store.getState().prices.entries).toEqual({})
+    await store.dispatch(loadVariantPrice({ variantId: 'v1' }))
+    expect(priceGateway.calls.get).toHaveLength(1)
+    expect(store.getState().prices.entries.v1).toMatchObject({ status: 'priced', amount: '129.90' })
   })
 
   it('registers the session and identity slices', () => {

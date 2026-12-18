@@ -11,6 +11,10 @@ import {
 import { login } from '../../../identity/application/thunks'
 import type { Identity } from '../../../identity/domain/types'
 import { UnsavedChangesProvider } from '../../../identity/ui/UnsavedChanges'
+import {
+  createFakePriceGateway,
+  type FakePriceGateway,
+} from '../../../pricing/application/testing/fakePriceGateway'
 import { makeStore } from '../../../store/store'
 import { renderWithStore } from '../../../test/renderWithStore'
 import {
@@ -66,16 +70,24 @@ export async function renderProducts(
     productGateway = createFakeProductGateway(),
     variantGateway = createFakeVariantGateway(),
     categoryGateway = createFakeCategoryGateway(),
+    priceGateway = createFakePriceGateway(),
   }: {
     permissions?: string[]
     identity?: Identity
     productGateway?: FakeProductGateway
     variantGateway?: FakeVariantGateway
     categoryGateway?: FakeCategoryGateway
+    priceGateway?: FakePriceGateway
   } = {},
 ) {
   const gateway = createFakeIdentityGateway({ getIdentity: ok(identity) })
-  const store = makeStore({ gateway, productGateway, variantGateway, categoryGateway })
+  const store = makeStore({
+    gateway,
+    productGateway,
+    variantGateway,
+    categoryGateway,
+    priceGateway,
+  })
   await store.dispatch(login({ email: 'pessoa@example.test', password: 'senha-de-teste' }))
   await waitFor(() => {
     if (store.getState().identity.identity === null) throw new Error('identidade pendente')
@@ -83,5 +95,5 @@ export async function renderProducts(
   const rendered = renderWithStore(<UnsavedChangesProvider>{ui}</UnsavedChangesProvider>, {
     store,
   })
-  return { ...rendered, gateway, productGateway, variantGateway, categoryGateway }
+  return { ...rendered, gateway, productGateway, variantGateway, categoryGateway, priceGateway }
 }

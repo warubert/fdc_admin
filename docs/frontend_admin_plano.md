@@ -57,7 +57,7 @@ facção, lote e número de série, e contabilidade ou fiscal.
 | 3. Identidade (concluída)                             | Login, sessão, logout e seletor de loja com permissões vindas de `/identity`.                                                                                                                                                                                                                                                                              | Troca de loja atualiza identidade e limpa dados da loja anterior; sessão expirada volta ao login.                                                                                                      |
 | 3.1 Sessão renovável (concluída)                      | Restaurar a sessão ao recarregar e renovar o token antes de expirar pelo cookie HttpOnly de refresh (Ciclo 13 do backend, ADR-014).                                                                                                                                                                                                                        | Recarregar mantém sessão e loja ativa; logout, revogação ou recusa da renovação voltam ao login.                                                                                                       |
 | 4. Categorias (concluída)                             | Listagem paginada, criação, edição e exclusão com confirmação, incluindo categoria pai (Clarifications de 15/12/2026).                                                                                                                                                                                                                                     | Hierarquia e conflitos são tratados conforme a API.                                                                                                                                                    |
-| 5. Produtos e variantes                               | Listagem paginada com filtro por estado, rascunho, edição, variantes com SKU e opções configuráveis; ativação, reativação e arquivamento; categorias do produto; limite de deslocamento na lista de categorias (correção da etapa 4).                                                                                                                      | Produto pode ser cadastrado gradualmente; estados e restrições são respeitados.                                                                                                                        |
+| 5. Produtos e variantes (concluída)                   | Listagem paginada com filtro por estado, rascunho, edição, variantes com SKU e opções configuráveis; ativação, reativação e arquivamento; categorias do produto; limite de deslocamento na lista de categorias (correção da etapa 4).                                                                                                                      | Produto pode ser cadastrado gradualmente; estados e restrições são respeitados.                                                                                                                        |
 | 5.1 Sincronização com o escopo industrial (concluída) | Trazer do backend os contratos e ADRs novos ou alterados (identidade, estoque v1.3.0, matérias-primas v1.2.0, recursos, engenharia, custeio e produção; ADRs 018 a 023 e as emendas aos ADRs 001, 003, 007, 008, 012 e 015), resolver a colisão de numeração do ADR-017 e regenerar os tipos. Aceitar o papel `production_manager` ("Gestor de produção"). | Uma membership com `production_manager` entra no painel; contratos e tipos gerados estão em dia com o backend e são versionados juntos; testes, lint e build passam.                                   |
 | 6. Preços                                             | Consultar e definir preço por variante, sem usar ponto flutuante para transporte ou cálculo.                                                                                                                                                                                                                                                               | Valor em BRL chega à API como string exata, com até duas casas decimais.                                                                                                                               |
 | 7. Estoque                                            | Exibir saldo e histórico; registrar entrada, saída e ajuste com motivo. O histórico mostra também os movimentos gerados pela produção (`production_output` e estorno), que não podem ser registrados à mão.                                                                                                                                                | Movimento usa chave de idempotência e saldo/histórico são atualizados após confirmação.                                                                                                                |
@@ -367,8 +367,78 @@ com API simulada: código de conflito desconhecido, `404` de categoria removida
 durante a edição das associações, teto de 1.000 categorias, `422` genérico da
 lista e respostas fora do formato.
 
-Pendente: o aceite do lojista. A etapa só será marcada como concluída depois
-dele.
+Aceite: em 18/12/2026, o lojista percorreu no navegador o roteiro manual
+(cadastro gradual, variantes, estados, categorias do produto, navegação pelo
+endereço, troca de loja, conta somente leitura, tela estreita e aparência com
+Tailwind) e aprovou a etapa sem apontar problemas. Rede lenta, rede cortada e
+console ficaram cobertos pela execução automatizada acima.
+
+### Evidências da etapa 6
+
+Especificação, plano e tarefas em
+[`specs/004-precos-variantes/`](../specs/004-precos-variantes/). A tabela de
+variantes da página do produto mostra o preço vigente em BRL ("R$ 129,90" ou
+"Sem preço") e quem tem `catalog.products.write` define ou altera o preço de
+variantes ativas num diálogo próprio. O texto digitado no formato brasileiro é
+validado e normalizado por funções puras de texto (`frontend/src/pricing/domain`)
+e chega ao `PUT /variants/{variant_id}/price` como string exata com até duas
+casas, sem ponto flutuante; zero exige confirmação. O preço tem domínio
+(`frontend/src/pricing/`) e slice `prices` próprios, separados de `variants`.
+
+Em 18/12/2026 os gates da CI passaram em `frontend/`: `npm ci`, `lint`,
+`format:check`, `npm test` (104 arquivos, 1.323 testes), `api:generate` sem
+alterar os tipos gerados, `git ls-files --error-unmatch` dos três tipos gerados,
+`git diff --exit-code -- src/api/generated` e `build` (rotas `/produtos` e
+`/produtos/[produtoId]` inalteradas). Nenhum contrato, tipo gerado, migration ou
+dependência mudou. Nenhum módulo de `frontend/src/pricing/` usa `Number`,
+`parseFloat`, `parseInt`, `toFixed`, `Intl.NumberFormat` nem `console`.
+
+O `.gitignore` da raiz foi verificado depois de `npm ci`, `npm test` e
+`npm run build`: `git status --short` não lista `node_modules/`, `.vite/`,
+`.vitest-cache/`, `.next/` nem `*.tsbuildinfo`, e `git ls-files -ci
+--exclude-standard` sai vazio.
+
+Decisão sobre `429`: o contrato do `PUT` de preço não documenta esse status; ele
+e qualquer status não documentado viram resultado incerto (`unexpected`), sem
+reenvio automático (`specs/004-precos-variantes/decisoes-autonomas.md`, D1).
+
+Em 18/12/2026 o roteiro de
+[`quickstart.md`](../specs/004-precos-variantes/quickstart.md) foi executado com
+Playwright no Chrome headless, contra o `next dev` em `http://localhost:5173` e o
+backend local em `http://localhost:3000`, com as contas A e B da etapa 3 (lojas
+Alfa e Beta). Resultado: 13 de 13 linhas passaram. Os dados criados usam o
+sufixo `QA61830` (produto em rascunho com duas variantes, uma arquivada); as
+execuções anteriores, interrompidas no ajuste do roteiro, deixaram produtos com
+os sufixos `QA66529` e `QA62337`.
+
+| #   | Resultado                                                                                                                            |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Coluna "Preço" entre "Opções" e "Estado"; variantes novas com "Sem preço" (não "R$ 0,00").                                           |
+| 2   | "Definir preço" com `129,90`: corpo `{"amount":"129.90"}`, um único `PUT`, linha "R$ 129,90" e status "Preço salvo.".                |
+| 3   | Após recarregar, "R$ 129,90".                                                                                                        |
+| 4   | "Alterar preço" abre com `129,90`; `1.234,5` envia `{"amount":"1234.5"}` e a linha mostra "R$ 1.234,50".                             |
+| 5   | `10,999`, `-5`, `abc`, vazio e `1,2,3` bloqueados com mensagem no campo (`aria-invalid`); nenhum `PUT`.                              |
+| 6   | `0` pede confirmação "R$ 0,00"; "Voltar" mantém o valor sem envio; "Confirmar preço zero" envia `{"amount":"0"}`; linha "R$ 0,00".   |
+| 7   | Fechar com valor alterado pede descarte; "Continuar editando" mantém o valor; com o diálogo aberto, a troca de loja não é acionável. |
+| 8   | Variante arquivada mantém "R$ 0,00", sem ações.                                                                                      |
+| 9   | Conta B (auditor): preços visíveis, nenhuma ação "Definir/Alterar preço".                                                            |
+| 10  | Consultas de preço atrasadas em 3 s e troca para a Beta antes da resposta: nenhum SKU nem preço da Alfa na Beta.                     |
+| 11  | `PUT` abortado pela rede: aviso de resultado incerto, valor `99,90` mantido, um único envio, preço da linha reconsultado.            |
+| 12  | 320 px: tabela com a coluna "Preço" e o diálogo sem rolagem horizontal.                                                              |
+| 13  | 21 linhas de console, nenhuma com token, senha ou cabeçalho `Authorization`.                                                         |
+
+Defeito anterior encontrado e corrigido: depois de "Continuar editando" na
+confirmação "Descartar alterações?", o foco ia para o `body` em vez de voltar ao
+diálogo, e Esc e Tab deixavam de agir nele (também no diálogo de variante da
+etapa 5). Causa: no Strict Mode do desenvolvimento, o efeito de montagem da
+confirmação roda duas vezes; na segunda, guardava como destino o próprio botão
+"Continuar editando", porque o controle de origem já estava `inert` e não recebia
+o foco de volta. O `UnsavedChangesProvider` passou a guardar o elemento focado no
+momento do pedido de confirmação e a devolver o foco só depois de remover o
+`inert`. Há teste em Strict Mode, e o roteiro foi repetido com o Esc na linha 7:
+13 de 13 linhas passaram (sufixo `QA62890`).
+
+A etapa 6 só será marcada como concluída depois do aceite do lojista.
 
 ## Regras importantes
 

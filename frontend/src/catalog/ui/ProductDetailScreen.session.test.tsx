@@ -30,6 +30,14 @@ vi.mock('next/navigation', () => ({
 
 const PRODUCT = `/api/v1/admin/catalog/products/${PRODUCT_ID}`
 const VARIANTS = `${PRODUCT}/variants`
+const PRICE = '/api/v1/admin/catalog/variants/v-1/price'
+const variantDto = {
+  id: 'v-1',
+  product_id: PRODUCT_ID,
+  sku: 'CAM-UNICA',
+  options: [],
+  status: 'active',
+}
 const SESSION_MESSAGE = 'Não foi possível confirmar sua sessão. Envie novamente.'
 const productDto = {
   id: PRODUCT_ID,
@@ -45,7 +53,12 @@ const unauthorized = () =>
  * API de produtos no nível do `fetch` (gateways HTTP reais). Mutações sempre recebem `401`;
  * consultas recebem `401` com o token do login quando `queryWithLoginToken` for `'401'`.
  */
-function stubCatalog({ queryWithLoginToken = 'ok' as 'ok' | '401' } = {}) {
+function stubCatalog({
+  queryWithLoginToken = 'ok' as 'ok' | '401',
+  withVariant = false,
+  mutationStatus = 401,
+  priceQuery = '404' as '404' | '401',
+} = {}) {
   const calls: string[] = []
   vi.stubGlobal(
     'fetch',
@@ -54,10 +67,17 @@ function stubCatalog({ queryWithLoginToken = 'ok' as 'ok' | '401' } = {}) {
       const token =
         request.headers.get('Authorization') === `Bearer ${RENEWED_TOKEN}` ? 'renewed' : 'login'
       calls.push(`${request.method} ${path} ${token}`)
-      if (request.method !== 'GET') return unauthorized()
+      if (request.method !== 'GET') {
+        return mutationStatus === 401
+          ? unauthorized()
+          : Response.json({ error: { code: 'forbidden', message: 'x' } }, { status: 403 })
+      }
       if (token === 'login' && queryWithLoginToken === '401') return unauthorized()
       if (path === PRODUCT) return Response.json(productDto)
-      if (path === VARIANTS) return Response.json([])
+      if (path === VARIANTS) return Response.json(withVariant ? [variantDto] : [])
+      if (path === PRICE) {
+        return priceQuery === '401' ? unauthorized() : new Response(null, { status: 404 })
+      }
       return new Response(null, { status: 404 })
     }),
   )
@@ -130,5 +150,66 @@ describe('ProductDetailScreen — sessão', () => {
     expect(store.getState().variants.items).toEqual([])
     expect(screen.queryByText(SESSION_MESSAGE)).toBeNull()
     expect(calls.filter((call) => call.startsWith('POST'))).toHaveLength(1)
+  })
+})
+
+async function submitPrice(user: Awaited<ReturnType<typeof setup>>['user'], text = '129,90') {
+  await user.click(await screen.findByRole('button', { name: 'Definir preço de CAM-UNICA' }))
+  await user.type(screen.getByRole('textbox', { name: 'Preço (R$)' }), text)
+  await user.click(screen.getByRole('button', { name: 'Salvar preço' }))
+}
+
+describe('ProductDetailScreen — sessão e permissão no preço', () => {
+  it('403 ao salvar avisa, mantém o valor digitado e não repete o envio', async () => {
+    const calls = stubCatalog({ withVariant: true, mutationStatus: 403 })
+    const { user } = await setup({ refresh: 'ok' })
+    await submitPrice(user)
+
+    expect(await screen.findByText('Você não tem permissão para esta ação.')).toBeTruthy()
+    expect((screen.getByRole('textbox', { name: 'Preço (R$)' }) as HTMLInputElement).value).toBe(
+      '129,90',
+    )
+    expect(calls.filter((call) => call.startsWith('PUT'))).toEqual([`PUT ${PRICE} login`])
+  })
+
+  it('401 ao salvar com renovação aceita mantém o diálogo e não repete a gravação', async () => {
+    const calls = stubCatalog({ withVariant: true })
+    const { user, gateway } = await setup({ refresh: 'ok' })
+    await submitPrice(user)
+
+    expect(await screen.findByText(SESSION_MESSAGE)).toBeTruthy()
+    expect((screen.getByRole('textbox', { name: 'Preço (R$)' }) as HTMLInputElement).value).toBe(
+      '129,90',
+    )
+    expect(calls.filter((call) => call.startsWith('PUT'))).toEqual([`PUT ${PRICE} login`])
+    expect(gateway.calls.refresh).toBe(1)
+  })
+
+  it('401 ao salvar com renovação recusada leva ao login e não repete a gravação', async () => {
+    const calls = stubCatalog({ withVariant: true })
+    const { user, store } = await setup({ refresh: 'refused' })
+    await submitPrice(user)
+
+    await waitFor(() => expect(store.getState().session.status).toBe('anonymous'))
+    expect(store.getState().prices.entries).toEqual({})
+    expect(screen.queryByText(SESSION_MESSAGE)).toBeNull()
+    expect(calls.filter((call) => call.startsWith('PUT'))).toHaveLength(1)
+  })
+
+  it('401 na consulta de preço com renovação recusada encerra a sessão e limpa os preços', async () => {
+    stubCatalog({ withVariant: true, priceQuery: '401' })
+    const { store } = await setup({ refresh: 'refused' })
+
+    await waitFor(() => expect(store.getState().session.status).toBe('anonymous'))
+    expect(store.getState().prices.entries).toEqual({})
+  })
+
+  it('401 na consulta de preço com renovação aceita repete a consulta uma vez', async () => {
+    const calls = stubCatalog({ withVariant: true, priceQuery: '401' })
+    const { gateway } = await setup({ refresh: 'ok' })
+    await screen.findByText('CAM-UNICA')
+    await waitFor(() => expect(calls.some((call) => call === `GET ${PRICE} renewed`)).toBe(true))
+    expect(gateway.calls.refresh).toBeGreaterThanOrEqual(1)
+    expect(calls.filter((call) => call === `GET ${PRICE} login`).length).toBeLessThanOrEqual(1)
   })
 })

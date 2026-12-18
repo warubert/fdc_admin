@@ -11,7 +11,7 @@ export interface CatalogRejectedMeta {
 }
 
 /** Criador de thunks do catálogo cujo `extra` traz a identidade e as portas `Deps`. */
-function catalogThunkCreator<Deps>() {
+export function catalogThunkCreator<Deps>() {
   return createAsyncThunk.withTypes<{
     state: IdentityRootState
     dispatch: ThunkDispatch<IdentityRootState, IdentityDeps & Deps, UnknownAction>

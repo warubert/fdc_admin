@@ -2,6 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { buttonClass } from '../../shared/ui/styles'
+import { loadVariantPrice } from '../../pricing/application/priceThunks'
+import type { Amount } from '../../pricing/domain/price'
+import { selectPriceEntries } from '../../pricing/state/priceSelectors'
+import { PRICE_SUCCESS } from '../../pricing/ui/priceMessages'
+import { PriceFormDialog } from '../../pricing/ui/PriceFormDialog'
+import { VariantPriceCell } from '../../pricing/ui/VariantPriceCell'
 import { useAppDispatch, useAppSelector } from '../../store/hooks'
 import { loadVariantPage } from '../application/variantThunks'
 import { VARIANT_PAGE_SIZE } from '../domain/productPagination'
@@ -12,7 +18,7 @@ import { ArchiveVariantDialog } from './ArchiveVariantDialog'
 import { ListPagination } from './ListPagination'
 import { VariantFormDialog, type VariantSaved } from './VariantFormDialog'
 import { VARIANT_SUCCESS, variantErrorMessage } from './variantMessages'
-import { VariantTable } from './VariantTable'
+import { VariantTable, type PriceAction } from './VariantTable'
 
 export interface ProductVariantsSectionProps {
   productId: string
@@ -29,6 +35,7 @@ type DialogState =
   | { kind: 'create' }
   | { kind: 'edit'; variant: Variant }
   | { kind: 'archive'; variant: Variant }
+  | { kind: 'price'; variant: Variant; amount: Amount | null }
   | null
 
 /** Variantes do produto aberto, paginadas (contracts/ui-routes.md → seção Variantes). */
@@ -41,6 +48,7 @@ export function ProductVariantsSection({
 }: ProductVariantsSectionProps) {
   const dispatch = useAppDispatch()
   const variants = useAppSelector(selectVariantPage)
+  const priceEntries = useAppSelector(selectPriceEntries)
   // Página pedida é estado local; o slice guarda a página carregada (research R12).
   const [page, setPage] = useState(1)
   const [reloads, setReloads] = useState(0)
@@ -64,6 +72,14 @@ export function ProductVariantsSection({
   useEffect(() => {
     void dispatch(loadVariantPage({ productId, page }))
   }, [dispatch, productId, page, reloads])
+
+  // Cada variante da página carregada tem o preço consultado em paralelo (research R7); uma falha
+  // fica isolada na própria linha.
+  const pageReady = variants.productId === productId && variants.status === 'ready'
+  useEffect(() => {
+    if (!pageReady) return
+    for (const { id } of variants.items) void dispatch(loadVariantPrice({ variantId: id }))
+  }, [dispatch, pageReady, variants.items])
 
   const reloadVariants = useCallback(() => setReloads((count) => count + 1), [])
 
@@ -98,6 +114,30 @@ export function ProductVariantsSection({
     setDialog(null)
     onStatus(VARIANT_SUCCESS.archived)
     refreshAll()
+  }
+
+  const handlePriceSaved = () => {
+    setDialog(null)
+    onStatus(PRICE_SUCCESS)
+  }
+
+  // Só variante ativa, com escrita e com a situação do preço conhecida (com ou sem preço).
+  const priceAction = (variant: Variant): PriceAction | null => {
+    const entry = priceEntries[variant.id]
+    if (!canWrite || variant.status !== 'active') return null
+    if (entry?.status === 'priced') {
+      return {
+        label: 'Alterar preço',
+        onClick: () => openDialog({ kind: 'price', variant, amount: entry.amount }),
+      }
+    }
+    if (entry?.status === 'missing') {
+      return {
+        label: 'Definir preço',
+        onClick: () => openDialog({ kind: 'price', variant, amount: null }),
+      }
+    }
+    return null
   }
 
   const mine = variants.productId === productId
@@ -135,6 +175,10 @@ export function ProductVariantsSection({
           <VariantTable
             items={variants.items}
             canWrite={canWrite}
+            renderPrice={(variant) => (
+              <VariantPriceCell key={variant.id} variantId={variant.id} sku={variant.sku} />
+            )}
+            priceAction={priceAction}
             onEdit={(variant) => openDialog({ kind: 'edit', variant })}
             onArchive={(variant) => openDialog({ kind: 'archive', variant })}
           />
@@ -178,7 +222,17 @@ export function ProductVariantsSection({
           returnFocusFallback={() => titleRef.current}
         />
       )}
-      {dialog && dialog.kind !== 'archive' && (
+      {dialog?.kind === 'price' && (
+        <PriceFormDialog
+          variant={dialog.variant}
+          amount={dialog.amount}
+          onClose={() => setDialog(null)}
+          onSaved={handlePriceSaved}
+          onUnavailable={handleUnavailable}
+          returnFocusFallback={() => titleRef.current}
+        />
+      )}
+      {(dialog?.kind === 'create' || dialog?.kind === 'edit') && (
         <VariantFormDialog
           {...(dialog.kind === 'edit'
             ? { mode: 'edit' as const, variant: dialog.variant, onUnavailable: handleUnavailable }
