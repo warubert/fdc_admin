@@ -468,6 +468,11 @@ Inventory, não editar tabelas de saldo por fora. - Definir política de
 estoque negativo; padrão recomendado é não permitir, salvo decisão
 explícita por operação.
 
+Reservas de materiais para ordens de produção e disponibilidade (saldo
+físico − reservas ativas, podendo ficar negativa quando movimentos
+existentes reduzem o saldo): [ADR-023](decisions/ADR-023-producao.md)
+(Ciclo 20).
+
 ### 5.9 Product Engineering
 
 **Responsabilidade:** engenharia do produto e especificação de
@@ -488,6 +493,11 @@ quantidade efetivamente consumida e perda. - A ficha técnica define
 necessidade; Inventory registra a movimentação física do consumo. - Uma
 variante pode ser vendável sem fabricação interna; não exigir BOM para
 todos os produtos.
+
+Decisões do Ciclo 18 (versões por variante com ficha técnica e roteiro
+juntos, estados rascunho → aprovada → obsoleta, itens, operações, cópia
+entre variantes, embalagem de fabricação e permissões) registradas no
+[ADR-021](decisions/ADR-021-engenharia-do-produto.md).
 
 ### 5.10 Resources
 
@@ -550,10 +560,22 @@ manter histórico suficiente para auditoria e reprocessamento de
 custos. - Separar estado da ordem, estado de cada operação e situação do
 estoque.
 
+Decisões dos estados da ordem e das operações, do snapshot congelado no
+planejamento, da reserva na liberação, do cancelamento, da conclusão
+parcial, de refugo e retrabalho, da idempotência dos apontamentos, da
+valorização da entrada de acabado e das permissões
+`production.read`/`production.manage`:
+[ADR-023](decisions/ADR-023-producao.md) (Ciclo 20).
+
 ### 5.12 Costing
 
 **Responsabilidade:** cálculo, composição, histórico e análise dos
 custos.
+
+Decisões do custo estimado, do custo padrão, da política de overhead
+(taxa por loja em BRL por hora de mão de obra direta) e das permissões
+`costing.read`/`costing.manage`: [ADR-022](decisions/ADR-022-custeio.md)
+(Ciclo 19).
 
 Principais conceitos: - CostEstimate - ActualCost - CostComponent -
 CostingPolicy - OverheadAllocation - CostSnapshot
@@ -1457,7 +1479,7 @@ Uma operação pode exigir as três verificações.
 
 Exemplos de permissões: - `catalog.products.read` -
 `catalog.products.write` - `inventory.stock.adjust` -
-`production.orders.complete` - `costing.costs.read` -
+`production.orders.complete` - `costing.read` -
 `sales.orders.manage` - `storefront.publish`
 
 Papéis padrão podem ser oferecidos como conveniência, mas a autorização
@@ -1599,8 +1621,10 @@ o início; domínio sem dependência de framework, SQL ou SDK de provedor;
 OpenAPI; migrations versionadas; execução local reproduzível; configuração
 segregada para staging/produção; logs sem segredos; testes de domínio,
 aplicação e integração. SaaS Management e Platform Payments (assinatura
-da plataforma), comissão/split, produção/BOM/custeio industrial, emissão
-fiscal e deploy cloud específico não fazem parte deste MVP. Integração
+da plataforma), comissão/split, emissão fiscal e deploy cloud
+específico não fazem parte deste MVP. Produção e custeio industrial
+(Fases 4 e 5) foram antecipados para a Parte 1, Ciclos 16 a 22
+(ADR-017), e a Parte 2 só começa depois do gate do Ciclo 22. Integração
 direta com transportadora depende de decisão e provedor aprovados.
 
 O gateway é deliberadamente a terceira entrega. As Partes 1 e 2 devem

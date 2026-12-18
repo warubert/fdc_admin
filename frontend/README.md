@@ -66,7 +66,7 @@ ficam em módulos de estilos: `src/shared/ui/styles.ts` (por exemplo,
 tokens em vez de cores arbitrárias e não crie novas classes globais. O
 `prettier-plugin-tailwindcss` ordena as classes ao rodar `npm run format`. As
 regras estão nas [instruções do frontend](AGENTS.md#estilos) e no
-[ADR-017](../docs/decisions/ADR-017-estilos-frontend-tailwind.md).
+[ADR-024](../docs/decisions/ADR-024-estilos-frontend-tailwind.md).
 
 ## Identidade administrativa
 

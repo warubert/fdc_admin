@@ -37,7 +37,7 @@ decisões estão em [research.md](research.md).
 
 **Primary Dependencies**: Next.js 16.5 (App Router; `useParams`, `useSearchParams`), React 19.3,
 Redux Toolkit 2.16 + react-redux 9.3, openapi-fetch 0.17 (tipos via openapi-typescript 7.13),
-Tailwind CSS v4 (ADR-017), lucide-react. Nenhuma dependência nova.
+Tailwind CSS v4 (ADR-024), lucide-react. Nenhuma dependência nova.
 
 **Storage**: nenhum persistente; produtos, variantes e associações somente em memória, por loja
 (ADR-013).

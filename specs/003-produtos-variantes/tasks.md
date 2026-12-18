@@ -30,7 +30,7 @@ description: "Lista de tarefas da Etapa 5 — Produtos e variantes"
   `frontend/src/catalog/ui/testing/renderCategories.tsx`.
 - Comandos rodam a partir de `frontend/`. Antes de escrever código Next, consultar
   `frontend/node_modules/next/dist/docs/`; antes de slices/thunks, consultar
-  `frontend/node_modules/@reduxjs/toolkit/skills/` (AGENTS.md). Estilos com Tailwind (ADR-017),
+  `frontend/node_modules/@reduxjs/toolkit/skills/` (AGENTS.md). Estilos com Tailwind (ADR-024),
   reaproveitando `frontend/src/shared/ui/styles.ts`.
 - Cada tarefa de teste deve ser executada e **falhar** antes da tarefa de implementação
   correspondente; depois, rodar de novo até passar. Tarefas marcadas "refatoração" não mudam

@@ -1,7 +1,7 @@
 # Contrato: rotas, componentes e mensagens de produtos e variantes
 
 Superfície exposta ao usuário. Textos em pt-BR. Componentes que usam o store são Client
-Components (`'use client'`). Estilos com Tailwind (ADR-017), reaproveitando
+Components (`'use client'`). Estilos com Tailwind (ADR-024), reaproveitando
 `src/shared/ui/styles.ts` e `src/catalog/ui/categoriesStyles.ts` (combinações de tabela e
 paginação passam a um módulo comum do catálogo quando usadas pelas duas áreas).
 

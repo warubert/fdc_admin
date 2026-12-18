@@ -1,8 +1,10 @@
-# ADR-017: Estilos do frontend administrativo com Tailwind CSS
+# ADR-024: Estilos do frontend administrativo com Tailwind CSS
 
 ## Status
 
-Accepted
+Accepted. Registrado originalmente como ADR-017; renumerado em 18/12/2026
+porque o backend usou o ADR-017 para o escopo industrial da Parte 1. Como o
+ADR-013, este número pertence ao frontend.
 
 ## Contexto
 

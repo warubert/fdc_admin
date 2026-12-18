@@ -125,7 +125,7 @@ refletir essas práticas, e a implementação deve segui-las.
 ## Estilos
 
 - Os estilos usam Tailwind CSS v4, conforme o
-  [ADR-017](../docs/decisions/ADR-017-estilos-frontend-tailwind.md). Antes de
+  [ADR-024](../docs/decisions/ADR-024-estilos-frontend-tailwind.md). Antes de
   mudar a integração, consulte o guia de CSS da documentação instalada do Next
   (`node_modules/next/dist/docs/app/getting-started/css.md`).
 - Estilize com utilitários no `className`. Não crie arquivos CSS por componente

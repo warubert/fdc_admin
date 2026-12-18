@@ -476,6 +476,513 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/inventory/valuation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List valued stock items and tenant totals */
+        get: {
+            parameters: {
+                query?: {
+                    item_kind?: "variant" | "material";
+                    has_cost?: boolean;
+                    limit?: components["parameters"]["Limit"];
+                    offset?: components["parameters"]["Offset"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Items ordered by item kind and id, plus totals over all matching items */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValuationList"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["Validation"];
+                503: components["responses"]["Unavailable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/variants/{variant_id}/valuation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the current valuation of a variant */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    variant_id: components["parameters"]["VariantId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Current quantity, value, and average cost */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ItemValuation"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                503: components["responses"]["Unavailable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/materials/{material_id}/valuation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the current valuation of a material (per base unit) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    material_id: components["parameters"]["MaterialId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Current quantity, value, and average cost */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ItemValuation"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                503: components["responses"]["Unavailable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/variants/{variant_id}/valuation/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the valued history of a variant */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: components["parameters"]["Limit"];
+                    offset?: components["parameters"]["Offset"];
+                };
+                header?: never;
+                path: {
+                    variant_id: components["parameters"]["VariantId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Movements, opening valuations, and revaluations, newest first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValuationEntry"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["Validation"];
+                503: components["responses"]["Unavailable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/materials/{material_id}/valuation/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the valued history of a material */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: components["parameters"]["Limit"];
+                    offset?: components["parameters"]["Offset"];
+                };
+                header?: never;
+                path: {
+                    material_id: components["parameters"]["MaterialId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Movements, opening valuations, and revaluations, newest first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValuationEntry"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["Validation"];
+                503: components["responses"]["Unavailable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/variants/{variant_id}/opening-valuation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Value the existing uncosted stock of a variant once */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description UUID unique within the authorized tenant. */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    variant_id: components["parameters"]["VariantId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VariantOpeningValuationRequest"];
+                };
+            };
+            responses: {
+                /** @description The original result for an identical idempotent retry */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValuationEntry"];
+                    };
+                };
+                /** @description Opening valuation recorded */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValuationEntry"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["Validation"];
+                503: components["responses"]["Unavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/materials/{material_id}/opening-valuation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Value the existing uncosted stock of a material once */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description UUID unique within the authorized tenant. */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    material_id: components["parameters"]["MaterialId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MaterialOpeningValuationRequest"];
+                };
+            };
+            responses: {
+                /** @description The original result for an identical idempotent retry */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValuationEntry"];
+                    };
+                };
+                /** @description Opening valuation recorded */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValuationEntry"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["Validation"];
+                503: components["responses"]["Unavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/variants/{variant_id}/revaluations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change only the stock value of a valued variant */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description UUID unique within the authorized tenant. */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    variant_id: components["parameters"]["VariantId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RevaluationRequest"];
+                };
+            };
+            responses: {
+                /** @description The original result for an identical idempotent retry */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValuationEntry"];
+                    };
+                };
+                /** @description Revaluation recorded */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValuationEntry"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["Validation"];
+                503: components["responses"]["Unavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/materials/{material_id}/revaluations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change only the stock value of a valued material */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description UUID unique within the authorized tenant. */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    material_id: components["parameters"]["MaterialId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RevaluationRequest"];
+                };
+            };
+            responses: {
+                /** @description The original result for an identical idempotent retry */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValuationEntry"];
+                    };
+                };
+                /** @description Revaluation recorded */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValuationEntry"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                422: components["responses"]["Validation"];
+                503: components["responses"]["Unavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inventory/materials/{material_id}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Physical, reserved and available quantity of a material, with active reservations
+         * @description Requires inventory.stock.read (ADR-023). Material availability = physical on-hand quantity minus the remaining quantity (quantity − consumed_quantity) of active reservations (Cycle 21); it may be negative when existing stock movements reduced the on-hand quantity below the reserved quantity. A material from another tenant responds 404 exactly like a missing material. A material without any movement has on_hand 0. Quantities are in the material base unit, as exact decimal strings without trailing zeros. Active reservations are listed oldest first (at most 100; reservations_truncated tells whether more exist). No existing Inventory response changes.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    material_id: components["parameters"]["MaterialId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Material availability */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MaterialAvailability"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["Validation"];
+                503: components["responses"]["Unavailable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -538,6 +1045,8 @@ export interface components {
             reason: components["schemas"]["MovementReason"];
             /** @description Required when reason is `other`; otherwise optional. */
             note?: string | null;
+            /** @description Optional cost per unit for inbound movements and positive adjustments (ADR-018). Requires inventory.costs.read in addition to inventory.stock.adjust. Omitted on an entry into a valued item means the current average cost. Rejected (422) on outbound movements and negative adjustments. Not echoed in the response. */
+            unit_cost?: components["schemas"]["UnitCost"];
         };
         StockMovement: {
             /** Format: uuid */
@@ -550,7 +1059,7 @@ export interface components {
             movement_type: "inbound" | "outbound" | "adjustment";
             /** Format: int64 */
             quantity_delta: number;
-            reason: components["schemas"]["MovementReason"];
+            reason: components["schemas"]["RecordedMovementReason"];
             note: string | null;
             /** Format: int64 */
             balance_after: number;
@@ -561,6 +1070,108 @@ export interface components {
         };
         /** @enum {string} */
         MovementReason: "opening_stock" | "inventory_count" | "damage" | "loss" | "internal_use" | "return" | "other";
+        /**
+         * @description Reason of a recorded variant movement. Besides the manual reasons, the production finished goods entry (production_output, valued at the frozen standard cost) and its reversal (production_output_reversal, valued at the current average cost) are recorded only by Production through Inventory (Cycle 22); the manual movement route rejects them (422).
+         * @enum {string}
+         */
+        RecordedMovementReason: "opening_stock" | "inventory_count" | "damage" | "loss" | "internal_use" | "return" | "other" | "production_output" | "production_output_reversal";
+        /** @description BRL amount with at most two decimal places. */
+        Money: string;
+        /** @description Non-negative BRL cost per unit with at most six decimal places. */
+        UnitCost: string;
+        ItemValuation: {
+            /** @enum {string} */
+            item_kind: "variant" | "material";
+            /** Format: uuid */
+            item_id: string;
+            /** @description Integer for variants; base-unit decimal for materials. */
+            quantity: string;
+            /** @description `unit` for variants; the material base unit code. */
+            unit: string;
+            has_cost: boolean;
+            stock_value: components["schemas"]["Money"] | null;
+            average_unit_cost: components["schemas"]["UnitCost"] | null;
+        };
+        ValuationList: {
+            items: components["schemas"]["ItemValuation"][];
+            totals: {
+                stock_value: components["schemas"]["Money"];
+                valued_items: number;
+                uncosted_items: number;
+            };
+        };
+        ValuationEntry: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            entry_type: "movement" | "opening_valuation" | "revaluation";
+            /**
+             * @description Present for opening_valuation.
+             * @enum {string}
+             */
+            source?: "manual" | "automatic";
+            /**
+             * Format: uuid
+             * @description Movement that triggered an automatic opening valuation.
+             */
+            origin_movement_id?: string | null;
+            /** @description Present for movement entries (variant entries include production_output and production_output_reversal, Cycle 22). */
+            movement_reason?: string | null;
+            /** @description Mandatory text for revaluation entries. */
+            reason?: string | null;
+            /** @enum {string} */
+            item_kind: "variant" | "material";
+            /** Format: uuid */
+            item_id: string;
+            /** @description Zero for valuation and revaluation entries. */
+            quantity_delta: string;
+            value_delta: components["schemas"]["Money"] | null;
+            unit_cost: components["schemas"]["UnitCost"] | null;
+            stock_value_after: components["schemas"]["Money"] | null;
+            average_unit_cost_after: components["schemas"]["UnitCost"] | null;
+            /** Format: uuid */
+            actor_user_id: string;
+            /** Format: date-time */
+            occurred_at: string;
+            replayed?: boolean;
+        };
+        VariantOpeningValuationRequest: {
+            unit_cost: components["schemas"]["UnitCost"];
+        };
+        MaterialOpeningValuationRequest: {
+            unit_cost: components["schemas"]["UnitCost"];
+            /** @description An enabled unit of the material; unit_cost is per this unit. Defaults to the base unit. value = round2(stock in this unit × unit_cost); the stored base-unit cost is round6(value / base quantity). */
+            unit_code?: string;
+        };
+        RevaluationRequest: {
+            /** @description New total stock value; must differ from the current value. */
+            stock_value: string;
+            reason: string;
+        };
+        /** @description Exact decimal serialized as a string; may be negative. */
+        AvailabilityDecimal: string;
+        MaterialAvailability: {
+            /** Format: uuid */
+            material_id: string;
+            base_unit: string;
+            on_hand: components["schemas"]["AvailabilityDecimal"];
+            reserved: components["schemas"]["AvailabilityDecimal"];
+            available: components["schemas"]["AvailabilityDecimal"];
+            reservations: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                origin_kind: "production_order";
+                /** Format: uuid */
+                origin_id: string;
+                quantity: components["schemas"]["AvailabilityDecimal"];
+                /** @description Part already consumed by the origin (Cycle 21). */
+                consumed_quantity: components["schemas"]["AvailabilityDecimal"];
+                /** Format: date-time */
+                created_at: string;
+            }[];
+            reservations_truncated: boolean;
+        };
         /**
          * @example {
          *       "error": {
@@ -595,7 +1206,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description Variant does not exist in the authorized tenant */
+        /** @description Item does not exist in the authorized tenant (same response for foreign items) */
         NotFound: {
             headers: {
                 [name: string]: unknown;
@@ -604,7 +1215,16 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description Invalid movement or pagination input */
+        /** @description Item already has cost (opening valuation), has no cost or no stock (revaluation), or the idempotency key was reused with different data */
+        Conflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Invalid movement, cost, value (including a revaluation equal to the current value), reason, unit, or pagination input */
         Validation: {
             headers: {
                 [name: string]: unknown;
