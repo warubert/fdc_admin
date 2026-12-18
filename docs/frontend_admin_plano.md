@@ -594,16 +594,15 @@ correção da saída após a troca de loja), sem apontar problemas.
 2. **Detalhe do produto (resolvido):** o mesmo ciclo expôs
    `GET /admin/catalog/products/{product_id}`. Ele também passou a distinguir os
    conflitos de variante (`duplicate_sku` e `duplicate_variant_combination`).
-3. **Acesso por perfil:** quem pode ajustar estoque pode não ter leitura de
-   catálogo. O perfil `inventory_manager` não tem leitura de catálogo conforme
-   o ADR-003; falta definir como localizar variantes sem essa permissão antes
-   da entrega. A etapa 7 acessa o estoque pela página do produto e pela página
-   de estoque da variante, que localiza a variante na lista do produto; ambas
-   exigem `catalog.products.read` além de `inventory.stock.read`. Sem essa
-   leitura o perfil não chega ao estoque: a lacuna segue aberta e depende de
-   combinar com o backend (por exemplo, uma consulta de variante por
-   identificador ou um catálogo de leitura para o estoque) antes da etapa 15,
-   sem presumir endpoints.
+3. **Acesso por perfil (resolvido):** o Ciclo 24 do backend (P1-112, emenda
+   ao [ADR-003](decisions/ADR-003-autorizacao-equipe-auditoria.md)) deu
+   `catalog.products.read` ao `inventory_manager`, sem `catalog.products.write`.
+   Ele chega ao estoque pela página do produto e registra movimentos, sem ações
+   de escrita do catálogo. O `procurement_manager` mantém
+   `inventory.stock.adjust` só para recebimentos de compras e não tem leitura de
+   catálogo nem de saldo, então não vê Produtos nem o estoque das variantes. O
+   painel decide pelas permissões da sessão; os dois perfis têm testes em
+   `frontend/src/inventory/ui/rolePermissions.test.tsx`.
 4. **Leituras do gestor de produção:** o papel `production_manager` recebe
    recursos, engenharia, custeio, produção e `inventory.costs.read`, mas não
    leitura de catálogo, materiais nem estoque. As respostas de ficha técnica e
