@@ -28,6 +28,8 @@ export interface VariantTableProps {
   canWrite: boolean
   /** Célula "Preço" da variante (`<td data-label="Preço">`), entre "Opções" e "Estado". */
   renderPrice: (variant: Variant) => ReactNode
+  /** Célula "Estoque" (`<td data-label="Estoque">`), entre "Preço" e "Estado"; sem ela não há coluna. */
+  renderStock?: (variant: Variant) => ReactNode
   /** Ação de preço da linha, ou `null` quando não cabe (arquivada, sem situação, etc.). */
   priceAction?: (variant: Variant) => PriceAction | null
   onEdit: (variant: Variant) => void
@@ -39,6 +41,7 @@ export function VariantTable({
   items,
   canWrite,
   renderPrice,
+  renderStock,
   priceAction,
   onEdit,
   onArchive,
@@ -56,6 +59,11 @@ export function VariantTable({
           <th scope="col" className={TABLE_HEADER_CLASS}>
             Preço
           </th>
+          {renderStock && (
+            <th scope="col" className={TABLE_HEADER_CLASS}>
+              Estoque
+            </th>
+          )}
           <th scope="col" className={TABLE_HEADER_CLASS}>
             Estado
           </th>
@@ -78,6 +86,7 @@ export function VariantTable({
                 {item.options.length > 0 ? formatVariantOptions(item.options) : 'Sem opções'}
               </td>
               {renderPrice(item)}
+              {renderStock?.(item)}
               <td data-label="Estado" className={TABLE_CELL_CLASS}>
                 {variantStatusLabel(item.status)}
               </td>

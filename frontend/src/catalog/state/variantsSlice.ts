@@ -1,6 +1,6 @@
 import { createSlice, type Draft } from '@reduxjs/toolkit'
 import { sessionEnded, tenantContextReset } from '../../identity/state/events'
-import { loadVariantPage } from '../application/variantThunks'
+import { loadVariantPage, locateVariant } from '../application/variantThunks'
 import type { CatalogError } from '../domain/category'
 import type { Variant } from '../domain/variant'
 
@@ -15,7 +15,15 @@ export interface VariantsState {
   items: Variant[]
   error: CatalogError | null
   requestId: string | null
+  /** Variante aberta pela página de estoque (data-model.md → `variantsSlice.located`). */
+  located: LocatedVariant
 }
+
+export type LocatedVariant =
+  | { status: 'idle' }
+  | { status: 'loading'; productId: string; variantId: string; requestId: string }
+  | { status: 'found'; productId: string; variant: Variant }
+  | { status: 'failed'; productId: string; variantId: string; error: CatalogError }
 
 export const initialVariantsState: VariantsState = {
   productId: null,
@@ -24,6 +32,7 @@ export const initialVariantsState: VariantsState = {
   items: [],
   error: null,
   requestId: null,
+  located: { status: 'idle' },
 }
 
 export const variantsSlice = createSlice({
@@ -56,6 +65,37 @@ export const variantsSlice = createSlice({
         if (state.requestId !== action.meta.requestId || action.meta.discarded) return
         state.status = 'failed'
         state.error = action.payload ?? { kind: 'unexpected' }
+      })
+      .addCase(locateVariant.pending, (state, action) => {
+        state.located = {
+          status: 'loading',
+          productId: action.meta.arg.productId,
+          variantId: action.meta.arg.variantId,
+          requestId: action.meta.requestId,
+        }
+      })
+      .addCase(locateVariant.fulfilled, (state, action) => {
+        if (state.located.status !== 'loading' || state.located.requestId !== action.meta.requestId)
+          return
+        state.located = {
+          status: 'found',
+          productId: action.meta.arg.productId,
+          variant: action.payload as Draft<Variant>,
+        }
+      })
+      .addCase(locateVariant.rejected, (state, action) => {
+        if (
+          state.located.status !== 'loading' ||
+          state.located.requestId !== action.meta.requestId ||
+          action.meta.discarded
+        )
+          return
+        state.located = {
+          status: 'failed',
+          productId: action.meta.arg.productId,
+          variantId: action.meta.arg.variantId,
+          error: action.payload ?? { kind: 'unexpected' },
+        }
       })
   },
 })

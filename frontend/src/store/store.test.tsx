@@ -17,6 +17,8 @@ import {
   variant,
 } from '../catalog/application/testing/fakeVariantGateway'
 import { loadVariantPage } from '../catalog/application/variantThunks'
+import { issueIdempotencyKey, loadVariantStock } from '../inventory/application/stockThunks'
+import { createFakeStockGateway } from '../inventory/application/testing/fakeStockGateway'
 import { loadVariantPrice } from '../pricing/application/priceThunks'
 import {
   createFakePriceGateway,
@@ -63,6 +65,7 @@ describe('Redux store', () => {
       'prices',
       'products',
       'session',
+      'stock',
       'variants',
     ])
   })
@@ -76,6 +79,25 @@ describe('Redux store', () => {
     await store.dispatch(loadVariantPrice({ variantId: 'v1' }))
     expect(priceGateway.calls.get).toHaveLength(1)
     expect(store.getState().prices.entries.v1).toMatchObject({ status: 'priced', amount: '129.90' })
+  })
+
+  it('registra o slice de estoque vazio e usa o gateway e o gerador de chave injetados', async () => {
+    const stockGateway = createFakeStockGateway({
+      getBalance: okResult({ variantId: 'v1', quantity: 5 }),
+    })
+    const store = makeStore({ stockGateway, newIdempotencyKey: () => 'chave-fixa' })
+    expect(store.getState().stock.balances).toEqual({})
+    await store.dispatch(loadVariantStock({ variantId: 'v1' }))
+    expect(stockGateway.calls.getBalance).toHaveLength(1)
+    expect(store.getState().stock.balances.v1).toMatchObject({ status: 'ready', quantity: 5 })
+    expect(store.dispatch(issueIdempotencyKey())).toBe('chave-fixa')
+  })
+
+  it('gera chaves de idempotência únicas por padrão', () => {
+    const store = makeStore()
+    const first = store.dispatch(issueIdempotencyKey())
+    expect(first).toMatch(/^[0-9a-f-]{36}$/)
+    expect(store.dispatch(issueIdempotencyKey())).not.toBe(first)
   })
 
   it('registers the session and identity slices', () => {

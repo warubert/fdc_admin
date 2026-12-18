@@ -1,6 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { loadVariantStock } from '../../inventory/application/stockThunks'
+import { selectCanReadStock } from '../../inventory/state/stockSelectors'
+import { VariantStockCell } from '../../inventory/ui/VariantStockCell'
 import { buttonClass } from '../../shared/ui/styles'
 import { loadVariantPrice } from '../../pricing/application/priceThunks'
 import type { Amount } from '../../pricing/domain/price'
@@ -49,6 +52,7 @@ export function ProductVariantsSection({
   const dispatch = useAppDispatch()
   const variants = useAppSelector(selectVariantPage)
   const priceEntries = useAppSelector(selectPriceEntries)
+  const canReadStock = useAppSelector(selectCanReadStock)
   // Página pedida é estado local; o slice guarda a página carregada (research R12).
   const [page, setPage] = useState(1)
   const [reloads, setReloads] = useState(0)
@@ -80,6 +84,12 @@ export function ProductVariantsSection({
     if (!pageReady) return
     for (const { id } of variants.items) void dispatch(loadVariantPrice({ variantId: id }))
   }, [dispatch, pageReady, variants.items])
+
+  // Com permissão de leitura de estoque, o saldo de cada variante é consultado do mesmo modo.
+  useEffect(() => {
+    if (!pageReady || !canReadStock) return
+    for (const { id } of variants.items) void dispatch(loadVariantStock({ variantId: id }))
+  }, [dispatch, pageReady, canReadStock, variants.items])
 
   const reloadVariants = useCallback(() => setReloads((count) => count + 1), [])
 
@@ -178,6 +188,18 @@ export function ProductVariantsSection({
             renderPrice={(variant) => (
               <VariantPriceCell key={variant.id} variantId={variant.id} sku={variant.sku} />
             )}
+            renderStock={
+              canReadStock
+                ? (variant) => (
+                    <VariantStockCell
+                      key={variant.id}
+                      productId={productId}
+                      variantId={variant.id}
+                      sku={variant.sku}
+                    />
+                  )
+                : undefined
+            }
             priceAction={priceAction}
             onEdit={(variant) => openDialog({ kind: 'edit', variant })}
             onArchive={(variant) => openDialog({ kind: 'archive', variant })}
