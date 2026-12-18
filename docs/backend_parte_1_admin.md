@@ -2,7 +2,7 @@
 
 > **Objetivo:** entregar as APIs necessárias para a operação administrativa da loja, sem construir o frontend Admin.
 > **Ritmo:** sessões de 30–60 minutos. Divida qualquer tarefa que exceda esse limite sem pular teste ou segurança.
-> **Estimativa:** 65 sessões (13 ciclos de 5); estimativa de cadência, não prazo garantido.
+> **Estimativa:** 70 sessões (14 ciclos de 5); estimativa de cadência, não prazo garantido.
 > **Pré-requisito conceitual:** ler `arquitetura_plano.md` e seguir Clean Architecture, ownership por contexto e tenant isolation.
 
 ## Resultado e fronteira
@@ -190,6 +190,33 @@ Evolução pós-entrega solicitada para o frontend Admin manter a sessão ao rec
 | [x] P1-65 | Atualizar OpenAPI, README e teste de integração HTTP + PostgreSQL do fluxo completo.    | Contrato documenta refresh, cookie e erros; teste cobre login, rotação, reuso, CSRF e logout; gates do CI passam.                               |
 
 **Gate:** recarregar o Admin restaura a sessão dentro da validade absoluta de 30 dias sem expor o refresh token a JavaScript, e a revogação continua imediata.
+
+### Ciclo 14 — Endurecimento de segurança (P1-66 a P1-70)
+
+Evolução pós-entrega resultante de revisão de segurança. Altera o ADR-012 e complementa o ADR-003 por meio do [ADR-015](decisions/ADR-015-endurecimento-seguranca-admin.md).
+
+| Status    | Entrega                                                                                       | Aceite                                                                                                                                                       |
+| --------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [x] P1-66 | Registrar ADR das correções de segurança e o ciclo no plano.                                  | ADR define proxies confiáveis, limite por conta, remoção de membro, reset sem enumeração, teto de paginação, readiness protegido e cabeçalhos de segurança. |
+| [x] P1-67 | Endurecer configuração: segredo do limitador, proxies confiáveis, token de readiness.         | Valores de exemplo são recusados fora do local; `RATE_LIMIT_SECRET` é próprio; CIDRs inválidos falham na inicialização; testes unitários cobrem as regras.   |
+| [x] P1-68 | Identificar o cliente atrás de proxies confiáveis e limitar por conta.                        | `X-Forwarded-For` só é usado a partir de proxy confiável; login e reset têm limite por e-mail; teste HTTP + PostgreSQL cobre forja, proxy e limite por conta. |
+| [x] P1-69 | Remover membro da equipe por desativação lógica.                                              | Migration adiciona `removed_at`; remoção corta permissões e loja ativa na hora, é auditada e não atinge o proprietário; novo convite reativa; teste HTTP + PostgreSQL. |
+| [x] P1-70 | Reset em segundo plano, teto de `offset`, readiness protegido, cabeçalhos e documentação.     | Reset responde igual para contas existentes e inexistentes; `offset` > 10.000 é recusado; readiness exige token; OpenAPI/README atualizados; gates do CI passam. |
+
+**Gate:** as oito lacunas da revisão estão corrigidas e cobertas por testes, sem regressão de isolamento entre tenants.
+
+### Ciclo 15 — Leituras de produto e conflitos de variante para o Admin (P1-71 a P1-74)
+
+Evolução pós-entrega solicitada pelo frontend Admin (etapa de produtos e variantes). Registrada no [ADR-016](decisions/ADR-016-codigos-de-erro-refinados-e-categorias-do-produto.md).
+
+| Status    | Entrega                                                                                     | Aceite                                                                                                                                                               |
+| --------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [x] P1-71 | Expor `GET /api/v1/admin/catalog/products/{product_id}/categories`.                         | Exige `catalog.products.read`; lista completa sem paginação, ordenada por `lower(name)` e `id`; `[]` sem categorias; `404` idêntico para produto estrangeiro/inexistente. |
+| [x] P1-72 | Documentar e endurecer o `PUT` de categorias do produto.                                    | Lista vazia remove tudo; IDs repetidos aplicados uma vez; categoria inválida responde `404` sem alterar o estado; substituições concorrentes são serializadas.       |
+| [x] P1-73 | Expor `GET /api/v1/admin/catalog/products/{product_id}`.                                    | Exige `catalog.products.read`; mesmo schema `Product` da listagem; lê rascunho, ativo e arquivado; `404` idêntico para produto estrangeiro/inexistente.              |
+| [x] P1-74 | Distinguir conflitos de variante por código refinado em `ApiError`.                         | `409` com `duplicate_sku` ou `duplicate_variant_combination` em `POST`/`PUT` de variante; demais conflitos mantêm `conflict`; OpenAPI, testes e gates do CI passam. |
+
+**Gate:** o Admin edita categorias a partir da leitura completa sem risco de apagar associações, lê o produto sem varrer a listagem e aponta o campo exato em conflitos de variante, sem regressão de isolamento entre tenants.
 
 ## Handoff para a Parte 2
 

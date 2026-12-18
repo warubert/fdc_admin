@@ -75,7 +75,48 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Read one product
+         * @description Requires `catalog.products.read`. Returns the same `Product` shape as the
+         *     listing; `variant_count` counts active variants. Draft, active and
+         *     archived products are readable. A product of another tenant and a
+         *     missing product produce the same 404.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    product_id: components["parameters"]["ProductId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Product of the authorized tenant */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "id": "3f0c9a4e-8a52-4f63-9a4d-1f2b3c4d5e6f",
+                         *       "name": "Camiseta básica",
+                         *       "slug": "camiseta-basica",
+                         *       "status": "active",
+                         *       "variant_count": 3
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Product"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                503: components["responses"]["Unavailable"];
+            };
+        };
         /** Update product name and optional explicit slug */
         put: {
             parameters: {
@@ -199,8 +240,77 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        /** Replace product category assignments */
+        /**
+         * Read every category assigned to a product
+         * @description Requires `catalog.products.read`. Returns the complete, unpaginated list
+         *     of categories assigned to the product, meant as the base for a full
+         *     replacement with PUT. The list is bounded by the tenant's categories and
+         *     is never truncated. Order: case-insensitive name ascending
+         *     (`lower(name)`), ties broken by `id` ascending. A product without
+         *     categories returns `[]`. Draft, active and archived products are
+         *     readable. A product of another tenant and a missing product produce the
+         *     same 404.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    product_id: components["parameters"]["ProductId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description All categories assigned to the product */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example [
+                         *       {
+                         *         "id": "7b1e2c3d-4f5a-4b6c-8d7e-9f0a1b2c3d4e",
+                         *         "name": "Acessórios",
+                         *         "slug": "acessorios",
+                         *         "parent_category_id": "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d"
+                         *       },
+                         *       {
+                         *         "id": "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d",
+                         *         "name": "Roupas",
+                         *         "slug": "roupas",
+                         *         "parent_category_id": null
+                         *       }
+                         *     ]
+                         */
+                        "application/json": components["schemas"]["Category"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                503: components["responses"]["Unavailable"];
+            };
+        };
+        /**
+         * Replace product category assignments
+         * @description Requires `catalog.products.write`. Replaces the complete set of category
+         *     assignments in one transaction (ADR-016):
+         *
+         *     - an empty `category_ids` removes every assignment;
+         *     - repeated IDs are accepted and applied once;
+         *     - a category that does not exist or belongs to another tenant returns
+         *       404 and leaves the previous assignments unchanged (the replacement is
+         *       atomic);
+         *     - a missing product or a product of another tenant returns 404;
+         *     - a malformed body (missing `category_ids`, `null` or a non-UUID item)
+         *       returns 422;
+         *     - concurrent replacements of the same product are serialized and the
+         *       last committed one wins.
+         *
+         *     Draft, active and archived products accept the replacement.
+         */
         put: {
             parameters: {
                 query?: never;
@@ -227,8 +337,17 @@ export interface paths {
                 };
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
-                404: components["responses"]["NotFound"];
+                /** @description Product or one of the categories not found in the authorized tenant; no assignment changed */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
                 422: components["responses"]["Validation"];
+                503: components["responses"]["Unavailable"];
             };
         };
         post?: never;
@@ -295,7 +414,7 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
-                409: components["responses"]["Conflict"];
+                409: components["responses"]["VariantConflict"];
                 422: components["responses"]["Validation"];
             };
         };
@@ -472,7 +591,7 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
-                409: components["responses"]["Conflict"];
+                409: components["responses"]["VariantConflict"];
                 422: components["responses"]["Validation"];
             };
         };
@@ -683,28 +802,104 @@ export interface components {
             headers: {
                 [name: string]: unknown;
             };
-            content?: never;
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "unauthenticated",
+                 *         "message": "Authentication is required."
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
         };
         /** @description Permission denied */
         Forbidden: {
             headers: {
                 [name: string]: unknown;
             };
-            content?: never;
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "forbidden",
+                 *         "message": "Access is denied."
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
         };
         /** @description Resource not found in the authorized tenant */
         NotFound: {
             headers: {
                 [name: string]: unknown;
             };
-            content?: never;
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "not_found",
+                 *         "message": "Resource not found."
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
         };
         /** @description Resource conflicts with existing tenant data or state */
         Conflict: {
             headers: {
                 [name: string]: unknown;
             };
-            content?: never;
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "conflict",
+                 *         "message": "The request conflicts with the current resource state."
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /**
+         * @description Variant conflicts with existing tenant data (ADR-016). `error.code` is
+         *     one of:
+         *
+         *     - `duplicate_sku`: the normalized SKU is already used by a variant of
+         *       the tenant, including archived variants;
+         *     - `duplicate_variant_combination`: another variant of the same product
+         *       has the same option combination (names and values compared
+         *       case-insensitively);
+         *     - `conflict`: any other conflict with the current state.
+         */
+        VariantConflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Catalog storage is temporarily unavailable */
+        Unavailable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "service_unavailable",
+                 *         "message": "This service is temporarily unavailable."
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
         };
         /** @description Request validation failed */
         Validation: {
