@@ -59,6 +59,7 @@ const ROLES: ReadonlySet<string> = new Set<Role>([
   'inventory_manager',
   'procurement_manager',
   'customer_manager',
+  'production_manager',
   'auditor',
 ])
 

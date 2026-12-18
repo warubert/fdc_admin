@@ -76,8 +76,8 @@ describe('navigationAreas', () => {
     ).toEqual(['overview', 'products'])
   })
 
-  it('a lista padrão contém "Visão geral" e "Categorias"', () => {
-    expect(ADMIN_AREAS.map((area) => area.label)).toEqual(['Visão geral', 'Categorias'])
+  it('a lista padrão contém "Visão geral", "Categorias" e "Produtos"', () => {
+    expect(ADMIN_AREAS.map((area) => area.label)).toEqual(['Visão geral', 'Categorias', 'Produtos'])
   })
 
   it('"Categorias" leva a /categorias e exige leitura do catálogo', () => {
@@ -89,6 +89,6 @@ describe('navigationAreas', () => {
     expect(navigationAreas(membership('a')).map((area) => area.label)).toEqual(['Visão geral'])
     expect(
       navigationAreas(membership('a', ['catalog.products.read'])).map((area) => area.label),
-    ).toEqual(['Visão geral', 'Categorias'])
+    ).toEqual(['Visão geral', 'Categorias', 'Produtos'])
   })
 })

@@ -1,20 +1,69 @@
 import type { RequestScope } from '../../identity/application/ports'
 import type { CatalogError, Category, CategoryInput } from '../domain/category'
+import type { Product, ProductInput, ProductStatus } from '../domain/product'
+import type { Variant, VariantInput } from '../domain/variant'
 
 export type { CategoryInput } from '../domain/category'
+export type { ProductInput } from '../domain/product'
+export type { VariantInput } from '../domain/variant'
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: CatalogError }
 
+export interface PageRequest {
+  limit: number
+  offset: number
+}
+
 /** Porta para a API de categorias; nunca lança exceções para respostas HTTP ou rede. */
 export interface CategoryGateway {
-  list(page: { limit: number; offset: number }, signal?: AbortSignal): Promise<Result<Category[]>>
+  list(page: PageRequest, signal?: AbortSignal): Promise<Result<Category[]>>
   create(input: CategoryInput): Promise<Result<{ id: string }>>
   update(id: string, input: CategoryInput): Promise<Result<void>>
   remove(id: string): Promise<Result<void>>
 }
 
-export interface CatalogDeps {
+/** Consulta da lista de produtos; `status: null` = todos os estados. */
+export interface ProductPageRequest extends PageRequest {
+  status: ProductStatus | null
+}
+
+/** Porta para a API de produtos (contracts/product-gateways.md); nunca lança. */
+export interface ProductGateway {
+  list(page: ProductPageRequest, signal?: AbortSignal): Promise<Result<Product[]>>
+  get(id: string, signal?: AbortSignal): Promise<Result<Product>>
+  create(input: ProductInput): Promise<Result<{ id: string }>>
+  update(id: string, input: ProductInput): Promise<Result<void>>
+  activate(id: string): Promise<Result<void>>
+  archive(id: string): Promise<Result<void>>
+  /** Lista completa das categorias associadas, na ordem do servidor. */
+  listCategories(id: string, signal?: AbortSignal): Promise<Result<Category[]>>
+  /** Substitui todas as associações; lista vazia remove todas. */
+  replaceCategories(id: string, categoryIds: readonly string[]): Promise<Result<void>>
+}
+
+/** Porta para a API de variantes (contracts/product-gateways.md); nunca lança. */
+export interface VariantGateway {
+  list(productId: string, page: PageRequest, signal?: AbortSignal): Promise<Result<Variant[]>>
+  create(productId: string, input: VariantInput): Promise<Result<{ id: string }>>
+  update(productId: string, variantId: string, input: VariantInput): Promise<Result<void>>
+  archive(variantId: string): Promise<Result<void>>
+}
+
+/** Dependências por agregado: cada grupo de thunks pede só a porta que usa (ISP). */
+export interface CategoryDeps {
   categoryGateway: CategoryGateway
   /** O mesmo escopo da identidade: abortado na troca de loja e no fim da sessão. */
   requestScope: RequestScope
 }
+
+export interface ProductDeps {
+  productGateway: ProductGateway
+  requestScope: RequestScope
+}
+
+export interface VariantDeps {
+  variantGateway: VariantGateway
+  requestScope: RequestScope
+}
+
+export type CatalogDeps = CategoryDeps & ProductDeps & VariantDeps

@@ -3,6 +3,8 @@ import { configureStore, type Middleware, type UnknownAction } from '@reduxjs/to
 import { rootReducer, type StoreDeps } from '../../../store/store'
 import { createCredentialStore, createRequestScope } from '../credentials'
 import { createFakeCategoryGateway } from '../../../catalog/application/testing/fakeCategoryGateway'
+import { createFakeProductGateway } from '../../../catalog/application/testing/fakeProductGateway'
+import { createFakeVariantGateway } from '../../../catalog/application/testing/fakeVariantGateway'
 import { createFakeIdentityGateway } from './fakeIdentityGateway'
 
 export const NOW = 1_800_000_000_000
@@ -14,6 +16,8 @@ export function createRecordingStore(overrides: Partial<StoreDeps> = {}) {
     requestScope: createRequestScope(),
     clock: { now: () => NOW },
     categoryGateway: createFakeCategoryGateway(),
+    productGateway: createFakeProductGateway(),
+    variantGateway: createFakeVariantGateway(),
     ...overrides,
   }
   const actions: UnknownAction[] = []

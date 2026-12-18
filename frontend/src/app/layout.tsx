@@ -1,8 +1,7 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import StoreProvider from '../store/StoreProvider'
-import '../index.css'
-import '../App.css'
+import './globals.css'
 
 export const metadata: Metadata = { title: 'FDC Admin' }
 

@@ -2,11 +2,18 @@
 
 > **Objetivo:** permitir que um lojista entre no painel, selecione sua loja e
 > cadastre categoria, produto, variante, preço e estoque, validando o fluxo
-> antes da Parte 2 do backend.
+> antes da Parte 2 do backend. Desde o escopo industrial do backend (Ciclos 16
+> a 22), o painel também deve permitir montar a ficha técnica de cada
+> variante, controlar a fabricação e consultar o custo dos produtos.
 
 Este plano segue os contratos de [identidade](openapi-admin-identity.yaml),
-[catálogo](openapi-admin-catalog.yaml) e [estoque](openapi-admin-inventory.yaml),
-as diretrizes de [arquitetura](arquitetura_plano.md) e o
+[catálogo](openapi-admin-catalog.yaml), [estoque](openapi-admin-inventory.yaml)
+e [matérias-primas](openapi-admin-materials.yaml), e, nas etapas industriais,
+os de [recursos produtivos](openapi-admin-resources.yaml),
+[engenharia do produto](openapi-admin-engineering.yaml),
+[custeio](openapi-admin-costing.yaml) e
+[produção](openapi-admin-production.yaml). Também segue as
+diretrizes de [arquitetura](arquitetura_plano.md) e o
 [relatório de saída da Parte 1](saida-parte-1-admin.md). O relatório informa
 que o backend foi entregue, mas seu código não está neste workspace; a
 integração real precisa ser confirmada no início.
@@ -19,28 +26,70 @@ integração real precisa ser confirmada no início.
 - Produtos e variantes: listar, criar e editar; ativar e arquivar com confirmação.
 - Preço em BRL por variante.
 - Estoque por variante: saldo, histórico e registro de entrada, saída ou ajuste.
+- Matérias-primas: categorias de material, materiais com unidade-base e
+  conversões de unidade, saldo, movimentos e disponibilidade (saldo menos
+  reservas da produção).
+- Recursos produtivos: funções, colaboradores, centros de trabalho e máquinas,
+  com taxas de mão de obra e de máquina por vigência.
+- Ficha técnica e roteiro por variante, com versões (rascunho, aprovada e
+  obsoleta), cópia entre variantes e aprovação.
+- Custos: estoque valorizado por custo médio, taxa de overhead, custo estimado e
+  custo padrão por variante, resumo por produto com margem contra o preço,
+  custo real e variação das ordens.
+- Produção: ordens de produção do rascunho ao encerramento, com reserva de
+  materiais, operações, apontamentos de consumo, perda, mão de obra, máquina e
+  refugo, estornos, entregas de peças boas e relatórios.
 - Tratamento de permissões, erros, carregamento e listas vazias.
 
-Ficam fora compras, clientes, cupons, notificações, gestão de equipe, vitrine,
-checkout e pedidos.
+Ficam fora compras e recebimentos, clientes, cupons, notificações, gestão de
+equipe, vitrine, checkout e pedidos. Sem compras no painel, o custo dos
+materiais entra pelo custo unitário dos movimentos manuais de entrada ou pela
+valorização inicial do saldo (ADR-018 do backend). Também ficam fora, porque o
+backend não os oferece: sugestão de compra (MRP), agenda de capacidade,
+facção, lote e número de série, e contabilidade ou fiscal.
 
 ## Etapas
 
-| Etapa                            | Entrega                                                                                                                             | Aceite                                                                                            |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| 1. Preparação (concluída)        | Confirmar acesso ao backend, bootstrap do lojista, CORS e ambiente local. Definir configuração de URL da API.                       | Login e chamadas autenticadas funcionam localmente.                                               |
-| 2. Fundação (concluída)          | Criar aplicação Next.js, React e TypeScript. Configurar rotas, cliente HTTP tipado a partir dos OpenAPI, testes e CI.               | Aplicação inicia, compila e executa verificações.                                                 |
-| 3. Identidade (concluída)        | Login, sessão, logout e seletor de loja com permissões vindas de `/identity`.                                                       | Troca de loja atualiza identidade e limpa dados da loja anterior; sessão expirada volta ao login. |
-| 3.1 Sessão renovável (concluída) | Restaurar a sessão ao recarregar e renovar o token antes de expirar pelo cookie HttpOnly de refresh (Ciclo 13 do backend, ADR-014). | Recarregar mantém sessão e loja ativa; logout, revogação ou recusa da renovação voltam ao login.  |
-| 4. Categorias (concluída)        | Listagem paginada, criação, edição e exclusão com confirmação, incluindo categoria pai (Clarifications de 15/12/2026).              | Hierarquia e conflitos são tratados conforme a API.                                               |
-| 5. Produtos e variantes          | Listagem paginada, rascunho, edição, variantes com SKU e opções configuráveis; ativação e arquivamento.                             | Produto pode ser cadastrado gradualmente; estados e restrições são respeitados.                   |
-| 6. Preços                        | Consultar e definir preço por variante, sem usar ponto flutuante para transporte ou cálculo.                                        | Valor em BRL chega à API como string exata, com até duas casas decimais.                          |
-| 7. Estoque                       | Exibir saldo e histórico; registrar entrada, saída e ajuste com motivo.                                                             | Movimento usa chave de idempotência e saldo/histórico são atualizados após confirmação.           |
-| 8. Validação                     | Testes automatizados e sessão com lojista usando o backend local. Registrar problemas e corrigir somente os que bloquearem o fluxo. | Jornada completa e critérios de entrega aprovados.                                                |
+| Etapa                                                 | Entrega                                                                                                                                                                                                                                                                                                                                                    | Aceite                                                                                                                                                                                                 |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1. Preparação (concluída)                             | Confirmar acesso ao backend, bootstrap do lojista, CORS e ambiente local. Definir configuração de URL da API.                                                                                                                                                                                                                                              | Login e chamadas autenticadas funcionam localmente.                                                                                                                                                    |
+| 2. Fundação (concluída)                               | Criar aplicação Next.js, React e TypeScript. Configurar rotas, cliente HTTP tipado a partir dos OpenAPI, testes e CI.                                                                                                                                                                                                                                      | Aplicação inicia, compila e executa verificações.                                                                                                                                                      |
+| 3. Identidade (concluída)                             | Login, sessão, logout e seletor de loja com permissões vindas de `/identity`.                                                                                                                                                                                                                                                                              | Troca de loja atualiza identidade e limpa dados da loja anterior; sessão expirada volta ao login.                                                                                                      |
+| 3.1 Sessão renovável (concluída)                      | Restaurar a sessão ao recarregar e renovar o token antes de expirar pelo cookie HttpOnly de refresh (Ciclo 13 do backend, ADR-014).                                                                                                                                                                                                                        | Recarregar mantém sessão e loja ativa; logout, revogação ou recusa da renovação voltam ao login.                                                                                                       |
+| 4. Categorias (concluída)                             | Listagem paginada, criação, edição e exclusão com confirmação, incluindo categoria pai (Clarifications de 15/12/2026).                                                                                                                                                                                                                                     | Hierarquia e conflitos são tratados conforme a API.                                                                                                                                                    |
+| 5. Produtos e variantes                               | Listagem paginada com filtro por estado, rascunho, edição, variantes com SKU e opções configuráveis; ativação, reativação e arquivamento; categorias do produto; limite de deslocamento na lista de categorias (correção da etapa 4).                                                                                                                      | Produto pode ser cadastrado gradualmente; estados e restrições são respeitados.                                                                                                                        |
+| 5.1 Sincronização com o escopo industrial (concluída) | Trazer do backend os contratos e ADRs novos ou alterados (identidade, estoque v1.3.0, matérias-primas v1.2.0, recursos, engenharia, custeio e produção; ADRs 018 a 023 e as emendas aos ADRs 001, 003, 007, 008, 012 e 015), resolver a colisão de numeração do ADR-017 e regenerar os tipos. Aceitar o papel `production_manager` ("Gestor de produção"). | Uma membership com `production_manager` entra no painel; contratos e tipos gerados estão em dia com o backend e são versionados juntos; testes, lint e build passam.                                   |
+| 6. Preços                                             | Consultar e definir preço por variante, sem usar ponto flutuante para transporte ou cálculo.                                                                                                                                                                                                                                                               | Valor em BRL chega à API como string exata, com até duas casas decimais.                                                                                                                               |
+| 7. Estoque                                            | Exibir saldo e histórico; registrar entrada, saída e ajuste com motivo. O histórico mostra também os movimentos gerados pela produção (`production_output` e estorno), que não podem ser registrados à mão.                                                                                                                                                | Movimento usa chave de idempotência e saldo/histórico são atualizados após confirmação.                                                                                                                |
+| 8. Matérias-primas                                    | Categorias de material; materiais com unidade-base, ativação e inativação; conversões de unidade.                                                                                                                                                                                                                                                          | Quantidades e fatores com até seis casas decimais chegam à API como strings exatas; conflitos de conversão em uso são exibidos.                                                                        |
+| 9. Estoque de materiais                               | Saldo, histórico e movimentos manuais na unidade escolhida; disponibilidade com as reservas ativas da produção.                                                                                                                                                                                                                                            | Movimento usa chave de idempotência; motivos da produção aparecem no histórico, mas não no registro manual; disponibilidade negativa é exibida sem erro.                                               |
+| 10. Recursos produtivos                               | Funções, colaboradores, centros de trabalho e máquinas, com ativação e inativação; histórico de taxas, inclusão de taxa com vigência e cancelamento de taxa futura.                                                                                                                                                                                        | Dados de colaboradores só aparecem com `resources.employees.read`; taxas sobrepostas e recursos estrangeiros são tratados conforme a API.                                                              |
+| 11. Ficha técnica e roteiro                           | Na variante: versões da ficha, rascunho vazio, revisão ou cópia de outra variante; itens (material, quantidade, unidade e perda planejada) e operações (sequência, centro de trabalho, máquina, preparação e tempo por unidade); aprovação e obsolescência.                                                                                                | Versão aprovada não é editável; a vigente é destacada; material ou recurso inativo é recusado com a mensagem da API. Variante sem ficha continua vendável.                                             |
+| 12. Custos e valorização                              | Estoque valorizado (total, por variante e por material), valorização inicial e reavaliação; taxa de overhead por vigência; custo estimado com composição e pendências, fixação e histórico do custo padrão; resumo por produto com menor/maior custo e margem.                                                                                             | Custo e margem só aparecem com as permissões de custo; custo incompleto é exibido como tal, nunca como zero; custos unitários com seis casas e valores em BRL com duas, sem arredondamento no cliente. |
+| 13. Produção                                          | Ordens: rascunho, atualização da ficha, planejamento, disponibilidade de materiais, liberação com reserva, cancelamento; iniciar, pausar e retomar ordem e operações; apontamentos de consumo, perda, mão de obra, máquina e refugo com estorno; entregas de peças boas; conclusão e encerramento.                                                         | Toda mutação usa chave de idempotência e não é repetida automaticamente; transições inválidas e falta de material são exibidas conforme a API; a entrada de acabado aparece no estoque da variante.    |
+| 14. Custo real e relatórios                           | Custo real provisório ou congelado da ordem, variação padrão × real por componente, relatórios de custo por ordem e por variante e de produção por dia e variante.                                                                                                                                                                                         | Paginação limitada respeitada; relatórios exigem as permissões de custo e produção.                                                                                                                    |
+| 15. Validação                                         | Testes automatizados e sessão com lojista usando o backend local, nas duas jornadas do gate de entrega. Registrar problemas e corrigir somente os que bloquearem o fluxo.                                                                                                                                                                                  | Jornadas completas e critérios de entrega aprovados.                                                                                                                                                   |
 
 Seguindo o ritmo do plano existente, cada etapa deve ser dividida em sessões de
 30–60 minutos; a quantidade depende principalmente da integração e das lacunas
 identificadas. Marcar uma etapa como concluída apenas após seu aceite.
+
+Em 18/12/2026, a etapa 5.1 foi concluída. Primeiro, o papel
+`production_manager` passou a ser aceito, porque uma membership com esse papel
+impedia a entrada no painel. Depois, os documentos de `docs` foram atualizados a
+partir do backend (`main` em `a787e4f`): planos, arquitetura, relatório de
+saída, contratos e ADRs. As diferenças eram só versões antigas no Admin, sem
+conteúdo próprio a preservar. O ADR de estilos com Tailwind passou de ADR-017
+para [ADR-024](decisions/ADR-024-estilos-frontend-tailwind.md), porque o
+backend usou o 017 para o escopo industrial. Os tipos gerados de identidade,
+catálogo e estoque foram regenerados; os dos contratos industriais entram no
+`api:generate` na etapa que os usar. Testes, lint, formatação e build passaram.
+
+A ordem prioriza colocar o produto à venda (preço e estoque) antes do escopo
+industrial. As etapas 8 a 14 seguem as dependências do backend: a ficha técnica
+precisa de materiais e de recursos; o custo, da ficha e da valorização; a
+produção, da ficha aprovada; o custo real, das ordens encerradas. A etapa 8 só
+depende da etapa 5 e pode ser antecipada se a ficha técnica for prioridade.
 
 ## Preparação local
 
@@ -239,6 +288,88 @@ pessoa, e os tempos do roteiro manual não foram anotados. O teto de 1.000
 categorias e a recusa de ciclo pelo servidor são cobertos por testes com API
 simulada.
 
+### Estilos com Tailwind CSS
+
+Em 15/12/2026, após a etapa 4, os estilos globais (`index.css` e `App.css`)
+foram substituídos pelo Tailwind CSS v4, conforme o
+[ADR-024](decisions/ADR-024-estilos-frontend-tailwind.md). Os tokens visuais
+ficam em `@theme` no `src/app/globals.css`, e as combinações reutilizadas, em
+módulos de estilos por domínio. A aparência e o comportamento foram mantidos.
+Lint, formatação, os 560 testes e o build passaram, e as telas de login e 404
+foram conferidas no Chromium headless. As telas autenticadas não foram
+conferidas no navegador contra o backend local.
+
+### Evidências da etapa 5
+
+Especificação, plano e tarefas em
+[`specs/003-produtos-variantes/`](../specs/003-produtos-variantes/). A etapa
+inclui as categorias do produto (ADR-016) e a correção da lista de categorias
+além do deslocamento máximo de 10.000 itens (história 7).
+
+Em 15/12/2026 os gates da CI passaram em `frontend/`: `npm ci`, `lint`,
+`format:check`, `npm test` (95 arquivos, 1.127 testes), `api:generate` sem
+alterar os tipos gerados da árvore de trabalho e `build` (rotas `/produtos` e
+`/produtos/[produtoId]`). O `git diff --exit-code -- src/api/generated` só passa
+depois que os contratos v1.2.0 e os tipos regenerados forem versionados juntos.
+
+Ajuste local de contrato: `docs/openapi-admin-identity.yaml` difere da `main` do
+backend (commit `48566a5`) apenas na descrição de `POST /auth/login`, que na
+origem aparece duplicada. A cópia do Admin mantém uma única descrição, igual à
+correção ainda não versionada no backend (`fix/openapi-validacao-contratos`). Os
+demais contratos e os ADRs compartilhados são idênticos aos da `main` do backend.
+
+Em 15/12/2026 o roteiro de
+[`quickstart.md`](../specs/003-produtos-variantes/quickstart.md) foi executado
+no Chromium, numa janela visível conduzida por automação, contra o `next dev`
+em `http://localhost:5173` e o backend local em `http://localhost:3000`
+(código do ciclo 15, base `fdc_admin_stage3` com a migration 0020 aplicada),
+com as contas A e B da etapa 3. Resultado: 26 de 26 linhas passaram. Os dados
+criados usam o sufixo `QA55404`; como produtos não são excluídos, ficaram
+arquivados ou em rascunho. Uma execução anterior, interrompida porque o
+backend em execução ainda não tinha o ciclo 15 (`GET` do produto respondia
+405), deixou rascunhos com o sufixo `QA68264`.
+
+| #   | Resultado                                                                                                                                                         |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Lista aberta; "Produtos" marcada na navegação.                                                                                                                    |
+| 2   | Página própria do produto: Rascunho, slug `camiseta-basica-qa55404`, 0 variantes ativas, "Nenhuma variante cadastrada."                                           |
+| 3   | Recarga e nova aba mostram o mesmo produto.                                                                                                                       |
+| 3a  | "Bermuda" encontrada em rascunho após sair e entrar de novo; variante criada; produto Ativo.                                                                      |
+| 4   | Slug repetido: erro no campo slug (`aria-invalid`), dados mantidos.                                                                                               |
+| 5   | SKU exibido em maiúsculas; opções Tamanho M e Cor Azul; 1 variante ativa.                                                                                         |
+| 6   | SKU repetido: mensagem no campo SKU.                                                                                                                              |
+| 7   | "tamanho: m" e "COR: azul": mensagem de combinação repetida junto às opções.                                                                                      |
+| 8   | Variante sem opções criada; dois nomes "Cor" bloqueados antes do envio (nenhuma requisição).                                                                      |
+| 9   | Tamanho trocado para G; Cor Azul preservada (SC-004).                                                                                                             |
+| 10  | Renomeado para "Camiseta básica lisa"; slug mantido.                                                                                                              |
+| 11  | Produto sem variantes: orientação antecipada; ao confirmar, recusa com "Adicionar variante".                                                                      |
+| 12  | Confirmação com o nome; estado Ativo.                                                                                                                             |
+| 13  | Variante única arquivada com os avisos, sem ações na linha; arquivar a última ativa é recusado com "Arquive o produto antes".                                     |
+| 14  | Arquivado → Reativar → Ativo.                                                                                                                                     |
+| 15  | Duas categorias associadas, ordenadas por nome após recarregar.                                                                                                   |
+| 16  | Uma removida mantendo a outra; depois "Nenhuma categoria associada.".                                                                                             |
+| 17  | Filtro "Rascunho" mantido no endereço, após recarga e no "Voltar aos produtos".                                                                                   |
+| 18  | `?pagina=abc&estado=xyz` volta à página 1 sem filtro; `?pagina=402` mostra o fim sem erro; id inválido e inexistente mostram "Este produto não está disponível.". |
+| 19  | `/categorias?pagina=402` e `?pagina=999999`: aviso de fim, sem erro (história 7).                                                                                 |
+| 20  | Com a edição alterada, o diálogo modal impede alcançar a troca de loja; fechá-lo pede o descarte. Na Beta, "Produtos" na página 1, sem dados da Alfa.             |
+| 21  | Consulta do produto atrasada em 2,5 s e troca para a Beta antes da resposta: nenhum dado da Alfa.                                                                 |
+| 22  | Conta B (auditor): lista e página do produto visíveis; só os botões de paginação, sem ações de escrita.                                                           |
+| 23  | Rede cortada no navegador ao criar a variante: aviso de resultado incerto, dados mantidos, um único envio.                                                        |
+| 24  | 320 px: lista, página do produto, formulário de variante e diálogo de categorias sem rolagem horizontal.                                                          |
+| 25  | 42 linhas de console observadas, nenhuma com token, senha ou cabeçalho `Authorization`.                                                                           |
+
+Desvios: a Loja Alfa tem as categorias "roupas" e "camisetas e regatas" (etapa
+4), usadas nas linhas 15 e 16 no lugar de "Roupas" e "Camisetas". O tempo da
+linha 5 (SC-001) não foi medido, porque a linha foi retomada depois de um ajuste
+no script; tempos de automação também não representariam uma pessoa. O servidor
+devolve as opções da variante em ordem alfabética. Ficam cobertos só por testes
+com API simulada: código de conflito desconhecido, `404` de categoria removida
+durante a edição das associações, teto de 1.000 categorias, `422` genérico da
+lista e respostas fora do formato.
+
+Pendente: o aceite do lojista. A etapa só será marcada como concluída depois
+dele.
+
 ## Regras importantes
 
 - O token bearer de acesso (15 minutos) fica **somente em memória**. A sessão
@@ -261,6 +392,18 @@ simulada.
 - Exibir conflitos e validações `409`/`422`, indisponibilidade `503` e respeitar
   `Retry-After` no `429` de login.
 - Não registrar tokens, credenciais ou cabeçalhos de autorização em logs.
+- Custo, valor de estoque e margem só aparecem com `inventory.costs.read` ou
+  `costing.read`, conforme a rota; sem a permissão, a interface não os exibe nem
+  os solicita. Custo ausente (`has_cost = false` ou resultado incompleto) é
+  diferente de zero e é mostrado como pendência.
+- Valores em BRL têm duas casas; custos unitários, quantidades de material e
+  fatores de conversão têm até seis. Todos trafegam como strings decimais
+  exatas e não passam por ponto flutuante.
+- Apontamentos e movimentos não são editados: correções usam o estorno da API.
+  Mutações de produção e valorização usam `Idempotency-Key` e seguem a mesma
+  regra dos movimentos de estoque.
+- Dados de colaboradores são pessoais: só aparecem com
+  `resources.employees.read` e não vão para logs.
 - O estado compartilhado do app (sessão, loja ativa, permissões e dados das
   etapas seguintes) usa Redux Toolkit, com um store por sessão, somente em
   memória e sem persistência no navegador, conforme o
@@ -269,26 +412,52 @@ simulada.
 
 ## Pontos a resolver na preparação
 
-1. **Categorias do produto:** a API documenta a substituição completa das
-   associações, mas não uma consulta delas. Confirmar com o backend como
-   recuperá-las antes de oferecer edição; não enviar uma lista parcial que
-   apague associações existentes. O contrato e a implementação consultados
-   expõem a substituição; a leitura segue pendente.
-2. **Detalhe do produto:** não há `GET` individual no contrato. Definir
-   navegação com base nas listagens paginadas ou registrar a necessidade de um
-   endpoint, sem presumir sua existência.
+1. **Categorias do produto (resolvido):** o ciclo 15 do backend
+   ([ADR-016](decisions/ADR-016-codigos-de-erro-refinados-e-categorias-do-produto.md),
+   catálogo v1.2.0) expôs `GET /admin/catalog/products/{product_id}/categories`,
+   com a lista completa e sem paginação, e documentou o `PUT` como substituição
+   atômica. O frontend lê as associações antes de editar e envia sempre a lista
+   completa.
+2. **Detalhe do produto (resolvido):** o mesmo ciclo expôs
+   `GET /admin/catalog/products/{product_id}`. Ele também passou a distinguir os
+   conflitos de variante (`duplicate_sku` e `duplicate_variant_combination`).
 3. **Acesso por perfil:** quem pode ajustar estoque pode não ter leitura de
    catálogo. O perfil `inventory_manager` não tem leitura de catálogo conforme
    o ADR-003; falta definir como localizar variantes sem essa permissão antes
    da entrega.
-4. **Ambiente para o lojista:** confirmar como acessar o backend e criar a
+4. **Leituras do gestor de produção:** o papel `production_manager` recebe
+   recursos, engenharia, custeio, produção e `inventory.costs.read`, mas não
+   leitura de catálogo, materiais nem estoque. As respostas de ficha técnica e
+   de produção trazem apenas identificadores, sem SKU ou nome do material. Sem
+   uma dessas leituras ou campos de exibição no backend, esse perfil não
+   consegue escolher variantes e materiais nem ler as telas das etapas 11 a 14.
+   Combinar com o backend antes da etapa 11.
+5. **Numeração de ADR (resolvido):** o ADR de estilos do Admin passou a ser o
+   ADR-024, porque o backend usou o 017. Como o backend já reserva o ADR-013
+   para o frontend (registrado no ADR-014 dele), deve também pular o 024 ao
+   criar o próximo ADR.
+6. **Custo unitário nas entradas manuais:** desde o estoque v1.3.0, entradas e
+   ajustes positivos aceitam `unit_cost` opcional, que exige também
+   `inventory.costs.read`. Decidir se o campo entra na etapa 7 (e na 9) ou só na
+   etapa 12; sem ele, o estoque inicial fica sem custo até a valorização.
+7. **Ambiente para o lojista:** confirmar como acessar o backend e criar a
    conta inicial; recuperação de senha por e-mail fora do ambiente local depende
    de provedor ainda não aprovado.
 
 ## Gate de entrega
 
-Com uma conta autorizada, executar: **entrar → selecionar loja → criar
-categoria → criar produto → criar variante → definir preço → registrar estoque
-→ conferir saldo e histórico**. Repetir com perfil sem escrita e com duas lojas
-para verificar permissões e troca de contexto. Registrar dificuldades observadas
-e decidir as correções antes de iniciar a Parte 2.
+Com uma conta autorizada, executar duas jornadas:
+
+1. **Venda:** entrar → selecionar loja → criar categoria → criar produto →
+   criar variante → definir preço → registrar estoque → conferir saldo e
+   histórico.
+2. **Fabricação:** cadastrar material com unidade e conversão → registrar
+   entrada de material com custo → cadastrar centro de trabalho com taxa →
+   montar e aprovar a ficha técnica e o roteiro da variante → conferir o custo
+   estimado e fixar o custo padrão → criar, planejar e liberar uma ordem →
+   apontar consumo e mão de obra → entregar peças → encerrar → conferir o custo
+   real, a variação e a entrada no estoque da variante.
+
+Repetir com perfil sem escrita, com perfil sem permissão de custo e com duas
+lojas para verificar permissões e troca de contexto. Registrar dificuldades
+observadas e decidir as correções antes de iniciar a Parte 2.

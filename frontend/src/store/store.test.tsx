@@ -7,6 +7,16 @@ import {
   category,
   okResult,
 } from '../catalog/application/testing/fakeCategoryGateway'
+import { loadProductPage } from '../catalog/application/productThunks'
+import {
+  createFakeProductGateway,
+  product,
+} from '../catalog/application/testing/fakeProductGateway'
+import {
+  createFakeVariantGateway,
+  variant,
+} from '../catalog/application/testing/fakeVariantGateway'
+import { loadVariantPage } from '../catalog/application/variantThunks'
 import { loadIdentity, login } from '../identity/application/thunks'
 import { sessionEnded, tenantContextReset } from '../identity/state/events'
 import type { IdentityGateway } from '../identity/application/ports'
@@ -42,7 +52,13 @@ describe('Redux store', () => {
     const second = makeStore()
 
     expect(first).not.toBe(second)
-    expect(Object.keys(first.getState()).sort()).toEqual(['categories', 'identity', 'session'])
+    expect(Object.keys(first.getState()).sort()).toEqual([
+      'categories',
+      'identity',
+      'products',
+      'session',
+      'variants',
+    ])
   })
 
   it('registers the session and identity slices', () => {
@@ -142,6 +158,52 @@ describe('Redux store', () => {
     expect(store.getState().categories.page.items).toEqual([])
   })
 
+  it('registra os slices de produtos e variantes vazios', () => {
+    const state = makeStore().getState()
+    expect(state.products.list.items).toEqual([])
+    expect(state.variants.items).toEqual([])
+  })
+
+  it('usa os gateways de produto e de variante injetados', async () => {
+    const productGateway = createFakeProductGateway({ list: okResult([product()]) })
+    const variantGateway = createFakeVariantGateway({ list: okResult([variant()]) })
+    const store = makeStore({ productGateway, variantGateway })
+    await store.dispatch(loadProductPage({ page: 1, status: null }))
+    await store.dispatch(loadVariantPage({ productId: 'p1', page: 1 }))
+    expect(productGateway.calls.list).toHaveLength(1)
+    expect(variantGateway.calls.list).toHaveLength(1)
+    expect(store.getState().products.list.items).toEqual([product()])
+    expect(store.getState().variants.items).toEqual([variant()])
+  })
+
+  it('sem injeção, os gateways de produto e variante usam o mesmo token da identidade', async () => {
+    const calls = stubApi({ refresh: 200 })
+    const store = makeStore()
+    await store.dispatch(login({ email: 'pessoa@example.test', password: 'senha' }))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    calls.length = 0
+    await store.dispatch(loadProductPage({ page: 1, status: null }))
+    await store.dispatch(loadVariantPage({ productId: 'p1', page: 1 }))
+    expect(calls).toEqual([
+      '/api/v1/admin/catalog/products Bearer new-token',
+      '/api/v1/admin/catalog/products/p1/variants Bearer new-token',
+    ])
+  })
+
+  it.each([
+    ['troca de loja', tenantContextReset({ reason: 'switch' })],
+    ['fim da sessão', sessionEnded({ reason: 'logout' })],
+  ])('%s limpa produtos e variantes', async (_, action) => {
+    const productGateway = createFakeProductGateway({ list: okResult([product()]) })
+    const variantGateway = createFakeVariantGateway({ list: okResult([variant()]) })
+    const store = makeStore({ productGateway, variantGateway })
+    await store.dispatch(loadProductPage({ page: 1, status: null }))
+    await store.dispatch(loadVariantPage({ productId: 'p1', page: 1 }))
+    store.dispatch(action)
+    expect(store.getState().products.list.items).toEqual([])
+    expect(store.getState().variants.items).toEqual([])
+  })
+
   it('provides the store to client components', () => {
     function StoreConsumer() {
       const store = useAppStore()
@@ -184,7 +246,12 @@ function stubApi({ refresh }: { refresh: 200 | 401 }) {
             })
           : Response.json(error, { status: 401 })
       }
-      if (path === '/api/v1/admin/catalog/categories' && auth === 'Bearer new-token') {
+      if (
+        (path === '/api/v1/admin/catalog/categories' ||
+          path === '/api/v1/admin/catalog/products' ||
+          path === '/api/v1/admin/catalog/products/p1/variants') &&
+        auth === 'Bearer new-token'
+      ) {
         return Response.json([])
       }
       if (path === '/api/v1/identity' && auth === 'Bearer new-token') {

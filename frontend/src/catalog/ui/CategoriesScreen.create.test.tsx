@@ -23,7 +23,7 @@ afterEach(cleanup)
 
 const heading = () => screen.getByRole('heading', { level: 1, name: 'Categorias' })
 const headerButton = () =>
-  within(heading().closest('.page-heading') as HTMLElement).getByRole('button', {
+  within(heading().closest('header') as HTMLElement).getByRole('button', {
     name: 'Nova categoria',
   })
 

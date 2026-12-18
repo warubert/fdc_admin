@@ -2,11 +2,15 @@
 
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect } from 'react'
+import { pageTitleClass } from '../../shared/ui/styles'
 import { useAppSelector } from '../../store/hooks'
 import { sanitizeReturnTo } from '../domain/returnTo'
 import { selectEndReason, selectIsAuthenticated } from '../state/selectors'
 import type { SessionEndReason } from '../state/types'
+import { BrandContent } from './BrandContent'
+import { GateMessage } from './GateMessage'
 import { LoginForm } from './LoginForm'
+import { brandClass, gateStatusClass } from './styles'
 import { useSessionRestore } from './useSessionRestore'
 
 const END_NOTICES: Partial<Record<SessionEndReason, string>> = {
@@ -30,32 +34,25 @@ export function LoginScreen() {
   }, [isAuthenticated, returnTo, router])
 
   return (
-    <main className="login-page">
-      <div className="login-card">
-        <span className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            f.
-          </span>
-          <span>
-            FDC <span className="brand-light">Admin</span>
-          </span>
-        </span>
-        <h1>Entrar no painel</h1>
-        {restoring ? (
-          <p className="gate-status" role="status" aria-busy="true">
-            Verificando sua sessão…
-          </p>
-        ) : (
-          <>
-            {notice && (
-              <p className="login-notice" role="status">
-                {notice}
-              </p>
-            )}
-            <LoginForm />
-          </>
-        )}
-      </div>
-    </main>
+    <GateMessage>
+      <span className={brandClass}>
+        <BrandContent />
+      </span>
+      <h1 className={pageTitleClass}>Entrar no painel</h1>
+      {restoring ? (
+        <p className={gateStatusClass} role="status" aria-busy="true">
+          Verificando sua sessão…
+        </p>
+      ) : (
+        <>
+          {notice && (
+            <p className="rounded-md bg-info-soft px-3.5 py-3 text-sm text-info-ink" role="status">
+              {notice}
+            </p>
+          )}
+          <LoginForm />
+        </>
+      )}
+    </GateMessage>
   )
 }

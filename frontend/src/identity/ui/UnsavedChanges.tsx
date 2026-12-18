@@ -9,6 +9,14 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
+import {
+  buttonClass,
+  dialogActionsClass,
+  dialogPanelClass,
+  dialogTextClass,
+  dialogTitleClass,
+  overlayClass,
+} from '../../shared/ui/styles'
 import { UnsavedChangesContext, type UnsavedChangesContextValue } from './unsavedChangesContext'
 
 /** Registro de formulários sujos e diálogo de confirmação; estado de interface, fora do Redux. */
@@ -37,7 +45,7 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
 
   return (
     <UnsavedChangesContext.Provider value={value}>
-      <div className="unsaved-root" inert={resolvePending !== null}>
+      <div className="contents" inert={resolvePending !== null}>
         {children}
       </div>
       {resolvePending && (
@@ -84,25 +92,29 @@ function ConfirmDiscardDialog({
   }
 
   return (
-    <div className="dialog-backdrop">
+    <div className={overlayClass}>
       <div
-        className="dialog"
+        className={dialogPanelClass()}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         onKeyDown={handleKeyDown}
       >
-        <h2 id={titleId}>Descartar alterações?</h2>
-        <p id={descriptionId}>As alterações não salvas serão perdidas.</p>
-        <div className="dialog-actions">
-          <button ref={keepRef} type="button" className="button" onClick={onCancel}>
+        <h2 id={titleId} className={dialogTitleClass}>
+          Descartar alterações?
+        </h2>
+        <p id={descriptionId} className={dialogTextClass}>
+          As alterações não salvas serão perdidas.
+        </p>
+        <div className={dialogActionsClass}>
+          <button ref={keepRef} type="button" className={buttonClass()} onClick={onCancel}>
             Continuar editando
           </button>
           <button
             ref={discardRef}
             type="button"
-            className="button button-danger"
+            className={buttonClass({ variant: 'danger' })}
             onClick={onConfirm}
           >
             Descartar alterações

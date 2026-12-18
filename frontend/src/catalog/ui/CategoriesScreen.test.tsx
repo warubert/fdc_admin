@@ -165,6 +165,30 @@ describe('CategoriesScreen — paginação pelo endereço', () => {
     const link = screen.getByRole('link', { name: 'Ir para a primeira página' })
     expect(link.getAttribute('href')).toBe('/categorias')
   })
+  it.each(['402', '999999'])(
+    '?pagina=%s, além do limite de deslocamento, mostra o fim sem consultar a página',
+    async (pagina) => {
+      resetNavigation(navigation, `pagina=${pagina}`)
+      const categoryGateway = createFakeCategoryGateway({ list: paginate(categories(30)) })
+      await renderCategories({ categoryGateway })
+      expect(await screen.findByText('Não há mais categorias.')).toBeTruthy()
+      expect(screen.getByRole('link', { name: 'Ir para a primeira página' })).toBeTruthy()
+      expect(screen.queryByRole('alert')).toBeNull()
+      // Só o índice de opções de pai (limite 100) é consultado, nunca a página pedida.
+      expect(categoryGateway.calls.list.some((call) => call.limit === 25)).toBe(false)
+      expect(categoryGateway.calls.list.every((call) => call.offset <= 10_000)).toBe(true)
+    },
+  )
+
+  it('na página 401 completa, "Próxima página" fica desabilitada', async () => {
+    resetNavigation(navigation, 'pagina=401')
+    const categoryGateway = createFakeCategoryGateway({ list: okResult(categories(25)) })
+    await renderCategories({ categoryGateway })
+    await screen.findAllByText('Categoria 1')
+    expect(
+      (screen.getByRole('button', { name: 'Próxima página' }) as HTMLButtonElement).disabled,
+    ).toBe(true)
+  })
 })
 
 describe('CategoriesScreen — 403', () => {

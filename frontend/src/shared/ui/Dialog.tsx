@@ -1,6 +1,13 @@
 'use client'
 
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
+import {
+  dialogPanelClass,
+  dialogTextClass,
+  dialogTitleClass,
+  overlayClass,
+  type DialogSize,
+} from './styles'
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -15,7 +22,8 @@ export interface DialogProps {
   initialFocusRef?: RefObject<HTMLElement | null>
   /** Destino do foco ao fechar quando o elemento que abriu o diálogo não existe mais. */
   returnFocusFallback?: () => HTMLElement | null
-  className?: string
+  /** Largura máxima: `md` (padrão) ou `lg`, para formulários. */
+  size?: DialogSize
 }
 
 /** Diálogo modal acessível: foco inicial, Tab preso, Escape e foco devolvido ao fechar. */
@@ -26,7 +34,7 @@ export function Dialog({
   onRequestClose,
   initialFocusRef,
   returnFocusFallback,
-  className,
+  size = 'md',
 }: DialogProps) {
   const titleId = useId()
   const descriptionId = useId()
@@ -71,18 +79,24 @@ export function Dialog({
   }
 
   return (
-    <div className="dialog-backdrop">
+    <div className={overlayClass}>
       <div
         ref={dialogRef}
-        className={className ? `dialog ${className}` : 'dialog'}
+        className={dialogPanelClass(size)}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         onKeyDown={handleKeyDown}
       >
-        <h2 id={titleId}>{title}</h2>
-        {description && <p id={descriptionId}>{description}</p>}
+        <h2 id={titleId} className={dialogTitleClass}>
+          {title}
+        </h2>
+        {description && (
+          <p id={descriptionId} className={dialogTextClass}>
+            {description}
+          </p>
+        )}
         {children}
       </div>
     </div>

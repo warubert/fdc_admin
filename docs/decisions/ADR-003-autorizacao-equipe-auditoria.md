@@ -2,7 +2,35 @@
 
 ## Status
 
-Accepted
+Accepted. Remoção de membro por desativação lógica adicionada pelo
+[ADR-015](ADR-015-endurecimento-seguranca-admin.md) (Ciclo 14), auditada como
+`team.member.removed`.
+Permissão `inventory.costs.read` adicionada pelo
+[ADR-018](ADR-018-valorizacao-estoque.md) (Ciclo 16) para `owner`,
+`administrator`, `auditor`, `inventory_manager` e `procurement_manager`.
+Permissões `resources.read`, `resources.manage`, `resources.employees.read` e
+`resources.employees.manage` e papel `production_manager` adicionados pelo
+[ADR-019](ADR-019-recursos-produtivos.md) (Ciclo 17): `owner` e `administrator`
+recebem as quatro; `production_manager` recebe as quatro,
+`inventory.costs.read` e `notifications.read`; `auditor` recebe só
+`resources.read`.
+Permissões `engineering.read` e `engineering.manage` adicionadas pelo
+[ADR-021](ADR-021-engenharia-do-produto.md) (Ciclo 18): `owner`,
+`administrator` e `production_manager` recebem ambas; `auditor` recebe só
+`engineering.read`.
+Permissões `costing.read` e `costing.manage` adicionadas pelo
+[ADR-022](ADR-022-custeio.md) (Ciclo 19): `owner`, `administrator` e
+`production_manager` recebem ambas; `auditor` recebe só `costing.read`; todo
+papel com `costing.read` também tem `inventory.costs.read` e `resources.read`.
+Permissões `production.read` e `production.manage` adicionadas pelo
+[ADR-023](ADR-023-producao.md) (Ciclo 20): `owner`, `administrator` e
+`production_manager` recebem ambas; `auditor` recebe só `production.read`;
+nenhum outro papel recebe.
+`production_manager` também recebe `catalog.read`, `materials.read` e
+`inventory.read` (Ciclo 23, P1-111) para selecionar variantes e materiais e
+exibir seus nomes nas telas de ficha técnica e produção, que retornam apenas
+IDs. Não recebe `catalog.write`, `materials.manage` nem
+`inventory.stock.adjust`.
 
 ## Contexto
 
@@ -36,6 +64,9 @@ identidade é autenticada por bearer token e mantém o tenant ativo na sessão.
   de compra e `inventory.stock.adjust` para registrar recebimentos. Essa última
   permissão inclui os demais ajustes de Inventory, inclusive de produtos
   acabados; separar a capacidade de recebimento exigirá uma decisão posterior.
+- `production_manager` recebe, pelo mesmo motivo de seleção, `catalog.read`,
+  `materials.read` e `inventory.read`, sem permissões de escrita nesses
+  contextos.
 - `auditor` recebe leitura das capacidades listadas, `team.read` e
   `audit.read`, sem permissões de escrita.
 - Custos/margens, produção, vendas, storefront e permissões da plataforma SaaS

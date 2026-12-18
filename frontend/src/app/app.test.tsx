@@ -12,14 +12,21 @@ import LoginPage from './login/page'
 import NotFound from './not-found'
 import PanelHome from './(painel)/page'
 import CategoriesPage from './(painel)/categorias/page'
+import ProductsPage from './(painel)/produtos/page'
+import ProductPage from './(painel)/produtos/[produtoId]/page'
 import { loadIdentity } from '../identity/application/thunks'
 import { membership } from '../identity/application/testing/fakeIdentityGateway'
 import { makeStore } from '../store/store'
 import { createFakeCategoryGateway } from '../catalog/application/testing/fakeCategoryGateway'
+import {
+  createFakeProductGateway,
+  PRODUCT_ID,
+} from '../catalog/application/testing/fakeProductGateway'
 
 const navigation = vi.hoisted(() => ({
   router: { replace: vi.fn(), push: vi.fn() },
   params: new URLSearchParams(),
+  routeParams: {} as Record<string, string>,
   suspend: false,
 }))
 vi.mock('next/navigation', () => ({
@@ -29,12 +36,14 @@ vi.mock('next/navigation', () => ({
     if (navigation.suspend) throw new Promise(() => {})
     return navigation.params
   },
+  useParams: () => navigation.routeParams,
   usePathname: () => '/login',
 }))
 
 beforeEach(() => {
   navigation.router.replace.mockReset()
   navigation.params = new URLSearchParams()
+  navigation.routeParams = {}
   navigation.suspend = false
 })
 afterEach(cleanup)
@@ -108,6 +117,58 @@ describe('rota /categorias do painel', () => {
   it('renderiza a tela de categorias com leitura do catálogo', async () => {
     renderWithStore(<CategoriesPage />, { store: await readerStore() })
     expect(await screen.findByRole('heading', { name: 'Categorias' })).toBeTruthy()
+  })
+})
+
+describe('rota /produtos do painel', () => {
+  async function readerStore() {
+    const store = makeStore({
+      productGateway: createFakeProductGateway(),
+      gateway: createFakeIdentityGateway({
+        getIdentity: ok(
+          buildIdentity({
+            activeTenantId: 'tenant-a',
+            memberships: [membership({ permissions: ['catalog.products.read'] })],
+          }),
+        ),
+      }),
+    })
+    await store.dispatch(loadIdentity())
+    return store
+  }
+
+  it('mostra carregamento acessível enquanto os parâmetros não estão disponíveis', async () => {
+    navigation.suspend = true
+    renderWithStore(<ProductsPage />, { store: await readerStore() })
+    expect(screen.getByRole('status').textContent).toBe('Carregando…')
+    expect(screen.queryByRole('heading', { name: 'Produtos' })).toBeNull()
+  })
+
+  it('renderiza a tela de produtos com leitura do catálogo', async () => {
+    renderWithStore(<ProductsPage />, { store: await readerStore() })
+    expect(await screen.findByRole('heading', { name: 'Produtos' })).toBeTruthy()
+  })
+})
+
+describe('rota /produtos/[produtoId] do painel', () => {
+  it('renderiza a página do produto pelo id do endereço', async () => {
+    navigation.routeParams = { produtoId: PRODUCT_ID }
+    const productGateway = createFakeProductGateway()
+    const store = makeStore({
+      productGateway,
+      gateway: createFakeIdentityGateway({
+        getIdentity: ok(
+          buildIdentity({
+            activeTenantId: 'tenant-a',
+            memberships: [membership({ permissions: ['catalog.products.read'] })],
+          }),
+        ),
+      }),
+    })
+    await store.dispatch(loadIdentity())
+    renderWithStore(<ProductPage />, { store })
+    expect(await screen.findByRole('heading', { level: 1, name: 'Camiseta básica' })).toBeTruthy()
+    expect(productGateway.calls.get[0].id).toBe(PRODUCT_ID)
   })
 })
 

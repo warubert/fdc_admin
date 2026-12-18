@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useEffect, useSyncExternalStore, type ReactNode } from 'react'
+import { buttonClass, overlayClass } from '../../shared/ui/styles'
 import { useAppDispatch, useAppSelector } from '../../store/hooks'
 import { enterAfterLogin } from '../application/thunks'
 import {
@@ -16,6 +17,7 @@ import { GateLoading, GateMessage } from './GateMessage'
 import { LogoutButton } from './LogoutButton'
 import { NoTenantNotice } from './Notices'
 import { TenantPicker } from './TenantPicker'
+import { gateActionsClass, gateTextClass, gateTitleClass } from './styles'
 import { useSessionRestore } from './useSessionRestore'
 
 const noopSubscribe = () => () => {}
@@ -59,12 +61,12 @@ export function SessionGate({ children }: { children: ReactNode }) {
     if (identityStatus === 'failed') {
       return (
         <GateMessage>
-          <h1>Não foi possível carregar sua conta.</h1>
-          <p>Verifique sua conexão e tente novamente.</p>
-          <div className="gate-actions">
+          <h1 className={gateTitleClass}>Não foi possível carregar sua conta.</h1>
+          <p className={gateTextClass}>Verifique sua conexão e tente novamente.</p>
+          <div className={gateActionsClass}>
             <button
               type="button"
-              className="button button-primary"
+              className={buttonClass({ variant: 'primary' })}
               onClick={() => void dispatch(enterAfterLogin())}
             >
               Tentar novamente
@@ -88,12 +90,12 @@ export function SessionGate({ children }: { children: ReactNode }) {
       // confirmada, descartando estado local (formulários, filtros) da anterior (FR-017).
       return (
         <>
-          <div key={entry.tenantId} className="session-content" inert={switching}>
+          <div key={entry.tenantId} className="contents" inert={switching}>
             {children}
           </div>
           {switching && (
-            <div className="switch-overlay" role="status" aria-busy="true">
-              <p>Trocando de loja…</p>
+            <div className={overlayClass} role="status" aria-busy="true">
+              <p className="rounded-lg bg-white px-6 py-4 font-bold">Trocando de loja…</p>
             </div>
           )}
         </>

@@ -1,6 +1,7 @@
 'use client'
 
 import { LogOut } from 'lucide-react'
+import { buttonClass } from '../../shared/ui/styles'
 import { useAppDispatch, useAppSelector } from '../../store/hooks'
 import { logout } from '../application/thunks'
 import { selectSessionStatus } from '../state/selectors'
@@ -17,7 +18,12 @@ export function LogoutButton() {
   }
 
   return (
-    <button type="button" className="button button-ghost" onClick={handleClick} disabled={ending}>
+    <button
+      type="button"
+      className={buttonClass({ variant: 'ghost' })}
+      onClick={handleClick}
+      disabled={ending}
+    >
       <LogOut size={16} aria-hidden="true" />
       Sair
     </button>

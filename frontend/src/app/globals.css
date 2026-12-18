@@ -1,0 +1,61 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+@import 'tailwindcss';
+
+/*
+ * Tokens visuais do Admin. Cada variável vira utilitário do Tailwind
+ * (ex.: `--color-brand` → `bg-brand`, `text-brand`, `border-brand`).
+ * Use os tokens em vez de cores arbitrárias (`bg-[#304c42]`).
+ */
+@theme {
+  --font-sans: 'DM Sans', sans-serif;
+  --font-display: 'Manrope', sans-serif;
+  --font-mono: ui-monospace, monospace;
+
+  --color-ink: #242824;
+  --color-ink-soft: #5d655b;
+  --color-muted: #727a70;
+  --color-faint: #959c91;
+  --color-canvas: #f5f6f3;
+  --color-canvas-end: #f8f9f6;
+  --color-line: #e1e4dd;
+  --color-line-strong: #cfd6cc;
+
+  --color-brand: #304c42;
+  --color-brand-ink: #345b4d;
+  --color-brand-soft: #edf2ee;
+  --color-brand-mark: #728c7b;
+
+  --color-accent: #ca5e48;
+  --color-eyebrow: #b36150;
+
+  --color-danger: #a8473a;
+  --color-danger-ink: #8d3a2f;
+  --color-danger-soft: #fbeeeb;
+
+  --color-success-ink: #2f4a3f;
+  --color-success-soft: #edf3ee;
+
+  --color-info-ink: #34465b;
+  --color-info-soft: #eef2f6;
+}
+
+@layer base {
+  html {
+    @apply bg-canvas font-sans text-ink antialiased;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply min-w-80;
+  }
+
+  /* Foco visível consistente para teclado em todo o Admin. */
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  [tabindex='-1']:focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+}

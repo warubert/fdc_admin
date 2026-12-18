@@ -55,6 +55,12 @@ describe('hasNextPage', () => {
     expect(hasNextPage(24)).toBe(false)
     expect(hasNextPage(0)).toBe(false)
   })
+
+  it('respeita o deslocamento máximo de 10.000 (FR-031)', () => {
+    expect(hasNextPage(25, 400)).toBe(true)
+    expect(hasNextPage(25, 401)).toBe(false)
+    expect(hasNextPage(25, 1)).toBe(true)
+  })
 })
 
 describe('pageAfterDelete', () => {

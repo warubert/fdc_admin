@@ -15,7 +15,7 @@ export interface paths {
         put?: never;
         /**
          * Authenticate an administrative user
-         * @description Creates a session valid for 30 days from login and returns a bearer access token valid for 15 minutes. The refresh token is set only in the HttpOnly cookie. Limited to 30 requests per minute per direct client IP.
+         * @description Creates a session valid for 30 days from login and returns a bearer access token valid for 15 minutes. The refresh token is set only in the HttpOnly cookie. Limited to 30 requests per minute per client IP and to 10 requests per minute per normalized email (ADR-015). Bodies above 16 KiB are rejected before authentication.
          */
         post: {
             parameters: {
@@ -53,6 +53,7 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Unauthorized"];
+                413: components["responses"]["PayloadTooLarge"];
                 422: components["responses"]["Validation"];
                 429: components["responses"]["RateLimited"];
                 500: components["responses"]["InternalError"];
@@ -185,7 +186,7 @@ export interface paths {
         put?: never;
         /**
          * Request an administrative password reset
-         * @description Returns the same accepted response whether or not the email belongs to an account. Email delivery requires the configured local sender. Limited to 30 requests per minute per direct client IP.
+         * @description Returns the same accepted response whether or not the email belongs to an account; the email is sent in the background and a failed delivery removes the token without changing the response (ADR-015). Without a configured local sender the endpoint responds 503. Limited to 30 requests per minute per client IP and to 10 requests per minute per normalized email; bodies above 16 KiB are rejected.
          */
         post: {
             parameters: {
@@ -210,6 +211,7 @@ export interface paths {
                     };
                     content?: never;
                 };
+                413: components["responses"]["PayloadTooLarge"];
                 422: components["responses"]["Validation"];
                 429: components["responses"]["RateLimited"];
                 500: components["responses"]["InternalError"];
@@ -581,6 +583,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/identity/team/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a member from the active tenant
+         * @description Requires team.manage and the owner membership. The membership is deactivated, not deleted: it stops granting permissions immediately, sessions lose the tenant as active tenant, and the removal is audited as `team.member.removed`. The owner cannot be removed. Unknown, already removed, or foreign members respond 403. A new accepted invitation reactivates the member with the invited role (ADR-015).
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    user_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Member removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                500: components["responses"]["InternalError"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/audit/events": {
         parameters: {
             query?: never;
@@ -683,9 +727,9 @@ export interface components {
             permissions: string[];
         };
         /** @enum {string} */
-        Role: "owner" | "administrator" | "catalog_manager" | "materials_manager" | "inventory_manager" | "procurement_manager" | "customer_manager" | "auditor";
+        Role: "owner" | "administrator" | "catalog_manager" | "materials_manager" | "inventory_manager" | "procurement_manager" | "customer_manager" | "auditor" | "production_manager";
         /** @enum {string} */
-        AssignableRole: "administrator" | "catalog_manager" | "materials_manager" | "inventory_manager" | "procurement_manager" | "customer_manager" | "auditor";
+        AssignableRole: "administrator" | "catalog_manager" | "materials_manager" | "inventory_manager" | "procurement_manager" | "customer_manager" | "auditor" | "production_manager";
         AuditEvent: {
             /** Format: uuid */
             id: string;
@@ -759,7 +803,24 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description The direct client IP exceeded the operation's fixed-window limit */
+        /** @description The request body exceeds the 16 KiB credential limit */
+        PayloadTooLarge: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "payload_too_large",
+                 *         "message": "The request body is too large."
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description The client IP or, on login and password-reset requests, the normalized email exceeded the operation's fixed-window limit */
         RateLimited: {
             headers: {
                 /** @description Seconds remaining until the client can retry */
@@ -800,7 +861,7 @@ export interface components {
     parameters: {
         Limit: number;
         Offset: number;
-        AuditAction: "team.invitation.created" | "team.invitation.accepted" | "team.invitation.delivery_failed" | "team.member.role_changed" | "promotions.coupon.created" | "promotions.coupon.updated" | "promotions.coupon.archived" | "inventory.variant_threshold.updated" | "inventory.variant_threshold.deleted" | "inventory.material_threshold.updated" | "inventory.material_threshold.deleted";
+        AuditAction: "team.invitation.created" | "team.invitation.accepted" | "team.invitation.delivery_failed" | "team.member.role_changed" | "team.member.removed" | "promotions.coupon.created" | "promotions.coupon.updated" | "promotions.coupon.archived" | "inventory.variant_threshold.updated" | "inventory.variant_threshold.deleted" | "inventory.material_threshold.updated" | "inventory.material_threshold.deleted";
         AuditEntityType: "invitation" | "membership" | "coupon" | "variant_stock_threshold" | "material_stock_threshold";
     };
     requestBodies: never;
