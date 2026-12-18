@@ -276,7 +276,7 @@ description: "Lista de tarefas da Etapa 5 — Produtos e variantes"
 - [X] T083 [P] Revisar acessibilidade: rótulos, `aria-invalid`/`aria-describedby`, `role="alert"` no erro geral, região `aria-live` única por página, foco devolvido ao fechar diálogos ou ao título quando a ação de origem sumir (variante arquivada, produto indisponível)
 - [X] T084 Executar os gates da CI em `frontend/` (`npm ci`, `npm run lint`, `npm run format:check`, `npm test`, `npm run api:generate`, `git ls-files --error-unmatch` dos tipos gerados, `git diff --exit-code -- src/api/generated` após versionar os tipos, `npm run build`) e corrigir o que falhar dentro do escopo
 - [X] T085 Executar o roteiro de `specs/003-produtos-variantes/quickstart.md` contra o backend local e registrar o resultado de cada linha
-- [ ] T086 Atualizar `docs/frontend_admin_plano.md`: linha da Etapa 5 (inclui categorias do produto e a correção da Etapa 4), seção "Evidências da etapa 5" com gates e roteiro, e marcar a etapa concluída só após o aceite
+- [X] T086 Atualizar `docs/frontend_admin_plano.md`: linha da Etapa 5 (inclui categorias do produto e a correção da Etapa 4), seção "Evidências da etapa 5" com gates e roteiro, e marcar a etapa concluída só após o aceite
 
 - [X] T087 Antes do PR, comparar `docs/openapi-admin-*.yaml` e os ADRs copiados com a `main` do backend (`../fdc_backend`): se a descrição duplicada do login já tiver sido corrigida na origem, copiar de novo `docs/openapi-admin-identity.yaml`, rodar `npm run api:generate` em `frontend/` e confirmar que não há diferença nos tipos; senão, registrar o ajuste local no relato final e em "Evidências da etapa 5" de `docs/frontend_admin_plano.md` (princípio II)
 ---
