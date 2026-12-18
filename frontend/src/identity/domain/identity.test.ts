@@ -104,6 +104,7 @@ describe('roleLabel', () => {
       inventory_manager: 'Gestor de estoque',
       procurement_manager: 'Gestor de compras',
       customer_manager: 'Gestor de clientes',
+      production_manager: 'Gestor de produção',
       auditor: 'Auditor',
     }
     for (const [role, label] of Object.entries(labels)) {

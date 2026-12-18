@@ -8,6 +8,7 @@ export type Role =
   | 'inventory_manager'
   | 'procurement_manager'
   | 'customer_manager'
+  | 'production_manager'
   | 'auditor'
 
 export interface IdentityUser {
