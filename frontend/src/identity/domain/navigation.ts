@@ -24,6 +24,12 @@ export const ADMIN_AREAS: readonly AdminArea[] = [
     href: '/produtos',
     requiredPermission: 'catalog.products.read',
   },
+  {
+    id: 'materials',
+    label: 'Materiais',
+    href: '/materiais',
+    requiredPermission: 'materials.read',
+  },
 ]
 
 /** Orienta a navegação pelas permissões; a decisão final é do backend. */

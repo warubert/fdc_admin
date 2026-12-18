@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start --hostname localhost --port 5173",
     "test": "vitest run",
-    "api:generate": "openapi-typescript ../docs/openapi-admin-identity.yaml -o src/api/generated/identity.ts && openapi-typescript ../docs/openapi-admin-catalog.yaml -o src/api/generated/catalog.ts && openapi-typescript ../docs/openapi-admin-inventory.yaml -o src/api/generated/inventory.ts",
+    "api:generate": "openapi-typescript ../docs/openapi-admin-identity.yaml -o src/api/generated/identity.ts && openapi-typescript ../docs/openapi-admin-catalog.yaml -o src/api/generated/catalog.ts && openapi-typescript ../docs/openapi-admin-inventory.yaml -o src/api/generated/inventory.ts && openapi-typescript ../docs/openapi-admin-materials.yaml -o src/api/generated/materials.ts",
     "lint": "oxlint && eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

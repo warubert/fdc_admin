@@ -61,7 +61,7 @@ facção, lote e número de série, e contabilidade ou fiscal.
 | 5.1 Sincronização com o escopo industrial (concluída) | Trazer do backend os contratos e ADRs novos ou alterados (identidade, estoque v1.3.0, matérias-primas v1.2.0, recursos, engenharia, custeio e produção; ADRs 018 a 023 e as emendas aos ADRs 001, 003, 007, 008, 012 e 015), resolver a colisão de numeração do ADR-017 e regenerar os tipos. Aceitar o papel `production_manager` ("Gestor de produção"). | Uma membership com `production_manager` entra no painel; contratos e tipos gerados estão em dia com o backend e são versionados juntos; testes, lint e build passam.                                   |
 | 6. Preços (concluída)                                 | Consultar e definir preço por variante, sem usar ponto flutuante para transporte ou cálculo.                                                                                                                                                                                                                                                               | Valor em BRL chega à API como string exata, com até duas casas decimais.                                                                                                                               |
 | 7. Estoque (concluída)                                | Exibir saldo e histórico; registrar entrada, saída e ajuste com motivo. O histórico mostra também os movimentos gerados pela produção (`production_output` e estorno), que não podem ser registrados à mão.                                                                                                                                                | Movimento usa chave de idempotência e saldo/histórico são atualizados após confirmação.                                                                                                                |
-| 8. Matérias-primas                                    | Categorias de material; materiais com unidade-base, ativação e inativação; conversões de unidade.                                                                                                                                                                                                                                                          | Quantidades e fatores com até seis casas decimais chegam à API como strings exatas; conflitos de conversão em uso são exibidos.                                                                        |
+| 8. Matérias-primas (concluída)                        | Categorias de material; materiais com unidade-base, ativação e inativação; conversões de unidade.                                                                                                                                                                                                                                                          | Quantidades e fatores com até seis casas decimais chegam à API como strings exatas; conflitos de conversão em uso são exibidos.                                                                        |
 | 9. Estoque de materiais                               | Saldo, histórico e movimentos manuais na unidade escolhida; disponibilidade com as reservas ativas da produção.                                                                                                                                                                                                                                            | Movimento usa chave de idempotência; motivos da produção aparecem no histórico, mas não no registro manual; disponibilidade negativa é exibida sem erro.                                               |
 | 10. Recursos produtivos                               | Funções, colaboradores, centros de trabalho e máquinas, com ativação e inativação; histórico de taxas, inclusão de taxa com vigência e cancelamento de taxa futura.                                                                                                                                                                                        | Dados de colaboradores só aparecem com `resources.employees.read`; taxas sobrepostas e recursos estrangeiros são tratados conforme a API.                                                              |
 | 11. Ficha técnica e roteiro                           | Na variante: versões da ficha, rascunho vazio, revisão ou cópia de outra variante; itens (material, quantidade, unidade e perda planejada) e operações (sequência, centro de trabalho, máquina, preparação e tempo por unidade); aprovação e obsolescência.                                                                                                | Versão aprovada não é editável; a vigente é destacada; material ou recurso inativo é recusado com a mensagem da API. Variante sem ficha continua vendável.                                             |
@@ -480,7 +480,7 @@ ou dependência mudou. Nenhum módulo de `frontend/src/inventory/` nem
 ou `Intl.NumberFormat`; as datas usam `Intl.DateTimeFormat` com o fuso
 `America/Sao_Paulo`.
 
-Decisões autônomas D1 a D15 em
+Decisões autônomas D1 a D17 em
 [`decisoes-autonomas.md`](../specs/005-estoque-variantes/decisoes-autonomas.md).
 As principais: o `409` do registro é um conflito genérico (não distingue saldo
 insuficiente, estouro e chave reutilizada); no custo, um único ponto seguido de
@@ -542,6 +542,107 @@ inteiro (17 de 17).
 Aceite: em 18/12/2026, o lojista aprovou a etapa 7 com base no roteiro acima
 (17 de 17 linhas com o backend da `main`, inclusive o custo unitário e a
 correção da saída após a troca de loja), sem apontar problemas.
+
+### Evidências da etapa 8
+
+Especificação, plano e tarefas em
+[`specs/006-materias-primas/`](../specs/006-materias-primas/). A área
+"Materiais" tem três rotas: `/materiais` (lista paginada de 25, com filtro
+"Todos/Ativos/Inativos" em `?pagina=N&estado=ativo|inativo` e criação de
+material), `/materiais/[materialId]` (dados, edição de nome e categoria,
+inativação e reativação com confirmação e a seção "Unidades e conversões") e
+`/materiais/categorias` (listar, criar, renomear e excluir categorias de
+material). A unidade-base é escolhida na criação (agrupada por dimensão), nunca
+é enviada na edição e aparece como texto somente leitura. Os fatores de
+conversão vêm do servidor como texto decimal exato e são exibidos por
+manipulação de texto ("1 cm = 0,01 m", "1 kg = 1.000 g"); habilitar uma
+unidade compatível envia só o código (`{"unit_code":"cm"}`), e remover uma
+conversão em uso mostra a explicação do `409` mantendo a conversão. O domínio
+`frontend/src/materials/` tem os slices `materialCategories` e `materials`,
+limpos na troca de loja e no fim da sessão; a página do material volta a
+`/materiais` após a troca de loja, inclusive quando a nova loja não tem
+`materials.read`.
+
+Ajuste do aceite: o contrato não aceita fatores do cliente e a etapa não
+registra quantidades. O aceite "quantidades e fatores com até seis casas chegam à
+API como strings exatas" se cumpre nesta etapa pela exibição exata dos fatores e
+pelo analisador `parseMaterialQuantityInput` (formato brasileiro, até seis casas,
+modos `positive` e `signed`, zero e ponto ambíguo recusados), coberto por testes e
+sem uso em tela; o envio de quantidades fica para as etapas 9 e 11. Os tipos do
+contrato de matérias-primas (v1.2.0, inalterado) passaram a ser gerados em
+`src/api/generated/materials.ts`, versionados e verificados na CI e nas
+instruções do frontend.
+
+Gates da CI em `frontend/` (Node 24.13.1), última rodada: `npm ci` (conferido
+com `--dry-run`, para não apagar `node_modules`), `lint`, `format:check`,
+`npm test` (147 arquivos, 2.014 testes; antes da etapa eram 123 arquivos e 1.665
+testes), `api:generate` sem alterar os tipos gerados (`materials.ts` idêntico por
+`sha256sum`; `git diff` sem diferença nos três tipos já versionados),
+`git ls-files --error-unmatch` dos quatro tipos e `build` (rotas `/materiais`,
+`/materiais/categorias` e `/materiais/[materialId]` listadas). Nenhum contrato,
+migration ou dependência mudou. Nenhum módulo de `frontend/src/materials/` usa
+`console`, `Number(`, `parseFloat`, `parseInt`, `toFixed` ou `Intl.NumberFormat`.
+
+Decisões autônomas D1 a D15 em
+[`decisoes-autonomas.md`](../specs/006-materias-primas/decisoes-autonomas.md).
+As principais: rótulos de unidade próprios em português (a dimensão vem da API);
+zeros à direita do fator removidos só na exibição; teto de 1.000 categorias no
+índice do formulário; `404` na edição do material recarrega índice e material;
+a unidade-base é montada a partir do material (D16) e a lista de materiais
+descarta o sinal de volta à lista (D17).
+
+Em 18/12/2026 o roteiro de
+[`quickstart.md`](../specs/006-materias-primas/quickstart.md) foi executado com
+Playwright no Chrome headless, contra o `next dev` em `http://localhost:5173` e o
+backend local da `main` (`e6e40c3`) em `http://localhost:3000`, com as contas A e B
+da etapa 3 (lojas Alfa e Beta). Resultado: 19 de 19 linhas passaram. Os dados
+criados usam o sufixo `QA81468`; a primeira execução, que encontrou os defeitos
+abaixo, deixou dados com o sufixo `QA87354`.
+
+| #   | Resultado                                                                                                                                 |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Item "Materiais" na navegação; lista exibida.                                                                                             |
+| 2   | Sem categorias (resposta de categorias simulada vazia, porque a Alfa já tinha categorias): orientação com link e sem "Criar material".    |
+| 3   | Três categorias criadas; nome repetido com outra caixa recusado junto ao campo, dados mantidos.                                           |
+| 4   | Renomeação com `PUT {"name": ...}`.                                                                                                       |
+| 5   | `POST` com `name`, `category_id` e `base_unit: "m"`; página do material com "1 m = 1 m" marcada "Unidade-base", sem "Remover".            |
+| 6   | Só "Centímetro (cm)" oferecida; corpo `{"unit_code":"cm"}`; "1 cm = 0,01 m".                                                              |
+| 7   | Material em kg com grama habilitada: "1 g = 0,001 kg".                                                                                    |
+| 8   | Material em unidade: sem "Habilitar unidade"; "Não há outras unidades compatíveis com a unidade-base.".                                   |
+| 9   | Remoção de cm com confirmação; `DELETE .../conversions/cm`; "Unidade removida.".                                                          |
+| 10  | cm habilitada de novo; entrada de 150 cm pela API de estoque (`201`); remoção recusada com a mensagem de unidade em uso; cm permanece.    |
+| 11  | Categoria com materiais recusada ("Só é possível excluir categorias sem materiais."); categoria vazia excluída.                           |
+| 12  | Edição com `PUT {name, category_id}` sem `base_unit`; unidade-base só como texto.                                                         |
+| 13  | Inativar e reativar com confirmação; filtro "Inativos" mostra o material.                                                                 |
+| 14  | Recarga mantém material, conversões e filtro do endereço; id inválido (sem consulta) e inexistente: "Este material não está disponível.". |
+| 15  | Conta B (auditor): lista, página com conversões e categorias, sem ações de escrita.                                                       |
+| 16  | Conta A na Beta (`catalog_manager`, sem `materials.read`): sem "Materiais"; endereço direto com acesso negado e nenhuma consulta.         |
+| 17  | Consultas de materiais atrasadas 3 s e troca para a Beta na página do material: volta a `/materiais`, sem dados da Alfa.                  |
+| 18  | 320 px: lista, página do material carregada, diálogo de edição e categorias sem rolagem horizontal.                                       |
+| 19  | 58 linhas de console, nenhuma com token, senha ou cabeçalho `Authorization`.                                                              |
+
+Defeitos encontrados na primeira execução e corrigidos com teste antes da
+segunda:
+
+- **Unidade-base ausente da seção de conversões (linha 5).** O backend devolve em
+  `conversions` só as unidades habilitadas, sem a base (consulta com
+  `NOT is_base`), embora o contrato descreva a lista como "conversões
+  permitidas". A seção passou a montar a linha da base a partir do `base_unit` do
+  material, com fator 1 (ADR-007), sem duplicá-la se o servidor a incluir
+  (`conversionRows`, D16). Vale alinhar a descrição do contrato com o backend.
+- **Primeira página de material aberta pela lista voltava à lista (linha 15).** A
+  seleção da loja no login emite a troca de loja, que liga o sinal de "voltar à
+  lista"; a lista não o descartava, e a primeira página de detalhe aberta depois
+  saía para `/materiais`. A lista de materiais passou a descartar o sinal (D17).
+  **O mesmo defeito existe na página do produto** (e, por ela, na de estoque da
+  variante), anterior a esta etapa: logo após entrar, abrir um produto pela lista
+  volta a `/produtos` na primeira vez. Não foi corrigido aqui por estar fora do
+  escopo da etapa 8.
+
+Aceite: em 18/12/2026, o lojista aprovou a etapa 8 com base no roteiro acima
+(19 de 19 linhas com o backend da `main`, inclusive as correções da unidade-base
+na seção de conversões e do sinal de volta à lista), sem apontar problemas. O
+defeito equivalente da página do produto segue pendente, fora desta etapa.
 
 ## Regras importantes
 

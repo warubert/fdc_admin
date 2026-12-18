@@ -7,6 +7,8 @@ import { createFakeProductGateway } from '../../../catalog/application/testing/f
 import { createFakeVariantGateway } from '../../../catalog/application/testing/fakeVariantGateway'
 import { createFakePriceGateway } from '../../../pricing/application/testing/fakePriceGateway'
 import { createFakeStockGateway } from '../../../inventory/application/testing/fakeStockGateway'
+import { createFakeMaterialCategoryGateway } from '../../../materials/application/testing/fakeMaterialCategoryGateway'
+import { createFakeMaterialGateway } from '../../../materials/application/testing/fakeMaterialGateway'
 import { createFakeIdentityGateway } from './fakeIdentityGateway'
 
 /** Gerador determinístico de chaves de idempotência para testes: `key-1`, `key-2`… */
@@ -28,6 +30,8 @@ export function createRecordingStore(overrides: Partial<StoreDeps> = {}) {
     variantGateway: createFakeVariantGateway(),
     priceGateway: createFakePriceGateway(),
     stockGateway: createFakeStockGateway(),
+    materialCategoryGateway: createFakeMaterialCategoryGateway(),
+    materialGateway: createFakeMaterialGateway(),
     newIdempotencyKey: sequentialKeys(),
     ...overrides,
   }
