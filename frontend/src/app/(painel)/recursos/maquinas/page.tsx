@@ -1,0 +1,22 @@
+import { Suspense } from 'react'
+import { ResourcesNav } from '../../../../resources/ui/ResourcesNav'
+import { RESOURCE_MESSAGE_CLASS } from '../../../../resources/ui/resourcesStyles'
+import { MachinesScreen } from '../../../../resources/ui/MachinesScreen'
+
+export default function MachinesPage() {
+  return (
+    <>
+      <ResourcesNav />
+      {/* `useSearchParams` (página e filtro no endereço) exige uma fronteira de Suspense. */}
+      <Suspense
+        fallback={
+          <p className={RESOURCE_MESSAGE_CLASS} role="status">
+            Carregando…
+          </p>
+        }
+      >
+        <MachinesScreen />
+      </Suspense>
+    </>
+  )
+}

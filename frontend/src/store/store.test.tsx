@@ -29,6 +29,13 @@ import {
   createFakeMaterialGateway,
   material,
 } from '../materials/application/testing/fakeMaterialGateway'
+import { loadWorkCenterPage } from '../resources/application/workCenterThunks'
+import {
+  createFakeWorkCenterGateway,
+  okResult as resourcesOk,
+  workCenter,
+} from '../resources/application/testing/fakeResourceGateways'
+import { initialWorkCentersState } from '../resources/state/workCentersSlice'
 import { loadVariantPrice } from '../pricing/application/priceThunks'
 import {
   createFakePriceGateway,
@@ -72,15 +79,20 @@ describe('Redux store', () => {
     expect(first).not.toBe(second)
     expect(Object.keys(first.getState()).sort()).toEqual([
       'categories',
+      'employees',
       'identity',
+      'jobFunctions',
+      'machines',
       'materialCategories',
       'materialStock',
       'materials',
       'prices',
       'products',
+      'resourceRates',
       'session',
       'stock',
       'variants',
+      'workCenters',
     ])
   })
 
@@ -128,6 +140,28 @@ describe('Redux store', () => {
     expect(materialCategoryGateway.calls.list).toHaveLength(1)
     expect(store.getState().materials.page.items).toEqual([material()])
     expect(store.getState().materialCategories.page.items).toEqual([materialCategory('mc-1')])
+  })
+
+  it('registra o slice de centros de trabalho, usa o gateway injetado e limpa na troca de loja', async () => {
+    const workCenterGateway = createFakeWorkCenterGateway({ list: resourcesOk([workCenter()]) })
+    const store = makeStore({ workCenterGateway })
+    expect(store.getState().workCenters).toEqual(initialWorkCentersState)
+    await store.dispatch(loadWorkCenterPage({ page: 1, status: null }))
+    expect(workCenterGateway.calls.list).toHaveLength(1)
+    expect(store.getState().workCenters.list.items).toEqual([workCenter()])
+    store.dispatch(tenantContextReset({ reason: 'switch' }))
+    expect(store.getState().workCenters.list.items).toEqual([])
+    expect(store.getState().workCenters.listRequired).toBe(true)
+  })
+
+  it('sem injeção, o gateway de centros usa o mesmo token da identidade', async () => {
+    const calls = stubApi({ refresh: 200 })
+    const store = makeStore()
+    await store.dispatch(login({ email: 'pessoa@example.test', password: 'senha' }))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    calls.length = 0
+    await store.dispatch(loadWorkCenterPage({ page: 1, status: null }))
+    expect(calls).toEqual(['/api/v1/admin/resources/work-centers Bearer new-token'])
   })
 
   it('gera chaves de idempotência únicas por padrão', () => {
@@ -325,7 +359,8 @@ function stubApi({ refresh }: { refresh: 200 | 401 }) {
       if (
         (path === '/api/v1/admin/catalog/categories' ||
           path === '/api/v1/admin/catalog/products' ||
-          path === '/api/v1/admin/catalog/products/p1/variants') &&
+          path === '/api/v1/admin/catalog/products/p1/variants' ||
+          path === '/api/v1/admin/resources/work-centers') &&
         auth === 'Bearer new-token'
       ) {
         return Response.json([])

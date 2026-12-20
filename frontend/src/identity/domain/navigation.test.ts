@@ -67,6 +67,45 @@ describe('área "Materiais"', () => {
   })
 })
 
+describe('área "Recursos"', () => {
+  it('leva a /recursos, aceita qualquer das duas leituras e vem depois de "Materiais"', () => {
+    expect(area('resources')).toEqual({
+      id: 'resources',
+      label: 'Recursos',
+      href: '/recursos',
+      anyOfPermissions: ['resources.read', 'resources.employees.read'],
+    })
+    const ids = ADMIN_AREAS.map((item) => item.id)
+    expect(ids.indexOf('resources')).toBe(ids.indexOf('materials') + 1)
+  })
+
+  it.each([['resources.read'], ['resources.employees.read'], ['resources.read', 'materials.read']])(
+    'aparece com %s',
+    (...permissions) => {
+      expect(navigationAreas(membership(permissions)).map((item) => item.id)).toContain('resources')
+    },
+  )
+
+  it('some sem nenhuma das duas permissões', () => {
+    expect(
+      navigationAreas(membership(['materials.read', 'resources.manage'])).map((item) => item.id),
+    ).not.toContain('resources')
+  })
+
+  it('fica ativa em /recursos e nas sub-rotas, sem confundir prefixos', () => {
+    const resources = area('resources')
+    for (const path of ['/recursos', '/recursos/centros', '/recursos/centros/x']) {
+      expect(isAreaActive(resources, path)).toBe(true)
+    }
+    expect(isAreaActive(resources, '/recursosx')).toBe(false)
+  })
+
+  it('as áreas existentes seguem exigindo a permissão única', () => {
+    const only = navigationAreas(membership(['resources.read'])).map((item) => item.id)
+    expect(only).toEqual(['overview', 'resources'])
+  })
+})
+
 describe('isAreaActive', () => {
   it('marca a área na própria rota e nas sub-rotas', () => {
     expect(isAreaActive(area('products'), '/produtos')).toBe(true)

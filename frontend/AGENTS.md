@@ -170,7 +170,7 @@ npm run lint
 npm run format:check
 npm test
 npm run api:generate
-git ls-files --error-unmatch src/api/generated/identity.ts src/api/generated/catalog.ts src/api/generated/inventory.ts src/api/generated/materials.ts
+git ls-files --error-unmatch src/api/generated/identity.ts src/api/generated/catalog.ts src/api/generated/inventory.ts src/api/generated/materials.ts src/api/generated/resources.ts
 git diff --exit-code -- src/api/generated
 npm run build
 ```
