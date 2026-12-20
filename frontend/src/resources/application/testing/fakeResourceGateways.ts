@@ -27,9 +27,9 @@ export const failResult = (
   error: reason ? { kind, reason } : { kind },
 })
 
-type Fn = (...args: never[]) => Promise<Result<unknown>>
+export type Fn = (...args: never[]) => Promise<{ ok: boolean }>
 
-type Responders<G> = {
+export type Responders<G> = {
   [K in keyof G]: G[K] extends (...args: infer A) => Promise<infer R>
     ? R | Promise<R> | ((...args: A) => R | Promise<R>)
     : never
@@ -42,7 +42,7 @@ export type FakeGateway<G> = G & {
   respond<K extends keyof G>(method: K, responder: Responders<G>[K]): void
 }
 
-function createFake<G extends { [K in keyof G]: Fn }>(
+export function createFake<G extends { [K in keyof G]: Fn }>(
   defaults: Responders<G>,
   overrides: Partial<Responders<G>>,
 ): FakeGateway<G> {

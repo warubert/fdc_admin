@@ -64,7 +64,7 @@ facção, lote e número de série, e contabilidade ou fiscal.
 | 8. Matérias-primas (concluída)                        | Categorias de material; materiais com unidade-base, ativação e inativação; conversões de unidade.                                                                                                                                                                                                                                                          | Quantidades e fatores com até seis casas decimais chegam à API como strings exatas; conflitos de conversão em uso são exibidos.                                                                        |
 | 9. Estoque de materiais (concluída)                   | Saldo, histórico e movimentos manuais na unidade escolhida; disponibilidade com as reservas ativas da produção.                                                                                                                                                                                                                                            | Movimento usa chave de idempotência; motivos da produção aparecem no histórico, mas não no registro manual; disponibilidade negativa é exibida sem erro.                                               |
 | 10. Recursos produtivos (concluída)                   | Funções, colaboradores, centros de trabalho e máquinas, com ativação e inativação; histórico de taxas, inclusão de taxa com vigência e cancelamento de taxa futura.                                                                                                                                                                                        | Dados de colaboradores só aparecem com `resources.employees.read`; taxas sobrepostas e recursos estrangeiros são tratados conforme a API.                                                              |
-| 11. Ficha técnica e roteiro                           | Na variante: versões da ficha, rascunho vazio, revisão ou cópia de outra variante; itens (material, quantidade, unidade e perda planejada) e operações (sequência, centro de trabalho, máquina, preparação e tempo por unidade); aprovação e obsolescência.                                                                                                | Versão aprovada não é editável; a vigente é destacada; material ou recurso inativo é recusado com a mensagem da API. Variante sem ficha continua vendável.                                             |
+| 11. Ficha técnica e roteiro (concluída)               | Na variante: versões da ficha, rascunho vazio, revisão ou cópia de outra variante; itens (material, quantidade, unidade e perda planejada) e operações (sequência, centro de trabalho, máquina, preparação e tempo por unidade); aprovação e obsolescência.                                                                                                | Versão aprovada não é editável; a vigente é destacada; material ou recurso inativo é recusado com mensagem em português. Variante sem ficha continua vendável.                                         |
 | 12. Custos e valorização                              | Estoque valorizado (total, por variante e por material), valorização inicial e reavaliação; taxa de overhead por vigência; custo estimado com composição e pendências, fixação e histórico do custo padrão; resumo por produto com menor/maior custo e margem.                                                                                             | Custo e margem só aparecem com as permissões de custo; custo incompleto é exibido como tal, nunca como zero; custos unitários com seis casas e valores em BRL com duas, sem arredondamento no cliente. |
 | 13. Produção                                          | Ordens: rascunho, atualização da ficha, planejamento, disponibilidade de materiais, liberação com reserva, cancelamento; iniciar, pausar e retomar ordem e operações; apontamentos de consumo, perda, mão de obra, máquina e refugo com estorno; entregas de peças boas; conclusão e encerramento.                                                         | Toda mutação usa chave de idempotência e não é repetida automaticamente; transições inválidas e falta de material são exibidas conforme a API; a entrada de acabado aparece no estoque da variante.    |
 | 14. Custo real e relatórios                           | Custo real provisório ou congelado da ordem, variação padrão × real por componente, relatórios de custo por ordem e por variante e de produção por dia e variante.                                                                                                                                                                                         | Paginação limitada respeitada; relatórios exigem as permissões de custo e produção.                                                                                                                    |
@@ -787,6 +787,107 @@ materiais e de centros. Não foi alterado aqui.
 Aceite: em 20/12/2026, o lojista aprovou a etapa 10 com base no roteiro acima
 (20 de 20 linhas com o backend da `main`), sem apontar problemas.
 
+### Evidências da etapa 11
+
+Especificação, plano e tarefas em
+[`specs/009-ficha-tecnica-roteiro/`](../specs/009-ficha-tecnica-roteiro/). A
+ficha técnica e o roteiro ficam em cada variante: a página do produto ganha a
+coluna "Ficha técnica" (link "Ficha técnica de {SKU}", só com
+`catalog.products.read` + `engineering.read`, sem consulta extra), e há duas
+rotas novas:
+`/produtos/[produtoId]/variantes/[varianteId]/ficha-tecnica` (variante, versão
+vigente e lista de versões, 25 por página em `?pagina=N`) e
+`/produtos/[produtoId]/variantes/[varianteId]/ficha-tecnica/[versaoId]` (itens e
+operações da versão). Com `engineering.manage`: rascunho vazio, revisão de
+qualquer versão da variante e cópia de qualquer versão de outra variante
+(produto → variante → versão), cada intenção com uma `Idempotency-Key`
+reutilizada só com o mesmo corpo; itens, operações e observação do rascunho
+editados por diálogos que salvam na hora o conteúdo inteiro com o número de
+edição lido (`PUT`); aprovar, tornar obsoleta a vigente e excluir o rascunho,
+com confirmação. Aprovadas e obsoletas são somente leitura. `PUT` e aprovação
+nunca são repetidos (recusa por edição desatualizada e resultado incerto
+oferecem "Recarregar versão"); nenhuma escrita é repetida sozinha, nem após
+`401`. Quantidades, perdas e tempos são texto decimal exato (entrada por
+`parseDecimalInput`, exibição por `formatDecimalText`); a necessidade bruta e a
+quantidade na unidade-base são sempre as do servidor. O domínio
+`frontend/src/engineering/` tem os slices `specifications` e
+`specificationReferences`, limpos na troca de loja e no fim da sessão; as duas
+páginas voltam a `/produtos` após a troca. Autores das versões não são
+exibidos. Decisões autônomas (D1 a D17) em
+[`decisoes-autonomas.md`](../specs/009-ficha-tecnica-roteiro/decisoes-autonomas.md).
+
+Gates em `frontend/` (Node 24.13.1, do `.nvmrc`), em 20/12/2026: `npm ci
+--dry-run` sem erro; `npm run lint` sem problemas; `npm run format:check` sem
+diferenças; `npm test` com 241 arquivos e 3.761 testes passando; `npm run
+api:generate` regenera `src/api/generated/engineering.ts` byte a byte (mesmo
+SHA-256 antes e depois) e não altera os cinco tipos anteriores; `git ls-files
+--error-unmatch` encontra os seis arquivos de tipos gerados (`engineering.ts`
+com `git add -N`, sem commit, como em `resources.ts`; por isso `git diff
+--exit-code -- src/api/generated` mostra só esse arquivo como novo); `npm run
+build` lista as rotas `.../variantes/[varianteId]/ficha-tecnica` e
+`.../ficha-tecnica/[versaoId]`. Varredura de proibidos em
+`frontend/src/engineering` (fora de testes): nenhuma ocorrência de `console.`,
+`Number(`, `parseFloat`, `parseInt`, `toFixed` ou `Intl.NumberFormat`. Revisão
+de 320 px por inspeção: versões, itens e operações usam as classes de tabela
+compartilhadas com cartões em tela estreita (`data-label` em todas as células)
+e os diálogos usam o tamanho dos de materiais.
+
+Em 20/12/2026 o roteiro de
+[`quickstart.md`](../specs/009-ficha-tecnica-roteiro/quickstart.md) foi executado com
+Playwright no Chrome headless, contra o `next dev` em `http://localhost:5173` e o
+backend local da `main` (`e6e40c3`) em `http://localhost:3000`, na base dedicada
+`fdc_admin_stage3`, com as contas A e B da etapa 3 (lojas Alfa e Beta). Resultado:
+24 de 24 linhas passaram. Os dados foram criados pela API com o sufixo `QA86082`; uma
+primeira execução, interrompida por um seletor do próprio script, deixou dados com o
+sufixo `QA78271`. Antes da execução, as senhas das duas contas foram redefinidas pelo
+fluxo de recuperação do backend (MailCatcher local), porque o arquivo de credenciais
+fora do repositório tinha se perdido. Mudanças "em outra aba" (inativação de material
+e de centro, edição concorrente) foram feitas pela API durante o roteiro.
+
+| #   | Resultado                                                                                                                                                                                                                   |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Página do produto com a coluna "Ficha técnica" e o link por variante; nenhuma requisição de engenharia.                                                                                                                     |
+| 2   | Variante sem ficha: "Esta variante não tem ficha técnica vigente. Ela continua podendo ser vendida." e "Nenhuma versão cadastrada.".                                                                                        |
+| 3   | Um `POST` com `Idempotency-Key` UUID e corpo `{"source_version_id":null,"notes":null}`; "Versão 1", "Rascunho criado.".                                                                                                     |
+| 4   | `PUT` com `revision` 1 e item `{"quantity":"1.5","unit":"m","planned_loss_percent":"5"}`; necessidade bruta do servidor "1,575 m".                                                                                          |
+| 5   | Material repetido recusado no campo ("Este material já está na ficha."); nenhum `PUT`.                                                                                                                                      |
+| 6   | Segundo item e operação 10 com centro e máquina: dois `PUT`s, cada um com o conteúdo inteiro.                                                                                                                               |
+| 7   | Trocar o centro limpou a máquina de outro centro; descarte confirmado, nada enviado.                                                                                                                                        |
+| 8   | Quantidades `0`, `-1`, `1,1234567`, `abc`, perda `100`, sequência repetida e tempos 0/0 bloqueados no campo; nenhum `PUT`.                                                                                                  |
+| 9   | Material inativado durante a edição: `409` `inactive_reference` com a mensagem no diálogo; dados digitados mantidos.                                                                                                        |
+| 10  | Edição concorrente: "Esta versão foi alterada em outro lugar…" com "Recarregar versão", que mostrou o conteúdo atual.                                                                                                       |
+| 11  | `POST .../approve` com `{"revision":5}`; "Aprovada — vigente", sem ações de edição e com a nota de imutabilidade.                                                                                                           |
+| 12  | "Criar revisão": versão 2 "Rascunho", origem "Revisão", com os itens copiados.                                                                                                                                              |
+| 13  | Centro inativado antes de aprovar: `409` `inactive_reference` com a mensagem; rascunho continua editável.                                                                                                                   |
+| 14  | Centro reativado: versão 2 aprovada e vigente; versão 1 "Obsoleta" na lista.                                                                                                                                                |
+| 15  | Cópia para a variante de outro produto: vigente no topo ("Versão 2 — Aprovada · Vigente"); cópia da versão obsoleta criada com origem "Cópia".                                                                              |
+| 16  | Rascunho excluído com confirmação ("Rascunho excluído."); a criação seguinte recebeu o número 2.                                                                                                                            |
+| 17  | Vigente tornada obsoleta: variante sem vigente, mensagem de variante vendável; estoque e preço da variante continuam acessíveis.                                                                                            |
+| 18  | Resposta do `POST` de criação perdida depois de gravado: aviso de resultado incerto; "Tentar de novo" com a mesma chave e o mesmo corpo; uma única versão.                                                                  |
+| 19  | Conta B (auditor): ficha e versão consultadas sem nenhuma ação de escrita.                                                                                                                                                  |
+| 20  | Conta A na Beta (`catalog_manager`): endereço direto com acesso negado e nenhuma consulta de engenharia. A Beta não tem produtos, então a ausência da coluna foi coberta só pelos testes automatizados (`rolePermissions`). |
+| 21  | Consultas de engenharia atrasadas 3 s e troca para a Beta na página da versão: volta a `/produtos`, sem dados da Alfa.                                                                                                      |
+| 22  | Id inválido (sem consulta) e variante inexistente: "Esta variante não está disponível."; versão de outra variante: "Esta versão não está disponível.".                                                                      |
+| 23  | 320 px: ficha, versão e diálogo de item sem rolagem horizontal.                                                                                                                                                             |
+| 24  | 97 linhas de console, nenhuma com senha, e-mail, token ou cabeçalho `Authorization`.                                                                                                                                        |
+
+Observação: no roteiro, a recusa por referência inativa exibiu a mensagem da API, em
+inglês. A pedido do lojista (20/12/2026), o painel passou a exibir texto próprio:
+"A ficha usa um material, centro de trabalho ou máquina inativo. Troque a referência ou reative o cadastro e tente de novo."
+A mensagem da API não é mais guardada nem exibida; testes atualizados primeiro (decisão D19).
+O roteiro foi repetido em seguida (sufixo `QA55894`): 24 de 24 linhas, com as linhas 9 e 13
+exibindo o texto em português e nenhuma ocorrência da mensagem em inglês. Na mesma revisão, o
+teste `ProductDetailScreen.specification.test.tsx` passou a usar portas falsas de preço, estoque e
+categorias, porque fazia chamadas HTTP reais e falhava com o backend local no ar (D20). Gates
+depois da mudança: `tsc` sem erros, `npm run lint` com saída 0 (oito avisos
+`only-export-components` em `src/engineering/ui/testing/renderEngineering.tsx`, que não bloqueiam),
+`format:check` sem diferenças, `npm test` com 241 arquivos e 3.760 testes passando e `npm run
+build` com as duas rotas.
+
+Aceite: em 20/12/2026, o lojista aprovou a etapa 11 com base no roteiro acima
+(24 de 24 linhas com o backend da `main`), depois de pedir a mensagem de referência
+inativa em português.
+
 ## Regras importantes
 
 - O token bearer de acesso (15 minutos) fica **somente em memória**. A sessão
@@ -847,13 +948,14 @@ Aceite: em 20/12/2026, o lojista aprovou a etapa 10 com base no roteiro acima
    catálogo nem de saldo, então não vê Produtos nem o estoque das variantes. O
    painel decide pelas permissões da sessão; os dois perfis têm testes em
    `frontend/src/inventory/ui/rolePermissions.test.tsx`.
-4. **Leituras do gestor de produção:** o papel `production_manager` recebe
-   recursos, engenharia, custeio, produção e `inventory.costs.read`, mas não
-   leitura de catálogo, materiais nem estoque. As respostas de ficha técnica e
-   de produção trazem apenas identificadores, sem SKU ou nome do material. Sem
-   uma dessas leituras ou campos de exibição no backend, esse perfil não
-   consegue escolher variantes e materiais nem ler as telas das etapas 11 a 14.
-   Combinar com o backend antes da etapa 11.
+4. **Leituras do gestor de produção (resolvido):** o Ciclo 23 do backend
+   (P1-111) deu ao `production_manager` leitura de catálogo, materiais e
+   estoque (`catalog.products.read`, `materials.read` e `inventory.read`), sem
+   escrita nesses contextos. Com isso ele escolhe variantes, materiais, centros
+   e máquinas nas telas da etapa 11 (os testes da ficha técnica cobrem o papel
+   em `frontend/src/engineering/ui/rolePermissions.test.tsx`). As respostas de
+   ficha técnica e de produção continuam trazendo só identificadores; o painel
+   mostra os nomes pelos índices de materiais e de recursos.
 5. **Numeração de ADR (resolvido):** o ADR de estilos do Admin passou a ser o
    ADR-024, porque o backend usou o 017. Como o backend já reserva o ADR-013
    para o frontend (registrado no ADR-014 dele), deve também pular o 024 ao

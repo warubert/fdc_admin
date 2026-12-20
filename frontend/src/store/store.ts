@@ -34,6 +34,10 @@ import { jobFunctionsSlice } from '../resources/state/jobFunctionsSlice'
 import { machinesSlice } from '../resources/state/machinesSlice'
 import { resourceRatesSlice } from '../resources/state/resourceRatesSlice'
 import { workCentersSlice } from '../resources/state/workCentersSlice'
+import type { EngineeringDeps } from '../engineering/application/ports'
+import { createHttpSpecificationGateway } from '../engineering/infrastructure/httpSpecificationGateway'
+import { specificationReferencesSlice } from '../engineering/state/specificationReferencesSlice'
+import { specificationsSlice } from '../engineering/state/specificationsSlice'
 import type { PricingDeps } from '../pricing/application/ports'
 import { createHttpPriceGateway } from '../pricing/infrastructure/httpPriceGateway'
 import { pricesSlice } from '../pricing/state/pricesSlice'
@@ -54,6 +58,8 @@ export const rootReducer = combineSlices(
   jobFunctionsSlice,
   employeesSlice,
   resourceRatesSlice,
+  specificationsSlice,
+  specificationReferencesSlice,
 )
 
 export type RootState = ReturnType<typeof rootReducer>
@@ -65,7 +71,8 @@ export type StoreDeps = IdentityDeps &
   InventoryDeps &
   MaterialsDeps &
   MaterialStockDeps &
-  ResourcesDeps
+  ResourcesDeps &
+  EngineeringDeps
 
 // Cria um store novo por requisição no servidor e por sessão no navegador;
 // nunca compartilhe uma instância global entre usuários.
@@ -97,6 +104,7 @@ export function makeStore(deps: Partial<StoreDeps> = {}) {
     machineGateway: deps.machineGateway ?? createHttpMachineGateway(http),
     jobFunctionGateway: deps.jobFunctionGateway ?? createHttpJobFunctionGateway(http),
     employeeGateway: deps.employeeGateway ?? createHttpEmployeeGateway(http),
+    specificationGateway: deps.specificationGateway ?? createHttpSpecificationGateway(http),
     newIdempotencyKey: deps.newIdempotencyKey ?? (() => crypto.randomUUID()),
   }
 

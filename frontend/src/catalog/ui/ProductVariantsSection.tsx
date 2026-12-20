@@ -1,6 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { selectCanReadSpecifications } from '../../engineering/state/specificationSelectors'
+import { VariantSpecificationCell } from '../../engineering/ui/VariantSpecificationCell'
 import { loadVariantStock } from '../../inventory/application/stockThunks'
 import { selectCanReadStock } from '../../inventory/state/stockSelectors'
 import { VariantStockCell } from '../../inventory/ui/VariantStockCell'
@@ -53,6 +55,7 @@ export function ProductVariantsSection({
   const variants = useAppSelector(selectVariantPage)
   const priceEntries = useAppSelector(selectPriceEntries)
   const canReadStock = useAppSelector(selectCanReadStock)
+  const canReadSpecifications = useAppSelector(selectCanReadSpecifications)
   // Página pedida é estado local; o slice guarda a página carregada (research R12).
   const [page, setPage] = useState(1)
   const [reloads, setReloads] = useState(0)
@@ -192,6 +195,18 @@ export function ProductVariantsSection({
               canReadStock
                 ? (variant) => (
                     <VariantStockCell
+                      key={variant.id}
+                      productId={productId}
+                      variantId={variant.id}
+                      sku={variant.sku}
+                    />
+                  )
+                : undefined
+            }
+            renderSpecification={
+              canReadSpecifications
+                ? (variant) => (
+                    <VariantSpecificationCell
                       key={variant.id}
                       productId={productId}
                       variantId={variant.id}

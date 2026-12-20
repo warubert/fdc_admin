@@ -141,3 +141,34 @@ describe('VariantTable — coluna Estoque', () => {
     expect(headers).toEqual(['SKU', 'Opções', 'Preço', 'Estado'])
   })
 })
+
+describe('VariantTable — coluna Ficha técnica', () => {
+  const renderSpecification: VariantTableProps['renderSpecification'] = (item) => (
+    <td data-label="Ficha técnica">{`ficha de ${item.sku}`}</td>
+  )
+
+  it('com renderSpecification mostra a coluna depois de Estoque e antes de Estado', () => {
+    table({ renderStock: (item) => <td data-label="Estoque">{item.id}</td>, renderSpecification })
+    const headers = screen.getAllByRole('columnheader').map((header) => header.textContent)
+    expect(headers).toEqual(['SKU', 'Opções', 'Preço', 'Estoque', 'Ficha técnica', 'Estado'])
+    const [first] = screen.getAllByRole('row').slice(1)
+    expect(
+      within(first)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual([
+      'CAM-AZUL-M',
+      'Tamanho: M · Cor: Azul',
+      'R$ 129,90',
+      'v1',
+      'ficha de CAM-AZUL-M',
+      'Ativa',
+    ])
+  })
+
+  it('sem renderSpecification nenhuma coluna nova aparece (comportamento atual)', () => {
+    table()
+    const headers = screen.getAllByRole('columnheader').map((header) => header.textContent)
+    expect(headers).toEqual(['SKU', 'Opções', 'Preço', 'Estado'])
+  })
+})
