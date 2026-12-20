@@ -10,6 +10,12 @@ import { createFakeStockGateway } from '../../../inventory/application/testing/f
 import { createFakeMaterialCategoryGateway } from '../../../materials/application/testing/fakeMaterialCategoryGateway'
 import { createFakeMaterialGateway } from '../../../materials/application/testing/fakeMaterialGateway'
 import { createFakeMaterialStockGateway } from '../../../materialStock/application/testing/fakeMaterialStockGateway'
+import {
+  createFakeEmployeeGateway,
+  createFakeJobFunctionGateway,
+  createFakeMachineGateway,
+  createFakeWorkCenterGateway,
+} from '../../../resources/application/testing/fakeResourceGateways'
 import { createFakeIdentityGateway } from './fakeIdentityGateway'
 
 /** Gerador determinístico de chaves de idempotência para testes: `key-1`, `key-2`… */
@@ -34,6 +40,10 @@ export function createRecordingStore(overrides: Partial<StoreDeps> = {}) {
     materialCategoryGateway: createFakeMaterialCategoryGateway(),
     materialGateway: createFakeMaterialGateway(),
     materialStockGateway: createFakeMaterialStockGateway(),
+    workCenterGateway: createFakeWorkCenterGateway(),
+    machineGateway: createFakeMachineGateway(),
+    jobFunctionGateway: createFakeJobFunctionGateway(),
+    employeeGateway: createFakeEmployeeGateway(),
     newIdempotencyKey: sequentialKeys(),
     ...overrides,
   }

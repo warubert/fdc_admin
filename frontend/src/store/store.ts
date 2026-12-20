@@ -24,6 +24,16 @@ import { renewSession } from '../identity/application/thunks'
 import { createHttpIdentityGateway } from '../identity/infrastructure/httpIdentityGateway'
 import { identitySlice } from '../identity/state/identitySlice'
 import { sessionSlice } from '../identity/state/sessionSlice'
+import type { ResourcesDeps } from '../resources/application/ports'
+import { createHttpEmployeeGateway } from '../resources/infrastructure/httpEmployeeGateway'
+import { createHttpJobFunctionGateway } from '../resources/infrastructure/httpJobFunctionGateway'
+import { createHttpMachineGateway } from '../resources/infrastructure/httpMachineGateway'
+import { createHttpWorkCenterGateway } from '../resources/infrastructure/httpWorkCenterGateway'
+import { employeesSlice } from '../resources/state/employeesSlice'
+import { jobFunctionsSlice } from '../resources/state/jobFunctionsSlice'
+import { machinesSlice } from '../resources/state/machinesSlice'
+import { resourceRatesSlice } from '../resources/state/resourceRatesSlice'
+import { workCentersSlice } from '../resources/state/workCentersSlice'
 import type { PricingDeps } from '../pricing/application/ports'
 import { createHttpPriceGateway } from '../pricing/infrastructure/httpPriceGateway'
 import { pricesSlice } from '../pricing/state/pricesSlice'
@@ -39,6 +49,11 @@ export const rootReducer = combineSlices(
   materialCategoriesSlice,
   materialsSlice,
   materialStockSlice,
+  workCentersSlice,
+  machinesSlice,
+  jobFunctionsSlice,
+  employeesSlice,
+  resourceRatesSlice,
 )
 
 export type RootState = ReturnType<typeof rootReducer>
@@ -49,7 +64,8 @@ export type StoreDeps = IdentityDeps &
   PricingDeps &
   InventoryDeps &
   MaterialsDeps &
-  MaterialStockDeps
+  MaterialStockDeps &
+  ResourcesDeps
 
 // Cria um store novo por requisição no servidor e por sessão no navegador;
 // nunca compartilhe uma instância global entre usuários.
@@ -77,6 +93,10 @@ export function makeStore(deps: Partial<StoreDeps> = {}) {
       deps.materialCategoryGateway ?? createHttpMaterialCategoryGateway(http),
     materialGateway: deps.materialGateway ?? createHttpMaterialGateway(http),
     materialStockGateway: deps.materialStockGateway ?? createHttpMaterialStockGateway(http),
+    workCenterGateway: deps.workCenterGateway ?? createHttpWorkCenterGateway(http),
+    machineGateway: deps.machineGateway ?? createHttpMachineGateway(http),
+    jobFunctionGateway: deps.jobFunctionGateway ?? createHttpJobFunctionGateway(http),
+    employeeGateway: deps.employeeGateway ?? createHttpEmployeeGateway(http),
     newIdempotencyKey: deps.newIdempotencyKey ?? (() => crypto.randomUUID()),
   }
 

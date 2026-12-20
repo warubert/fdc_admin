@@ -63,7 +63,7 @@ facção, lote e número de série, e contabilidade ou fiscal.
 | 7. Estoque (concluída)                                | Exibir saldo e histórico; registrar entrada, saída e ajuste com motivo. O histórico mostra também os movimentos gerados pela produção (`production_output` e estorno), que não podem ser registrados à mão.                                                                                                                                                | Movimento usa chave de idempotência e saldo/histórico são atualizados após confirmação.                                                                                                                |
 | 8. Matérias-primas (concluída)                        | Categorias de material; materiais com unidade-base, ativação e inativação; conversões de unidade.                                                                                                                                                                                                                                                          | Quantidades e fatores com até seis casas decimais chegam à API como strings exatas; conflitos de conversão em uso são exibidos.                                                                        |
 | 9. Estoque de materiais (concluída)                   | Saldo, histórico e movimentos manuais na unidade escolhida; disponibilidade com as reservas ativas da produção.                                                                                                                                                                                                                                            | Movimento usa chave de idempotência; motivos da produção aparecem no histórico, mas não no registro manual; disponibilidade negativa é exibida sem erro.                                               |
-| 10. Recursos produtivos                               | Funções, colaboradores, centros de trabalho e máquinas, com ativação e inativação; histórico de taxas, inclusão de taxa com vigência e cancelamento de taxa futura.                                                                                                                                                                                        | Dados de colaboradores só aparecem com `resources.employees.read`; taxas sobrepostas e recursos estrangeiros são tratados conforme a API.                                                              |
+| 10. Recursos produtivos (concluída)                   | Funções, colaboradores, centros de trabalho e máquinas, com ativação e inativação; histórico de taxas, inclusão de taxa com vigência e cancelamento de taxa futura.                                                                                                                                                                                        | Dados de colaboradores só aparecem com `resources.employees.read`; taxas sobrepostas e recursos estrangeiros são tratados conforme a API.                                                              |
 | 11. Ficha técnica e roteiro                           | Na variante: versões da ficha, rascunho vazio, revisão ou cópia de outra variante; itens (material, quantidade, unidade e perda planejada) e operações (sequência, centro de trabalho, máquina, preparação e tempo por unidade); aprovação e obsolescência.                                                                                                | Versão aprovada não é editável; a vigente é destacada; material ou recurso inativo é recusado com a mensagem da API. Variante sem ficha continua vendável.                                             |
 | 12. Custos e valorização                              | Estoque valorizado (total, por variante e por material), valorização inicial e reavaliação; taxa de overhead por vigência; custo estimado com composição e pendências, fixação e histórico do custo padrão; resumo por produto com menor/maior custo e margem.                                                                                             | Custo e margem só aparecem com as permissões de custo; custo incompleto é exibido como tal, nunca como zero; custos unitários com seis casas e valores em BRL com duas, sem arredondamento no cliente. |
 | 13. Produção                                          | Ordens: rascunho, atualização da ficha, planejamento, disponibilidade de materiais, liberação com reserva, cancelamento; iniciar, pausar e retomar ordem e operações; apontamentos de consumo, perda, mão de obra, máquina e refugo com estorno; entregas de peças boas; conclusão e encerramento.                                                         | Toda mutação usa chave de idempotência e não é repetida automaticamente; transições inválidas e falta de material são exibidas conforme a API; a entrada de acabado aparece no estoque da variante.    |
@@ -704,6 +704,88 @@ perdeu num reinício da máquina.
 
 Aceite: em 18/12/2026, o lojista aprovou a etapa 9 com base no roteiro acima
 (19 de 19 linhas com o backend da `main`), sem apontar problemas.
+
+### Evidências da etapa 10
+
+Especificação, plano e tarefas em
+[`specs/008-recursos-produtivos/`](../specs/008-recursos-produtivos/). A área
+"Recursos" (`/recursos`, com navegação interna só pelas permissões de leitura)
+tem sete rotas: `/recursos` (leva à primeira entrada permitida),
+`/recursos/centros`, `/recursos/centros/[centroId]`, `/recursos/maquinas`,
+`/recursos/maquinas/[maquinaId]`, `/recursos/funcoes` e
+`/recursos/colaboradores`. Centros e máquinas têm página própria, com taxa
+vigente hoje (data UTC), histórico com fim e situação derivados, inclusão de taxa
+e cancelamento de taxa futura; funções e colaboradores são editados por diálogos
+na lista. A taxa de mão de obra e a taxa de máquina (depreciação, energia e
+manutenção, com prévia "Total previsto" e total do servidor) só aparecem com
+`resources.read` + `inventory.costs.read`; incluir e cancelar exigem também
+`resources.manage`. Colaboradores só são consultados com
+`resources.employees.read`. Cada intenção de inclusão de taxa usa uma
+`Idempotency-Key` reutilizada só com o mesmo corpo; a taxa de máquina nunca envia
+`hourly_rate`; o envio nunca é repetido sozinho, nem após `401`. O domínio
+`frontend/src/resources/` tem os slices `workCenters`, `machines`,
+`jobFunctions`, `employees` e `resourceRates`, limpos na troca de loja e no fim
+da sessão; as páginas de centro e máquina voltam à lista após a troca. Valores de
+taxa são texto decimal exato (soma por `addDecimalText`), sem `Number`,
+`parseFloat`, `toFixed` nem `Intl.NumberFormat` em `frontend/src/resources`, e
+sem `console` no domínio. Decisões autônomas (D1 a D20) em
+[`decisoes-autonomas.md`](../specs/008-recursos-produtivos/decisoes-autonomas.md).
+
+Gates em `frontend/` (Node 24.13.1, do `.nvmrc`), em 19/12/2026: `npm ci
+--dry-run` sem erro; `npm run lint` sem problemas; `npm run format:check` sem
+diferenças; `npm test` com 207 arquivos e 3.216 testes passando; `npm run
+api:generate` regenera `src/api/generated/resources.ts` byte a byte e não altera
+os quatro tipos anteriores; `git ls-files --error-unmatch` encontra os cinco
+arquivos de tipos gerados (`resources.ts` com `git add -N`, sem commit, conforme
+D3); `npm run build` lista as sete rotas `/recursos…`. Varredura de proibidos em
+`frontend/src/resources` (fora de testes): nenhuma ocorrência de `console.`,
+`Number(`, `parseFloat`, `parseInt`, `toFixed` ou `Intl.NumberFormat`; nenhum
+endereço contém nome ou matrícula. Revisão de 320 px por inspeção: listas e
+histórico usam as classes de tabela compartilhadas com cartões em tela estreita
+(`data-label` em todas as células) e os diálogos usam o mesmo tamanho dos de
+materiais.
+
+Em 20/12/2026 o roteiro de
+[`quickstart.md`](../specs/008-recursos-produtivos/quickstart.md) foi executado com
+Playwright no Chrome headless, contra o `next dev` em `http://localhost:5173` e o
+backend local da `main` (`e6e40c3`) em `http://localhost:3000`, na base dedicada
+`fdc_admin_stage3`, com as contas A e B da etapa 3 (lojas Alfa e Beta). Resultado:
+20 de 20 linhas passaram. Os dados criados usam o sufixo `QA96730`; a primeira
+execução, interrompida por ajustes do próprio script (seletores e login da conta
+de loja única), deixou dados com o sufixo `QA90017`. Antes da execução, as senhas
+das duas contas foram redefinidas pelo fluxo de recuperação do backend
+(MailCatcher local), porque o arquivo de credenciais fora do repositório tinha se
+perdido.
+
+| #   | Resultado                                                                                                                                                                  |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | "Recursos" leva a `/recursos/centros`, com as quatro entradas.                                                                                                             |
+| 2   | `POST` com `name`, `code` e `description: null`; página do centro com "Sem taxa vigente" e "Nenhuma taxa registrada.".                                                     |
+| 3   | Código repetido com outra caixa recusado junto ao campo (`aria-invalid`), dados mantidos.                                                                                  |
+| 4   | Um `POST` com `Idempotency-Key` UUID e corpo `{"hourly_rate":"25.5","effective_from":"2026-12-01"}`; "R$ 25,50 por hora desde 01/12/2026".                                 |
+| 5   | Taxa futura de 21/12: a primeira passa a "até 20/12/2026"; a segunda "Futura" com "Cancelar taxa".                                                                         |
+| 6   | Início anterior recusado pelo servidor: "A nova taxa precisa começar depois do início da última taxa."; dados mantidos.                                                    |
+| 7   | `POST .../labor-rates/{id}/cancel`; linha "Cancelada"; a primeira volta a "sem fim".                                                                                       |
+| 8   | `1,1234567`, `abc`, `-1`, `1.234`, vazio e data vazia bloqueados no campo, nenhum `POST`; `0` aceito.                                                                      |
+| 9   | Resposta do `POST` perdida depois de gravado: aviso de resultado incerto; "Tentar de novo" com a mesma chave e o mesmo corpo; uma única taxa de 23/12 (conferido na base). |
+| 10  | Máquina criada; lista com o código do centro; filtro por centro no endereço (`?centro={id}`).                                                                              |
+| 11  | "Total previsto: R$ 2,00 por hora"; corpo com os três componentes e sem `hourly_rate`; total exibido "R$ 2,00", devolvido pelo servidor.                                   |
+| 12  | Centro inativado com confirmação; sem "Incluir taxa", com a explicação; orientação sem centro ativo; edição da máquina com o centro "(inativo)" salva.                     |
+| 13  | Função criada; nome repetido recusado; inativada e reativada.                                                                                                              |
+| 14  | Colaborador criado; matrícula repetida recusada; matrícula vazia enviada como `null` e exibida "—".                                                                        |
+| 15  | Conta B (auditor): centros, máquinas, funções e taxas sem ações de escrita; sem "Colaboradores"; endereço direto sem `GET /employees`.                                     |
+| 16  | Conta A na Beta (`catalog_manager`): sem "Recursos"; endereço direto com acesso negado e nenhuma consulta de recursos.                                                     |
+| 17  | Consultas de recursos atrasadas 3 s e troca para a Beta na página do centro: volta a `/recursos/centros`, sem dados da Alfa.                                               |
+| 18  | Id inválido (sem consulta) e inexistente: "Este recurso não está disponível.".                                                                                             |
+| 19  | 320 px: listas, páginas de centro e máquina e diálogo de edição sem rolagem horizontal.                                                                                    |
+| 20  | 64 linhas de console, nenhuma com senha, e-mail, cabeçalho `Authorization`, nome ou matrícula de colaborador.                                                              |
+
+Observação: com a lista vazia, as telas repetem a ação de criar (ou a orientação
+de pré-requisito) no cabeçalho e no estado vazio, como já acontece nas listas de
+materiais e de centros. Não foi alterado aqui.
+
+Aceite: em 20/12/2026, o lojista aprovou a etapa 10 com base no roteiro acima
+(20 de 20 linhas com o backend da `main`), sem apontar problemas.
 
 ## Regras importantes
 
