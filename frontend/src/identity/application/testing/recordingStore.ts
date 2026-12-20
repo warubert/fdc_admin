@@ -16,6 +16,7 @@ import {
   createFakeMachineGateway,
   createFakeWorkCenterGateway,
 } from '../../../resources/application/testing/fakeResourceGateways'
+import { createFakeSpecificationGateway } from '../../../engineering/application/testing/fakeSpecificationGateway'
 import { createFakeIdentityGateway } from './fakeIdentityGateway'
 
 /** Gerador determinístico de chaves de idempotência para testes: `key-1`, `key-2`… */
@@ -44,6 +45,7 @@ export function createRecordingStore(overrides: Partial<StoreDeps> = {}) {
     machineGateway: createFakeMachineGateway(),
     jobFunctionGateway: createFakeJobFunctionGateway(),
     employeeGateway: createFakeEmployeeGateway(),
+    specificationGateway: createFakeSpecificationGateway(),
     newIdempotencyKey: sequentialKeys(),
     ...overrides,
   }

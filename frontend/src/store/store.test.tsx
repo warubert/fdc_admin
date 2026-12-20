@@ -44,6 +44,15 @@ import {
 import { loadIdentity, login } from '../identity/application/thunks'
 import { sessionEnded, tenantContextReset } from '../identity/state/events'
 import { initialMaterialStockState } from '../materialStock/state/materialStockSlice'
+import {
+  createFakeSpecificationGateway,
+  okResult as specificationOk,
+  summary as specificationSummary,
+  VARIANT_ID,
+} from '../engineering/application/testing/fakeSpecificationGateway'
+import { loadVersionPage } from '../engineering/application/specificationThunks'
+import { initialSpecificationReferencesState } from '../engineering/state/specificationReferencesSlice'
+import { initialSpecificationsState } from '../engineering/state/specificationsSlice'
 import type { IdentityGateway } from '../identity/application/ports'
 import { useAppStore } from './hooks'
 import { makeStore } from './store'
@@ -90,6 +99,8 @@ describe('Redux store', () => {
       'products',
       'resourceRates',
       'session',
+      'specificationReferences',
+      'specifications',
       'stock',
       'variants',
       'workCenters',
@@ -162,6 +173,32 @@ describe('Redux store', () => {
     calls.length = 0
     await store.dispatch(loadWorkCenterPage({ page: 1, status: null }))
     expect(calls).toEqual(['/api/v1/admin/resources/work-centers Bearer new-token'])
+  })
+
+  it('registra os slices de ficha técnica, usa o gateway injetado e limpa na troca de loja', async () => {
+    const specificationGateway = createFakeSpecificationGateway({
+      listVersions: specificationOk([specificationSummary()]),
+    })
+    const store = makeStore({ specificationGateway })
+    expect(store.getState().specifications).toEqual(initialSpecificationsState)
+    expect(store.getState().specificationReferences).toEqual(initialSpecificationReferencesState)
+    await store.dispatch(loadVersionPage({ variantId: VARIANT_ID, page: 1 }))
+    expect(specificationGateway.calls.listVersions).toHaveLength(1)
+    expect(store.getState().specifications.list.items).toEqual([specificationSummary()])
+    store.dispatch(tenantContextReset({ reason: 'switch' }))
+    expect(store.getState().specifications).toEqual(initialSpecificationsState)
+  })
+
+  it('sem injeção, o gateway de ficha técnica usa o mesmo token da identidade', async () => {
+    const calls = stubApi({ refresh: 200 })
+    const store = makeStore()
+    await store.dispatch(login({ email: 'pessoa@example.test', password: 'senha' }))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    calls.length = 0
+    await store.dispatch(loadVersionPage({ variantId: VARIANT_ID, page: 1 }))
+    expect(calls).toEqual([
+      `/api/v1/admin/engineering/variants/${VARIANT_ID}/specification-versions Bearer new-token`,
+    ])
   })
 
   it('gera chaves de idempotência únicas por padrão', () => {
@@ -360,7 +397,8 @@ function stubApi({ refresh }: { refresh: 200 | 401 }) {
         (path === '/api/v1/admin/catalog/categories' ||
           path === '/api/v1/admin/catalog/products' ||
           path === '/api/v1/admin/catalog/products/p1/variants' ||
-          path === '/api/v1/admin/resources/work-centers') &&
+          path === '/api/v1/admin/resources/work-centers' ||
+          path === `/api/v1/admin/engineering/variants/${VARIANT_ID}/specification-versions`) &&
         auth === 'Bearer new-token'
       ) {
         return Response.json([])
