@@ -76,6 +76,10 @@ import {
   valuationList,
 } from '../valuation/application/testing/fakeValuationGateway'
 import { initialValuationsState } from '../valuation/state/valuationsSlice'
+import { createFakeProductionGateway } from '../production/application/testing/fakeProductionGateway'
+import { loadOrder } from '../production/application/orderThunks'
+import { initialProductionOrdersState } from '../production/state/productionOrdersSlice'
+import { initialProductionRecordsState } from '../production/state/productionRecordsSlice'
 import type { IdentityGateway } from '../identity/application/ports'
 import { useAppStore } from './hooks'
 import { makeStore, type StoreDeps } from './store'
@@ -120,6 +124,8 @@ describe('Redux store', () => {
       'materials',
       'overheadRates',
       'prices',
+      'productionOrders',
+      'productionRecords',
       'products',
       'resourceRates',
       'session',
@@ -269,6 +275,18 @@ describe('Redux store', () => {
         '/api/v1/admin/costing/overhead-rates/effective Bearer new-token',
       ])
     })
+  })
+
+  it('registra os slices de produção, usa o gateway injetado e limpa na troca de loja', async () => {
+    const productionGateway = createFakeProductionGateway()
+    const store = makeStore({ productionGateway })
+    expect(store.getState().productionOrders).toEqual(initialProductionOrdersState)
+    expect(store.getState().productionRecords).toEqual(initialProductionRecordsState)
+    await store.dispatch(loadOrder({ id: 'ordem-1' }))
+    expect(productionGateway.calls.getOrder).toHaveLength(1)
+    expect(store.getState().productionOrders.orders['ordem-1']?.status).toBe('ready')
+    store.dispatch(tenantContextReset({ reason: 'switch' }))
+    expect(store.getState().productionOrders).toEqual(initialProductionOrdersState)
   })
 
   it('registra o slice de valorização, usa o gateway injetado e limpa na troca de loja', async () => {

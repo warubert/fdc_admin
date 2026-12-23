@@ -49,6 +49,12 @@ export const ADMIN_AREAS: readonly AdminArea[] = [
     href: '/custos',
     anyOfPermissionSets: [['costing.read'], ['inventory.costs.read', 'inventory.stock.read']],
   },
+  {
+    id: 'production',
+    label: 'Produção',
+    href: '/producao',
+    requiredPermission: 'production.read',
+  },
 ]
 
 /** Orienta a navegação pelas permissões; a decisão final é do backend. */
