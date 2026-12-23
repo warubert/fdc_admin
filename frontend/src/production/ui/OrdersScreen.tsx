@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useId, useState } from 'react'
 import { parsePageParam } from '../../catalog/domain/listPagination'
@@ -11,6 +12,7 @@ import {
   inputClass,
   labelClass,
   pageTitleClass,
+  textLinkClass,
 } from '../../shared/ui/styles'
 import { useAppDispatch, useAppSelector } from '../../store/hooks'
 import { loadOrders } from '../application/orderThunks'
@@ -19,7 +21,7 @@ import { orderStatusLabel } from '../domain/productionFormat'
 import { ORDER_STATUSES, type OrderStatus } from '../domain/productionOrder'
 import { selectCanReadProduction, selectGeneralOrders } from '../state/productionSelectors'
 import { OrdersList } from './OrdersList'
-import { ordersHref } from './productionRoute'
+import { ordersHref, PRODUCTION_REPORT_PATH } from './productionRoute'
 import { PRODUCTION_NOTE_CLASS } from './productionStyles'
 
 const asStatus = (raw: string | null): OrderStatus | null =>
@@ -87,6 +89,11 @@ function OrdersContent() {
         <h1 className={pageTitleClass}>Ordens de produção</h1>
         <p className={PRODUCTION_NOTE_CLASS}>
           Para criar uma ordem, abra a variante pela página do produto.
+        </p>
+        <p>
+          <Link href={PRODUCTION_REPORT_PATH} className={textLinkClass}>
+            Relatório de produção
+          </Link>
         </p>
       </header>
       <form className="flex flex-wrap items-end gap-3" aria-label="Filtros das ordens" noValidate>

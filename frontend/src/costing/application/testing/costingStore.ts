@@ -17,6 +17,7 @@ import {
   NOW,
 } from '../../../resources/application/testing/fakeResourceGateways'
 import { makeStore } from '../../../store/store'
+import { createFakeActualCostGateway, type FakeActualCostGateway } from './fakeActualCostGateway'
 import {
   createFakeOverheadRateGateway,
   type FakeOverheadRateGateway,
@@ -33,6 +34,7 @@ export const COSTING_PERMISSIONS = [
 
 export interface CostingGateways {
   variantCostGateway?: FakeVariantCostGateway
+  actualCostGateway?: FakeActualCostGateway
   overheadRateGateway?: FakeOverheadRateGateway
   materialGateway?: ReturnType<typeof createFakeMaterialGateway>
   workCenterGateway?: ReturnType<typeof createFakeWorkCenterGateway>
@@ -54,6 +56,7 @@ export async function setupCostingStore(
   const machineGateway = options.machineGateway ?? createFakeMachineGateway()
   const productGateway = options.productGateway ?? createFakeProductGateway()
   const variantGateway = options.variantGateway ?? createFakeVariantGateway()
+  const actualCostGateway = options.actualCostGateway ?? createFakeActualCostGateway()
   let keyCount = 0
   const newIdempotencyKey = options.newIdempotencyKey ?? (() => `chave-${(keyCount += 1)}`)
   const gateway = createFakeIdentityGateway({
@@ -68,6 +71,7 @@ export async function setupCostingStore(
     gateway,
     clock: { now: () => NOW },
     variantCostGateway,
+    actualCostGateway,
     overheadRateGateway,
     materialGateway,
     workCenterGateway,
@@ -82,6 +86,7 @@ export async function setupCostingStore(
     store,
     gateway,
     variantCostGateway,
+    actualCostGateway,
     overheadRateGateway,
     materialGateway,
     workCenterGateway,

@@ -1,7 +1,12 @@
 import { createSelector } from '@reduxjs/toolkit'
 import { selectActiveMembership } from '../../identity/state/selectors'
 import type { IdentityRootState } from '../../identity/state/types'
-import { canManageProduction, canReadProduction } from '../domain/productionPermissions'
+import {
+  canManageProduction,
+  canReadOutputReport,
+  canReadProduction,
+} from '../domain/productionPermissions'
+import type { OutputReportsState } from './outputReportsSlice'
 import type { RecordKind } from '../domain/productionRecord'
 import type { Loadable } from './loadable'
 import type { ProductionOrdersState } from './productionOrdersSlice'
@@ -11,6 +16,7 @@ import { recordsKey, type ProductionRecordsState } from './productionRecordsSlic
 export interface ProductionRootState extends IdentityRootState {
   productionOrders: ProductionOrdersState
   productionRecords: ProductionRecordsState
+  outputReports: OutputReportsState
 }
 
 const permission = (
@@ -21,6 +27,7 @@ const permission = (
 /** Orientam a interface; a decisão final é do backend. */
 export const selectCanReadProduction = permission(canReadProduction)
 export const selectCanManageProduction = permission(canManageProduction)
+export const selectCanReadOutputReport = permission(canReadOutputReport)
 
 const IDLE = Object.freeze({ status: 'idle' as const })
 
@@ -43,3 +50,4 @@ export const selectRecordsEntry = (state: ProductionRootState, orderId: string, 
   entryOf(state.productionRecords.records, recordsKey(orderId, kind))
 export const selectOutputsEntry = (state: ProductionRootState, orderId: string) =>
   entryOf(state.productionRecords.outputs, orderId)
+export const selectOutputReport = (state: ProductionRootState) => state.outputReports.output

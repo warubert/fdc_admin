@@ -16,3 +16,6 @@ export const canManageProduction = (membership: Membership) =>
 /** Colaboradores são dados pessoais: só com `resources.employees.read`. */
 export const canReadEmployees = (membership: Membership) =>
   hasPermission(membership, EMPLOYEES_READ)
+
+/** Relatório de produção: sem custo, só a leitura de produção. */
+export const canReadOutputReport = canReadProduction

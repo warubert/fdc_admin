@@ -1,5 +1,12 @@
 import type { PageRequest } from '../../catalog/application/ports'
 import type { RequestScope } from '../../identity/application/ports'
+import type { ReportPage } from '../../shared/domain/reportPagination'
+import type { ActualCost, Variance } from '../domain/actualCost'
+import type {
+  CostReportQuery,
+  OrderCostReportRow,
+  VariantCostReportRow,
+} from '../domain/costReports'
 import type {
   EffectiveOverheadRate,
   OverheadRate,
@@ -49,7 +56,23 @@ export interface OverheadRateGateway {
   cancelOverheadRate(rateId: string): Promise<Result<OverheadRate>>
 }
 
+/** Custo real, variação e relatórios de custo (contracts/report-gateways.md); só consultas. */
+export interface ActualCostGateway {
+  getActualCost(orderId: string, signal?: AbortSignal): Promise<Result<ActualCost>>
+  getVariance(orderId: string, signal?: AbortSignal): Promise<Result<Variance>>
+  listOrderCostReport(
+    query: CostReportQuery,
+    signal?: AbortSignal,
+  ): Promise<Result<ReportPage<OrderCostReportRow>>>
+  /** Ignora `query.variantId`: o contrato não tem o filtro. */
+  listVariantCostReport(
+    query: CostReportQuery,
+    signal?: AbortSignal,
+  ): Promise<Result<ReportPage<VariantCostReportRow>>>
+}
+
 export interface CostingDeps {
+  actualCostGateway: ActualCostGateway
   variantCostGateway: VariantCostGateway
   overheadRateGateway: OverheadRateGateway
   /** O mesmo escopo da identidade: abortado na troca de loja e no fim da sessão. */

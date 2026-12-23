@@ -25,7 +25,9 @@ describe('mapa comum de status', () => {
   )
 
   it.each(cases)('%s: %i → %s', (operation, code, kind) => {
-    expect(productionErrorFrom(response(code), undefined, operation).error.kind).toBe(kind)
+    // O relatório de produção não documenta `404` (contracts/report-gateways.md).
+    const expected = operation === 'listOutputReport' && code === 404 ? 'unexpected' : kind
+    expect(productionErrorFrom(response(code), undefined, operation).error.kind).toBe(expected)
   })
 
   it.each(OPERATIONS)('%s: 429 → indisponível com Retry-After', (operation) => {

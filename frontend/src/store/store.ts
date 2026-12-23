@@ -43,6 +43,11 @@ import { createHttpOverheadRateGateway } from '../costing/infrastructure/httpOve
 import { createHttpVariantCostGateway } from '../costing/infrastructure/httpVariantCostGateway'
 import { overheadRatesSlice } from '../costing/state/overheadRatesSlice'
 import { variantCostsSlice } from '../costing/state/variantCostsSlice'
+import { createHttpActualCostGateway } from '../costing/infrastructure/httpActualCostGateway'
+import { actualCostsSlice } from '../costing/state/actualCostsSlice'
+import { costReportsSlice } from '../costing/state/costReportsSlice'
+import { createHttpOutputReportGateway } from '../production/infrastructure/httpOutputReportGateway'
+import { outputReportsSlice } from '../production/state/outputReportsSlice'
 import type { PricingDeps } from '../pricing/application/ports'
 import { createHttpPriceGateway } from '../pricing/infrastructure/httpPriceGateway'
 import { pricesSlice } from '../pricing/state/pricesSlice'
@@ -77,6 +82,9 @@ export const rootReducer = combineSlices(
   valuationsSlice,
   productionOrdersSlice,
   productionRecordsSlice,
+  actualCostsSlice,
+  costReportsSlice,
+  outputReportsSlice,
 )
 
 export type RootState = ReturnType<typeof rootReducer>
@@ -129,6 +137,8 @@ export function makeStore(deps: Partial<StoreDeps> = {}) {
     productionGateway: deps.productionGateway ?? createHttpProductionGateway(http),
     variantCostGateway: deps.variantCostGateway ?? createHttpVariantCostGateway(http),
     overheadRateGateway: deps.overheadRateGateway ?? createHttpOverheadRateGateway(http),
+    actualCostGateway: deps.actualCostGateway ?? createHttpActualCostGateway(http),
+    outputReportGateway: deps.outputReportGateway ?? createHttpOutputReportGateway(http),
     newIdempotencyKey: deps.newIdempotencyKey ?? (() => crypto.randomUUID()),
   }
 

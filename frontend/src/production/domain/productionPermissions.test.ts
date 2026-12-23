@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { Membership } from '../../identity/domain/types'
-import { canManageProduction, canReadEmployees, canReadProduction } from './productionPermissions'
+import {
+  canManageProduction,
+  canReadEmployees,
+  canReadOutputReport,
+  canReadProduction,
+} from './productionPermissions'
 
 const member = (permissions: string[]) => ({ permissions }) as unknown as Membership
 
@@ -19,5 +24,12 @@ describe('permissões de produção', () => {
   it('reutiliza a leitura de colaboradores', () => {
     expect(canReadEmployees(member(['resources.employees.read']))).toBe(true)
     expect(canReadEmployees(member([]))).toBe(false)
+  })
+})
+
+describe('relatório de produção', () => {
+  it('exige só production.read', () => {
+    expect(canReadOutputReport(member(['production.read']))).toBe(true)
+    expect(canReadOutputReport(member(['costing.read']))).toBe(false)
   })
 })

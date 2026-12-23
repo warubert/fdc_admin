@@ -1,5 +1,7 @@
 import type { PageRequest } from '../../catalog/application/ports'
 import type { RequestScope } from '../../identity/application/ports'
+import type { ReportPage } from '../../shared/domain/reportPagination'
+import type { OutputReportQuery, OutputReportRow } from '../domain/outputReport'
 import type {
   CreateOrderRequest,
   OperationAction,
@@ -83,7 +85,16 @@ export interface ProductionGateway {
   closeOrder(id: string, note?: string): Promise<Result<Order>>
 }
 
+/** Relatório de produção por dia e variante (contracts/report-gateways.md). */
+export interface OutputReportGateway {
+  listOutputReport(
+    query: OutputReportQuery,
+    signal?: AbortSignal,
+  ): Promise<Result<ReportPage<OutputReportRow>>>
+}
+
 export interface ProductionDeps {
+  outputReportGateway: OutputReportGateway
   productionGateway: ProductionGateway
   /** O mesmo escopo da identidade: abortado na troca de loja e no fim da sessão. */
   requestScope: RequestScope

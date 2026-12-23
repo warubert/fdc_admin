@@ -18,6 +18,10 @@ const STATUS: Record<CostingOperation, Partial<Record<number, string>>> = {
   getEffectiveOverheadRate: { ...COMMON, 422: 'validation' },
   createOverheadRate: { ...COMMON, 409: 'conflict', 422: 'validation' },
   cancelOverheadRate: { ...READ_ONE, 409: 'conflict' },
+  getActualCost: { ...COMMON, 404: 'not_found', 409: 'conflict' },
+  getVariance: { ...COMMON, 404: 'not_found', 409: 'conflict' },
+  listOrderCostReport: { ...COMMON, 422: 'validation' },
+  listVariantCostReport: { ...COMMON, 422: 'validation' },
 }
 
 describe('mapa de status por operação', () => {
@@ -50,6 +54,8 @@ describe('código refinado de 409', () => {
     ],
     createOverheadRate: ['rate_not_after_latest', 'rate_before_today', 'idempotency_key_reused'],
     cancelOverheadRate: ['rate_already_effective'],
+    getActualCost: ['not_started'],
+    getVariance: ['not_started'],
   }
   const ALL_CODES = [
     'incomplete_estimate',
@@ -59,6 +65,7 @@ describe('código refinado de 409', () => {
     'rate_not_after_latest',
     'rate_before_today',
     'rate_already_effective',
+    'not_started',
   ]
   const cases = Object.entries(CONFLICTS).flatMap(([operation, allowed]) =>
     ALL_CODES.map((code) => [operation, code, (allowed as string[]).includes(code)] as const),

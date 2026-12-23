@@ -8,6 +8,8 @@ import { parsePageParam } from '../../catalog/domain/listPagination'
 import { selectProductsBackHref } from '../../catalog/state/productSelectors'
 import { productErrorMessage } from '../../catalog/ui/productMessages'
 import { productHref } from '../../catalog/ui/productsRoute'
+import { selectCanReadCostReports } from '../../costing/state/costingSelectors'
+import { orderCostReportHref, variantCostReportHref } from '../../costing/ui/costingRoute'
 import { useLeaveAfterTenantSwitch } from '../../engineering/ui/useLeaveAfterTenantSwitch'
 import { useVariantContext } from '../../engineering/ui/useVariantContext'
 import { VARIANT_UNAVAILABLE } from '../../engineering/ui/specificationMessages'
@@ -22,11 +24,13 @@ import {
 } from '../state/productionSelectors'
 import { OrderDialog } from './OrderDialog'
 import { OrdersList } from './OrdersList'
-import { orderHref, variantOrdersHref } from './productionRoute'
+import { orderHref, outputReportHref, variantOrdersHref } from './productionRoute'
 import {
   PRODUCTION_ACTIONS_CLASS,
+  PRODUCTION_LINK_CLASS,
   PRODUCTION_MESSAGE_CLASS,
   PRODUCTION_NOTE_CLASS,
+  PRODUCTION_SECTION_TITLE_CLASS,
 } from './productionStyles'
 
 /** Ordens da variante (`/produtos/{p}/variantes/{v}/producao`; contracts/ui-production.md). */
@@ -49,6 +53,7 @@ function VariantOrdersContent({ leftRef }: { leftRef: RefObject<boolean> }) {
   const backHref = useAppSelector(selectProductsBackHref)
   const entry = useAppSelector((state) => selectVariantOrders(state, variantId))
   const canManage = useAppSelector(selectCanManageProduction)
+  const canReadCosts = useAppSelector(selectCanReadCostReports)
   const [reloads, setReloads] = useState(0)
   const [creating, setCreating] = useState(false)
   const newRef = useRef<HTMLButtonElement>(null)
@@ -125,6 +130,32 @@ function VariantOrdersContent({ leftRef }: { leftRef: RefObject<boolean> }) {
           <p className={PRODUCTION_NOTE_CLASS}>Variante arquivada não recebe novas ordens.</p>
         )}
       </header>
+      <section aria-labelledby="relatorios-variante-titulo" className="flex flex-col gap-2">
+        <h2 id="relatorios-variante-titulo" className={PRODUCTION_SECTION_TITLE_CLASS}>
+          Relatórios desta variante
+        </h2>
+        <ul className="m-0 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          <li>
+            <Link href={outputReportHref(ref)} className={PRODUCTION_LINK_CLASS}>
+              Produção desta variante
+            </Link>
+          </li>
+          {canReadCosts && (
+            <>
+              <li>
+                <Link href={orderCostReportHref(ref)} className={PRODUCTION_LINK_CLASS}>
+                  Custo das ordens encerradas
+                </Link>
+              </li>
+              <li>
+                <Link href={variantCostReportHref(ref)} className={PRODUCTION_LINK_CLASS}>
+                  Custo por variante
+                </Link>
+              </li>
+            </>
+          )}
+        </ul>
+      </section>
       <OrdersList
         entry={entry}
         page={page}

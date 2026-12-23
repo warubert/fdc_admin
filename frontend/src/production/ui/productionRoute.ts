@@ -1,21 +1,28 @@
 // Endereços de produção (research R3). As páginas da ordem levam `?produto&variante` quando
 // abertas pela variante, e a navegação entre subpáginas os preserva.
+import { reportSearch, type ReportAddress } from '../../shared/domain/reportQueryString'
 import type { OrderStatus } from '../domain/productionOrder'
 
 export const PRODUCTION_PATH = '/producao'
+export const PRODUCTION_REPORT_PATH = '/producao/relatorio'
+
+/** Relatório de produção; período, filtro e página no endereço. */
+export const outputReportHref = (params: ReportAddress = {}) =>
+  `${PRODUCTION_REPORT_PATH}${reportSearch(params)}`
 
 export interface VariantRef {
   readonly productId: string
   readonly variantId: string
 }
 
-export type OrderSection = 'resumo' | 'apontamentos' | 'materiais' | 'entregas'
+export type OrderSection = 'resumo' | 'apontamentos' | 'materiais' | 'entregas' | 'custo'
 
 const SECTION_SEGMENT: Record<OrderSection, string> = {
   resumo: '',
   apontamentos: '/apontamentos',
   materiais: '/materiais',
   entregas: '/entregas',
+  custo: '/custo',
 }
 
 function query(params: Record<string, string | null | undefined>): string {

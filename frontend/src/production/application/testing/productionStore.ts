@@ -11,6 +11,10 @@ import { login } from '../../../identity/application/thunks'
 import { NOW } from '../../../resources/application/testing/fakeResourceGateways'
 import { makeStore } from '../../../store/store'
 import type { FakeEmployeeGateway } from '../../../resources/application/testing/fakeResourceGateways'
+import {
+  createFakeOutputReportGateway,
+  type FakeOutputReportGateway,
+} from './fakeOutputReportGateway'
 import { createFakeProductionGateway, type FakeProductionGateway } from './fakeProductionGateway'
 
 export const PRODUCTION_PERMISSIONS = ['production.read', 'production.manage']
@@ -19,6 +23,7 @@ export async function setupProductionStore(
   options: {
     productionGateway?: FakeProductionGateway
     employeeGateway?: FakeEmployeeGateway
+    outputReportGateway?: FakeOutputReportGateway
     newIdempotencyKey?: () => string
     permissions?: string[]
     /** Sessão com duas lojas (a segunda é a Loja Beta), para a troca de loja. */
@@ -26,6 +31,7 @@ export async function setupProductionStore(
   } = {},
 ) {
   const productionGateway = options.productionGateway ?? createFakeProductionGateway()
+  const outputReportGateway = options.outputReportGateway ?? createFakeOutputReportGateway()
   const permissions = options.permissions ?? PRODUCTION_PERMISSIONS
   const identityFor = (activeTenantId: string) =>
     buildIdentity({
@@ -56,10 +62,11 @@ export async function setupProductionStore(
     gateway,
     clock: { now: () => NOW },
     productionGateway,
+    outputReportGateway,
     ...(options.employeeGateway ? { employeeGateway: options.employeeGateway } : {}),
     newIdempotencyKey,
   })
   await store.dispatch(login({ email: 'pessoa@example.test', password: 'senha-de-teste' }))
   await vi.waitFor(() => expect(store.getState().identity.status).toBe('ready'))
-  return { store, gateway, productionGateway }
+  return { store, gateway, productionGateway, outputReportGateway }
 }

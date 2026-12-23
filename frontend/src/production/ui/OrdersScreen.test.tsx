@@ -199,3 +199,12 @@ describe('OrdersScreen', () => {
     await waitFor(() => expect(navigation.router.replace).not.toHaveBeenCalled())
   })
 })
+
+describe('OrdersScreen — relatório', () => {
+  it('oferece o "Relatório de produção" no cabeçalho', async () => {
+    await renderProduction(<OrdersScreen />, { permissions: READ })
+    expect(screen.getByRole('link', { name: 'Relatório de produção' }).getAttribute('href')).toBe(
+      '/producao/relatorio',
+    )
+  })
+})

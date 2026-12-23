@@ -129,4 +129,18 @@ export const ITEM_KIND_LABEL = {
   packaging: 'Embalagem',
 } as const
 
+// --- Custo real e variação (etapa 14) ---
+export const COST_NOT_STARTED = 'Esta ordem ainda não foi iniciada e não tem custo real.'
+export const COST_ORDER_NOT_FOUND = 'Ordem não encontrada.'
+export const COST_LOADING = 'Carregando custo real…'
+export const VARIANCE_LOADING = 'Carregando variação…'
+export const PROVISIONAL_COST = 'Provisório — recalculado a cada consulta'
+export const INCOMPLETE_COST = 'Custo incompleto'
+export const NO_COST_LINES = 'Nenhum lançamento de custo ainda.'
+export const EMPLOYEE_HIDDEN = 'Colaborador oculto'
+export const UNKNOWN_EMPLOYEE = 'Colaborador não identificado'
+export const STANDARD_FROZEN_NOTE = 'Custo padrão congelado na liberação'
+
+export const REPORT_PERIOD_REFUSED = 'Período inválido para a API.'
+
 // --- Overhead (US4): textos e códigos próprios entram nesta seção ---
