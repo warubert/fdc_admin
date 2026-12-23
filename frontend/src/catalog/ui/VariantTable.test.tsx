@@ -172,3 +172,53 @@ describe('VariantTable — coluna Ficha técnica', () => {
     expect(headers).toEqual(['SKU', 'Opções', 'Preço', 'Estado'])
   })
 })
+
+describe('VariantTable — coluna Custo', () => {
+  const renderCost: VariantTableProps['renderCost'] = (item) => (
+    <td data-label="Custo">{`custo de ${item.sku}`}</td>
+  )
+
+  it('com renderCost mostra a coluna depois de Ficha técnica e antes de Estado', () => {
+    table({
+      renderStock: (item) => <td data-label="Estoque">{item.id}</td>,
+      renderSpecification: (item) => <td data-label="Ficha técnica">{`ficha ${item.id}`}</td>,
+      renderCost,
+    })
+    const headers = screen.getAllByRole('columnheader').map((header) => header.textContent)
+    expect(headers).toEqual([
+      'SKU',
+      'Opções',
+      'Preço',
+      'Estoque',
+      'Ficha técnica',
+      'Custo',
+      'Estado',
+    ])
+    const [first] = screen.getAllByRole('row').slice(1)
+    expect(
+      within(first)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual([
+      'CAM-AZUL-M',
+      'Tamanho: M · Cor: Azul',
+      'R$ 129,90',
+      'v1',
+      'ficha v1',
+      'custo de CAM-AZUL-M',
+      'Ativa',
+    ])
+  })
+
+  it('só com renderCost a coluna fica entre Preço e Estado', () => {
+    table({ renderCost })
+    const headers = screen.getAllByRole('columnheader').map((header) => header.textContent)
+    expect(headers).toEqual(['SKU', 'Opções', 'Preço', 'Custo', 'Estado'])
+  })
+
+  it('sem renderCost nenhuma coluna nova aparece (comportamento atual)', () => {
+    table()
+    const headers = screen.getAllByRole('columnheader').map((header) => header.textContent)
+    expect(headers).toEqual(['SKU', 'Opções', 'Preço', 'Estado'])
+  })
+})

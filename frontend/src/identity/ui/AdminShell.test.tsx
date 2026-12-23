@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, screen } from '@testing-library/react'
+import { act, cleanup, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderWithStore } from '../../test/renderWithStore'
 import {
@@ -26,8 +26,8 @@ const identity = buildIdentity({
   memberships: [membership({ role: 'catalog_manager', isOwner: false })],
 })
 
-async function setup() {
-  const gateway = createFakeIdentityGateway({ getIdentity: ok(identity) })
+async function setup(current: Identity = identity) {
+  const gateway = createFakeIdentityGateway({ getIdentity: ok(current) })
   const rendered = renderWithStore(
     <AdminShell>
       <p>Página</p>
@@ -53,6 +53,21 @@ describe('AdminShell', () => {
     expect(Array.from(nav.querySelectorAll('a')).map((link) => link.textContent)).toEqual([
       'Visão geral',
     ])
+  })
+
+  it('a área "Custos" tem ícone próprio e leva a /custos', async () => {
+    await setup(
+      buildIdentity({
+        activeTenantId: 'tenant-a',
+        memberships: [membership({ permissions: ['costing.read'] })],
+      }),
+    )
+    const nav = screen.getByRole('navigation', { name: 'Navegação principal' })
+    const link = within(nav).getByRole('link', { name: 'Custos' })
+    expect(link.getAttribute('href')).toBe('/custos')
+    expect(link.querySelector('svg.lucide-coins')).not.toBeNull()
+    const overview = within(nav).getByRole('link', { name: 'Visão geral' })
+    expect(overview.querySelector('svg.lucide-coins')).toBeNull()
   })
 
   it('mostra um indicador discreto só durante a recarga da identidade', async () => {

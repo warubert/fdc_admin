@@ -38,9 +38,17 @@ import type { EngineeringDeps } from '../engineering/application/ports'
 import { createHttpSpecificationGateway } from '../engineering/infrastructure/httpSpecificationGateway'
 import { specificationReferencesSlice } from '../engineering/state/specificationReferencesSlice'
 import { specificationsSlice } from '../engineering/state/specificationsSlice'
+import type { CostingDeps } from '../costing/application/ports'
+import { createHttpOverheadRateGateway } from '../costing/infrastructure/httpOverheadRateGateway'
+import { createHttpVariantCostGateway } from '../costing/infrastructure/httpVariantCostGateway'
+import { overheadRatesSlice } from '../costing/state/overheadRatesSlice'
+import { variantCostsSlice } from '../costing/state/variantCostsSlice'
 import type { PricingDeps } from '../pricing/application/ports'
 import { createHttpPriceGateway } from '../pricing/infrastructure/httpPriceGateway'
 import { pricesSlice } from '../pricing/state/pricesSlice'
+import type { ValuationDeps } from '../valuation/application/ports'
+import { createHttpValuationGateway } from '../valuation/infrastructure/httpValuationGateway'
+import { valuationsSlice } from '../valuation/state/valuationsSlice'
 
 export const rootReducer = combineSlices(
   sessionSlice,
@@ -60,6 +68,9 @@ export const rootReducer = combineSlices(
   resourceRatesSlice,
   specificationsSlice,
   specificationReferencesSlice,
+  variantCostsSlice,
+  overheadRatesSlice,
+  valuationsSlice,
 )
 
 export type RootState = ReturnType<typeof rootReducer>
@@ -72,7 +83,9 @@ export type StoreDeps = IdentityDeps &
   MaterialsDeps &
   MaterialStockDeps &
   ResourcesDeps &
-  EngineeringDeps
+  EngineeringDeps &
+  CostingDeps &
+  ValuationDeps
 
 // Cria um store novo por requisição no servidor e por sessão no navegador;
 // nunca compartilhe uma instância global entre usuários.
@@ -105,6 +118,9 @@ export function makeStore(deps: Partial<StoreDeps> = {}) {
     jobFunctionGateway: deps.jobFunctionGateway ?? createHttpJobFunctionGateway(http),
     employeeGateway: deps.employeeGateway ?? createHttpEmployeeGateway(http),
     specificationGateway: deps.specificationGateway ?? createHttpSpecificationGateway(http),
+    valuationGateway: deps.valuationGateway ?? createHttpValuationGateway(http),
+    variantCostGateway: deps.variantCostGateway ?? createHttpVariantCostGateway(http),
+    overheadRateGateway: deps.overheadRateGateway ?? createHttpOverheadRateGateway(http),
     newIdempotencyKey: deps.newIdempotencyKey ?? (() => crypto.randomUUID()),
   }
 

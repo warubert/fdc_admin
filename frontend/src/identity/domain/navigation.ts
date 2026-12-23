@@ -9,6 +9,11 @@ export interface AdminArea {
   readonly requiredPermission?: string
   /** A área aparece com ao menos uma destas permissões (usada quando `requiredPermission` falta). */
   readonly anyOfPermissions?: readonly string[]
+  /**
+   * A área aparece se o membro tiver todas as permissões de ao menos um dos conjuntos (usada
+   * quando faltam `requiredPermission` e `anyOfPermissions`).
+   */
+  readonly anyOfPermissionSets?: readonly (readonly string[])[]
 }
 
 /** Áreas do painel; cada etapa acrescenta as suas. */
@@ -38,6 +43,12 @@ export const ADMIN_AREAS: readonly AdminArea[] = [
     href: '/recursos',
     anyOfPermissions: ['resources.read', 'resources.employees.read'],
   },
+  {
+    id: 'costs',
+    label: 'Custos',
+    href: '/custos',
+    anyOfPermissionSets: [['costing.read'], ['inventory.costs.read', 'inventory.stock.read']],
+  },
 ]
 
 /** Orienta a navegação pelas permissões; a decisão final é do backend. */
@@ -49,6 +60,11 @@ export function navigationAreas(
     if (area.requiredPermission) return hasPermission(membership, area.requiredPermission)
     if (area.anyOfPermissions) {
       return area.anyOfPermissions.some((permission) => hasPermission(membership, permission))
+    }
+    if (area.anyOfPermissionSets) {
+      return area.anyOfPermissionSets.some((set) =>
+        set.every((permission) => hasPermission(membership, permission)),
+      )
     }
     return true
   })

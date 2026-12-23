@@ -13,6 +13,7 @@ import {
   TABLE_CLASS,
   TABLE_HEAD_CLASS,
   TABLE_HEADER_CLASS,
+  TABLE_HEADER_NOWRAP_CLASS,
   TABLE_MONO_CELL_CLASS,
   TABLE_ROW_CLASS,
 } from './catalogStyles'
@@ -35,6 +36,11 @@ export interface VariantTableProps {
    * "Estado"; sem ela não há coluna.
    */
   renderSpecification?: (variant: Variant) => ReactNode
+  /**
+   * Célula "Custo" (`<td data-label="Custo">`), depois de "Ficha técnica" e antes de "Estado"; sem
+   * ela não há coluna.
+   */
+  renderCost?: (variant: Variant) => ReactNode
   /** Ação de preço da linha, ou `null` quando não cabe (arquivada, sem situação, etc.). */
   priceAction?: (variant: Variant) => PriceAction | null
   onEdit: (variant: Variant) => void
@@ -48,6 +54,7 @@ export function VariantTable({
   renderPrice,
   renderStock,
   renderSpecification,
+  renderCost,
   priceAction,
   onEdit,
   onArchive,
@@ -66,7 +73,7 @@ export function VariantTable({
             Preço
           </th>
           {renderStock && (
-            <th scope="col" className={TABLE_HEADER_CLASS}>
+            <th scope="col" className={TABLE_HEADER_NOWRAP_CLASS}>
               Estoque
             </th>
           )}
@@ -75,11 +82,16 @@ export function VariantTable({
               Ficha técnica
             </th>
           )}
-          <th scope="col" className={TABLE_HEADER_CLASS}>
+          {renderCost && (
+            <th scope="col" className={TABLE_HEADER_NOWRAP_CLASS}>
+              Custo
+            </th>
+          )}
+          <th scope="col" className={TABLE_HEADER_NOWRAP_CLASS}>
             Estado
           </th>
           {canWrite && (
-            <th scope="col" className={TABLE_HEADER_CLASS}>
+            <th scope="col" className={TABLE_HEADER_NOWRAP_CLASS}>
               Ações
             </th>
           )}
@@ -99,6 +111,7 @@ export function VariantTable({
               {renderPrice(item)}
               {renderStock?.(item)}
               {renderSpecification?.(item)}
+              {renderCost?.(item)}
               <td data-label="Estado" className={TABLE_CELL_CLASS}>
                 {variantStatusLabel(item.status)}
               </td>

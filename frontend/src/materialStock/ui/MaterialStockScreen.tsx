@@ -25,6 +25,7 @@ import {
 } from '../../materials/ui/materialsStyles'
 import { buttonClass, eyebrowClass, pageTitleClass, textLinkClass } from '../../shared/ui/styles'
 import { useAppDispatch, useAppSelector } from '../../store/hooks'
+import { ItemValuationSection } from '../../valuation/ui/ItemValuationSection'
 import {
   loadMaterialAvailability,
   loadMaterialBalance,
@@ -91,6 +92,7 @@ function MaterialStockContent({ leftRef }: { leftRef: RefObject<boolean> }) {
   const [balanceReloads, setBalanceReloads] = useState(0)
   const [historyReloads, setHistoryReloads] = useState(0)
   const [availabilityReloads, setAvailabilityReloads] = useState(0)
+  const [valuationReloads, setValuationReloads] = useState(0)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [status, setStatus] = useState('')
   const registerRef = useRef<HTMLButtonElement>(null)
@@ -124,6 +126,8 @@ function MaterialStockContent({ leftRef }: { leftRef: RefObject<boolean> }) {
     setPage(1)
     reloadHistory()
     reloadAvailability()
+    // O movimento muda valor e custo médio: a seção de valorização consulta de novo.
+    setValuationReloads((count) => count + 1)
   }
   // Resultado incerto: confere saldo, histórico e disponibilidade sem fechar o diálogo.
   const handleUncertain = () => {
@@ -131,6 +135,7 @@ function MaterialStockContent({ leftRef }: { leftRef: RefObject<boolean> }) {
     reloadBalance()
     reloadHistory()
     reloadAvailability()
+    setValuationReloads((count) => count + 1)
   }
   // O material deixou de existir ou o servidor recusou os dados: reconsulta o material.
   const handleUnavailable = (message: string) => {
@@ -214,6 +219,11 @@ function MaterialStockContent({ leftRef }: { leftRef: RefObject<boolean> }) {
           movements={movements}
           onNavigate={setPage}
           onRetry={reloadHistory}
+        />
+        <ItemValuationSection
+          itemKind="material"
+          itemId={material.id}
+          reloadToken={valuationReloads}
         />
         {dialogOpen && balance.data && (
           <MaterialMovementDialog

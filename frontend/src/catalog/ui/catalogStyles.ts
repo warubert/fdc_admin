@@ -17,6 +17,10 @@ export const TABLE_HEAD_CLASS = 'max-sm:sr-only'
 export const TABLE_HEADER_CLASS =
   'border-b border-line px-3 py-2.5 text-left align-middle text-xs font-bold text-ink-soft wrap-anywhere'
 
+/** Cabeçalho de uma palavra curta ("Custo", "Estado"): nunca quebra no meio da palavra. */
+export const TABLE_HEADER_NOWRAP_CLASS =
+  'border-b border-line px-3 py-2.5 text-left align-middle text-xs font-bold text-ink-soft whitespace-nowrap'
+
 export const TABLE_ROW_CLASS = 'max-sm:block max-sm:border-b max-sm:border-line max-sm:py-2'
 
 /** Em telas pequenas o rótulo da célula vem de `data-label`. */

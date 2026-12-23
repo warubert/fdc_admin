@@ -31,6 +31,7 @@ import { selectIsSwitchingTenant } from '../../identity/state/selectors'
 import { AccessDenied } from '../../identity/ui/Notices'
 import { buttonClass, eyebrowClass, pageTitleClass, textLinkClass } from '../../shared/ui/styles'
 import { useAppDispatch, useAppSelector } from '../../store/hooks'
+import { ItemValuationSection } from '../../valuation/ui/ItemValuationSection'
 import { loadStockMovements, loadVariantStock } from '../application/stockThunks'
 import { formatQuantity } from '../domain/stockFormat'
 import {
@@ -98,6 +99,7 @@ function VariantStockContent({ leftRef }: { leftRef: RefObject<boolean> }) {
   const [balanceReloads, setBalanceReloads] = useState(0)
   const [historyReloads, setHistoryReloads] = useState(0)
   const [relocations, setRelocations] = useState(0)
+  const [valuationReloads, setValuationReloads] = useState(0)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [status, setStatus] = useState('')
   const registerRef = useRef<HTMLButtonElement>(null)
@@ -161,12 +163,15 @@ function VariantStockContent({ leftRef }: { leftRef: RefObject<boolean> }) {
     setStatus(STOCK_SUCCESS)
     setPage(1)
     setHistoryReloads((count) => count + 1)
+    // O movimento muda valor e custo médio: a seção de valorização consulta de novo.
+    setValuationReloads((count) => count + 1)
   }
   // Resultado incerto: confere saldo e histórico sem fechar o diálogo.
   const handleUncertain = () => {
     setPage(1)
     setBalanceReloads((count) => count + 1)
     setHistoryReloads((count) => count + 1)
+    setValuationReloads((count) => count + 1)
   }
   const handleUnavailable = (message: string) => {
     setDialogOpen(false)
@@ -241,6 +246,11 @@ function VariantStockContent({ leftRef }: { leftRef: RefObject<boolean> }) {
           movements={movements}
           onNavigate={setPage}
           onRetry={() => setHistoryReloads((count) => count + 1)}
+        />
+        <ItemValuationSection
+          itemKind="variant"
+          itemId={variantId}
+          reloadToken={valuationReloads}
         />
         {dialogOpen && knownBalance !== null && (
           <MovementFormDialog
