@@ -67,7 +67,7 @@ facção, lote e número de série, e contabilidade ou fiscal.
 | 11. Ficha técnica e roteiro (concluída)               | Na variante: versões da ficha, rascunho vazio, revisão ou cópia de outra variante; itens (material, quantidade, unidade e perda planejada) e operações (sequência, centro de trabalho, máquina, preparação e tempo por unidade); aprovação e obsolescência.                                                                                                | Versão aprovada não é editável; a vigente é destacada; material ou recurso inativo é recusado com mensagem em português. Variante sem ficha continua vendável.                                         |
 | 12. Custos e valorização (concluída)                  | Estoque valorizado (total, por variante e por material), valorização inicial e reavaliação; taxa de overhead por vigência; custo estimado com composição e pendências, fixação e histórico do custo padrão; resumo por produto com menor/maior custo e margem.                                                                                             | Custo e margem só aparecem com as permissões de custo; custo incompleto é exibido como tal, nunca como zero; custos unitários com seis casas e valores em BRL com duas, sem arredondamento no cliente. |
 | 13. Produção (concluída)                              | Ordens: rascunho, atualização da ficha, planejamento, disponibilidade de materiais, liberação com reserva, cancelamento; iniciar, pausar e retomar ordem e operações; apontamentos de consumo, perda, mão de obra, máquina e refugo com estorno; entregas de peças boas; conclusão e encerramento.                                                         | Toda mutação usa chave de idempotência e não é repetida automaticamente; transições inválidas e falta de material são exibidas conforme a API; a entrada de acabado aparece no estoque da variante.    |
-| 14. Custo real e relatórios                           | Custo real provisório ou congelado da ordem, variação padrão × real por componente, relatórios de custo por ordem e por variante e de produção por dia e variante.                                                                                                                                                                                         | Paginação limitada respeitada; relatórios exigem as permissões de custo e produção.                                                                                                                    |
+| 14. Custo real e relatórios (concluída)               | Custo real provisório ou congelado da ordem, variação padrão × real por componente, relatórios de custo por ordem e por variante e de produção por dia e variante.                                                                                                                                                                                         | Paginação limitada respeitada; relatórios exigem as permissões de custo e produção.                                                                                                                    |
 | 15. Validação                                         | Testes automatizados e sessão com lojista usando o backend local, nas duas jornadas do gate de entrega. Registrar problemas e corrigir somente os que bloquearem o fluxo.                                                                                                                                                                                  | Jornadas completas e critérios de entrega aprovados.                                                                                                                                                   |
 
 Seguindo o ritmo do plano existente, cada etapa deve ser dividida em sessões de
@@ -1047,6 +1047,78 @@ corrigidos no script e repetidos com dados novos, sem defeito de interface.
 Aceite: em 23/12/2026, o lojista aprovou a etapa 13 com base no roteiro acima
 (20 de 20 passos com o backend da `main`) e nos gates automatizados.
 
+### Evidências da etapa 14
+
+Especificação, plano e tarefas em
+[`specs/012-custo-real-relatorios/`](../specs/012-custo-real-relatorios/). A
+etapa só consulta e traz quatro rotas novas: `/producao/[ordemId]/custo` (custo
+real provisório ou congelado, com composição, pendências e linhas, e a variação
+padrão × real por componente), `/custos/relatorios/ordens`,
+`/custos/relatorios/variantes` e `/producao/relatorio` (peças boas e refugadas
+por dia UTC e variante). Custo, variação e relatórios de custo exigem
+`costing.read` e `production.read`; o relatório de produção, só
+`production.read`; o nome do colaborador, `resources.employees.read`. Sem a
+permissão nenhuma requisição é feita.
+
+Decisões do clarify (23/12/2026): os relatórios trazem só o id da variante, então
+as linhas mostram "Variante sem identificação" e o SKU aparece apenas para a
+variante do contexto (`?produto&variante`), a partir de "Relatórios desta
+variante" nas ordens da variante, sem varrer o catálogo; o relatório por
+variante não aceita filtro e detalha por "Ver ordens"; o custo real fica na
+subpágina "Custo" da ordem; cada relatório fica na sua área. Período padrão de
+30 dias e máximo de 366, 50 linhas por página; valores em texto exato, sem
+cálculo no cliente. Os slices novos são limpos na troca de loja e no fim da
+sessão. Decisões autônomas em
+[`decisoes-autonomas.md`](../specs/012-custo-real-relatorios/decisoes-autonomas.md).
+
+Gates em `frontend/` (Node 24.13.1), em 23/12/2026: `npm ci` sem
+erro; `npm run lint` com saída 0; `npm run format:check` sem diferenças; `npm
+test` com 355 arquivos e 5.559 testes passando; `npm run api:generate` não
+altera nenhum tipo gerado; `git ls-files --error-unmatch` encontra os oito
+arquivos de tipos e `git diff --exit-code -- src/api/generated` não mostra
+diferenças; `npm run build` lista as quatro rotas novas. Varredura de proibidos
+(`console.`, `Number(`, `parseFloat`, `parseInt`, `toFixed`,
+`Intl.NumberFormat`) nos módulos novos e alterados, fora de testes: nenhuma
+ocorrência. Revisão de 320 px: tabelas com a classe compartilhada e
+`data-label`, sem rolagem horizontal no navegador.
+
+Roteiro manual do
+[`quickstart.md`](../specs/012-custo-real-relatorios/quickstart.md) executado em
+23/12/2026 com Playwright (Chrome) contra o backend local (`main` em `e6e40c3`,
+base dedicada `fdc_admin_stage3`, sem bootstrap) e o Admin em `next dev`, com as
+contas A (dona da Alfa e `catalog_manager` da Beta) e B (`auditor` da Alfa),
+reaproveitando as ordens encerradas da etapa 13 e semeando pela API uma ordem em
+andamento (com máquina sem taxa) e um rascunho. Os 13 passos passaram, depois de
+uma correção na interface: a taxa das linhas de material aparecia como
+"Indisponível" e passou a "—" (material não tem taxa horária).
+
+O roteiro foi repetido no mesmo dia, depois dessa correção e da correção da
+página além do total (T065), no mesmo ambiente e com as mesmas contas, e todos
+os 13 passos passaram (37 verificações, com os valores esperados lidos da API):
+custo congelado da ordem 2 com componentes, custo por peça (R$ 116,837500) e
+linhas idênticos à API e o colaborador pelo nome; variação com 140,56 % e
+132,34 %, "Sem percentual" nos componentes de padrão zero e link para o padrão
+congelado; ordem em andamento provisória e incompleta, com a pendência da
+máquina sem taxa pelo nome e data; rascunho "ainda não foi iniciada"; ordem
+aberta pela lista geral sem identificação da variante e sem link do padrão;
+relatório por ordem com período padrão de 2026-11-24 a 2026-12-23 e `limit=50`,
+366 dias aceitos e 367 dias ou período invertido recusados sem requisição;
+relatório por variante sem `variant_id`, "Ver ordens" filtrando o relatório por
+ordem e a linha da variante destacada quando aberta pela variante; relatório de
+produção indo de 8 para 9 peças boas no dia após uma entrega e voltando a 8 após
+o estorno, sem valores em R$; `auditor` vendo custo real e os três relatórios
+sem escritas; `catalog_manager` da Beta com as rotas negadas, sem cartões nem
+área Produção e sem requisições de custo ou produção; troca de loja com
+relatório lento sem dados da Alfa; nove telas a 320 px sem rolagem horizontal;
+console sem senha, e-mail, token ou `Authorization`. Como a base tem só três
+ordens encerradas, a paginação foi conferida no navegador inflando o `total` da
+resposta para 120: "Página 1 de 3", "Próxima" com `offset=50` e `?pagina=9`
+corrigida uma única vez para a página 3. A ordem em andamento ficou com uma
+entrega de 1 peça e o seu estorno.
+
+Aceite: em 23/12/2026, o lojista aprovou a etapa 14 com base no roteiro acima
+(13 de 13 passos com o backend da `main`) e nos gates automatizados.
+
 ## Regras importantes
 
 - O token bearer de acesso (15 minutos) fica **somente em memória**. A sessão
@@ -1136,7 +1208,8 @@ Aceite: em 23/12/2026, o lojista aprovou a etapa 13 com base no roteiro acima
    (clarify de 21/12/2026), `/custos/estoque` mostra os totais gerais (variantes e
    materiais) e lista só os materiais; o valor por variante fica no estoque da
    variante e no resumo "Custo do produto". Resolver com uma consulta de variante
-   por id (ou campos de SKU/produto na lista) quando o backend oferecer.
+   por id (ou campos de SKU/produto na lista) quando o backend oferecer. A mesma
+   lacuna vale para os relatórios de custo e de produção da etapa 14.
 
 ## Gate de entrega
 

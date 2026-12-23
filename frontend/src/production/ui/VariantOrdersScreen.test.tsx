@@ -216,3 +216,27 @@ describe('VariantOrdersScreen', () => {
 })
 
 void READ
+
+describe('VariantOrdersScreen — relatórios desta variante', () => {
+  const CONTEXT = `?variante=${VARIANT_ID}&produto=${PRODUCT_ID}`
+  const section = async () =>
+    within(await screen.findByRole('region', { name: 'Relatórios desta variante' }))
+
+  it('com custo e produção oferece os três relatórios filtrados', async () => {
+    await renderProduction(<VariantOrdersScreen />, {
+      permissions: [...PERMISSIONS, 'costing.read'],
+    })
+    const links = (await section()).getAllByRole('link')
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Produção desta variante', `/producao/relatorio${CONTEXT}`],
+      ['Custo das ordens encerradas', `/custos/relatorios/ordens${CONTEXT}`],
+      ['Custo por variante', `/custos/relatorios/variantes${CONTEXT}`],
+    ])
+  })
+
+  it('sem costing.read oferece só a produção', async () => {
+    await renderProduction(<VariantOrdersScreen />, { permissions: PERMISSIONS })
+    const links = (await section()).getAllByRole('link')
+    expect(links.map((link) => link.textContent)).toEqual(['Produção desta variante'])
+  })
+})

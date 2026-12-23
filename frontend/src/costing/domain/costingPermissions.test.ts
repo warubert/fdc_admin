@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { Membership } from '../../identity/domain/types'
-import { canManageCosting, canReadCosting, canSeeVariantCost } from './costingPermissions'
+import {
+  canManageCosting,
+  canReadCosting,
+  canReadCostReports,
+  canSeeActualCost,
+  canSeeVariantCost,
+} from './costingPermissions'
 
 const member = (permissions: string[]) => ({ permissions }) as unknown as Membership
 
@@ -25,5 +31,17 @@ describe('permissões de custeio', () => {
     expect(canReadCosting(member([]))).toBe(false)
     expect(canManageCosting(member([]))).toBe(false)
     expect(canSeeVariantCost(member([]))).toBe(false)
+  })
+})
+
+describe('custo real e relatórios', () => {
+  it.each([
+    [['costing.read', 'production.read'], true],
+    [['costing.read'], false],
+    [['production.read'], false],
+    [[], false],
+  ])('%j → %s', (permissions, expected) => {
+    expect(canSeeActualCost(member(permissions))).toBe(expected)
+    expect(canReadCostReports(member(permissions))).toBe(expected)
   })
 })

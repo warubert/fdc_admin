@@ -44,6 +44,12 @@ import {
   createFakeProductionGateway,
   type FakeProductionGateway,
 } from '../../application/testing/fakeProductionGateway'
+import {
+  createFakeOutputReportGateway,
+  type FakeOutputReportGateway,
+} from '../../application/testing/fakeOutputReportGateway'
+import { createFakeActualCostGateway } from '../../../costing/application/testing/fakeActualCostGateway'
+import type { FakeActualCostGateway } from '../../../costing/application/testing/fakeActualCostGateway'
 import { VARIANT_ID as FIXTURE_VARIANT_ID } from '../../application/testing/productionFixtures'
 
 export const PRODUCT_ID = FAKE_PRODUCT_ID
@@ -105,6 +111,8 @@ export function activeIdentity(permissions: string[] = ALL): Identity {
 
 export interface ProductionGateways {
   productionGateway?: FakeProductionGateway
+  outputReportGateway?: FakeOutputReportGateway
+  actualCostGateway?: FakeActualCostGateway
   materialGateway?: FakeMaterialGateway
   workCenterGateway?: FakeWorkCenterGateway
   machineGateway?: FakeMachineGateway
@@ -126,6 +134,8 @@ export async function renderProduction(
     permissions = ALL,
     identity = activeIdentity(permissions),
     productionGateway = createFakeProductionGateway(),
+    outputReportGateway = createFakeOutputReportGateway(),
+    actualCostGateway = createFakeActualCostGateway(),
     materialGateway = createFakeMaterialGateway(),
     workCenterGateway = createFakeWorkCenterGateway(),
     machineGateway = createFakeMachineGateway(),
@@ -153,6 +163,8 @@ export async function renderProduction(
     priceGateway: createFakePriceGateway(),
     stockGateway: createFakeStockGateway(),
     productionGateway,
+    outputReportGateway,
+    actualCostGateway,
     materialGateway,
     workCenterGateway,
     machineGateway,
@@ -173,6 +185,8 @@ export async function renderProduction(
     ...rendered,
     gateway,
     productionGateway,
+    outputReportGateway,
+    actualCostGateway,
     materialGateway,
     workCenterGateway,
     machineGateway,

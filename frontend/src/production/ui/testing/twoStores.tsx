@@ -21,6 +21,8 @@ import {
   NOW,
 } from '../../../resources/application/testing/fakeResourceGateways'
 import { renderWithStore } from '../../../test/renderWithStore'
+import { createFakeActualCostGateway } from '../../../costing/application/testing/fakeActualCostGateway'
+import { createFakeOutputReportGateway } from '../../application/testing/fakeOutputReportGateway'
 import { createFakeProductionGateway } from '../../application/testing/fakeProductionGateway'
 import {
   ALL,
@@ -56,6 +58,8 @@ export async function renderWithTwoStores(
   ui: ReactElement,
   {
     productionGateway = createFakeProductionGateway(),
+    outputReportGateway = createFakeOutputReportGateway(),
+    actualCostGateway = createFakeActualCostGateway(),
     materialGateway = createFakeMaterialGateway(),
     workCenterGateway = createFakeWorkCenterGateway(),
     machineGateway = createFakeMachineGateway(),
@@ -84,6 +88,8 @@ export async function renderWithTwoStores(
         gateway,
         clock: { now: () => NOW },
         productionGateway,
+        outputReportGateway,
+        actualCostGateway,
         materialGateway,
         workCenterGateway,
         machineGateway,
@@ -99,6 +105,8 @@ export async function renderWithTwoStores(
     ...rendered,
     gateway,
     productionGateway,
+    outputReportGateway,
+    actualCostGateway,
     materialGateway,
     workCenterGateway,
     machineGateway,

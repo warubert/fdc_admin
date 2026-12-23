@@ -114,7 +114,9 @@ describe('Redux store', () => {
 
     expect(first).not.toBe(second)
     expect(Object.keys(first.getState()).sort()).toEqual([
+      'actualCosts',
       'categories',
+      'costReports',
       'employees',
       'identity',
       'jobFunctions',
@@ -122,6 +124,7 @@ describe('Redux store', () => {
       'materialCategories',
       'materialStock',
       'materials',
+      'outputReports',
       'overheadRates',
       'prices',
       'productionOrders',
@@ -533,3 +536,12 @@ function stubApi({ refresh }: { refresh: 200 | 401 }) {
   )
   return calls
 }
+
+describe('store da etapa 14', () => {
+  it('registra os slices do custo real e dos relatórios', () => {
+    const state = makeStore().getState()
+    expect(state.actualCosts).toEqual({ byOrder: {} })
+    expect(state.costReports).toEqual({ orders: { status: 'idle' }, variants: { status: 'idle' } })
+    expect(state.outputReports).toEqual({ output: { status: 'idle' } })
+  })
+})

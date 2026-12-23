@@ -45,6 +45,10 @@ import {
   VARIANT_ID as FIXTURE_VARIANT_ID,
 } from '../../application/testing/costingFixtures'
 import {
+  createFakeActualCostGateway,
+  type FakeActualCostGateway,
+} from '../../application/testing/fakeActualCostGateway'
+import {
   createFakeOverheadRateGateway,
   type FakeOverheadRateGateway,
 } from '../../application/testing/fakeOverheadRateGateway'
@@ -120,6 +124,7 @@ export function activeIdentity(permissions: string[] = ALL): Identity {
 
 export interface CostingGateways {
   variantCostGateway?: FakeVariantCostGateway
+  actualCostGateway?: FakeActualCostGateway
   overheadRateGateway?: FakeOverheadRateGateway
   materialGateway?: FakeMaterialGateway
   workCenterGateway?: FakeWorkCenterGateway
@@ -141,6 +146,7 @@ export async function renderCosting(
     permissions = ALL,
     identity = activeIdentity(permissions),
     variantCostGateway = createFakeVariantCostGateway(),
+    actualCostGateway = createFakeActualCostGateway(),
     overheadRateGateway = createFakeOverheadRateGateway(),
     materialGateway = createFakeMaterialGateway(),
     workCenterGateway = createFakeWorkCenterGateway(),
@@ -168,6 +174,7 @@ export async function renderCosting(
     priceGateway: createFakePriceGateway(),
     stockGateway: createFakeStockGateway(),
     variantCostGateway,
+    actualCostGateway,
     overheadRateGateway,
     materialGateway,
     workCenterGateway,
@@ -188,6 +195,7 @@ export async function renderCosting(
     ...rendered,
     gateway,
     variantCostGateway,
+    actualCostGateway,
     overheadRateGateway,
     materialGateway,
     workCenterGateway,

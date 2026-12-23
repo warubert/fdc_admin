@@ -18,6 +18,8 @@ import {
 } from '../../../resources/application/testing/fakeResourceGateways'
 import { createFakeOverheadRateGateway } from '../../../costing/application/testing/fakeOverheadRateGateway'
 import { createFakeVariantCostGateway } from '../../../costing/application/testing/fakeVariantCostGateway'
+import { createFakeActualCostGateway } from '../../../costing/application/testing/fakeActualCostGateway'
+import { createFakeOutputReportGateway } from '../../../production/application/testing/fakeOutputReportGateway'
 import { createFakeSpecificationGateway } from '../../../engineering/application/testing/fakeSpecificationGateway'
 import { createFakeProductionGateway } from '../../../production/application/testing/fakeProductionGateway'
 import { createFakeValuationGateway } from '../../../valuation/application/testing/fakeValuationGateway'
@@ -54,6 +56,8 @@ export function createRecordingStore(overrides: Partial<StoreDeps> = {}) {
     productionGateway: createFakeProductionGateway(),
     variantCostGateway: createFakeVariantCostGateway(),
     overheadRateGateway: createFakeOverheadRateGateway(),
+    actualCostGateway: createFakeActualCostGateway(),
+    outputReportGateway: createFakeOutputReportGateway(),
     newIdempotencyKey: sequentialKeys(),
     ...overrides,
   }

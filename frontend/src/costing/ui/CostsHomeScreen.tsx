@@ -7,8 +7,13 @@ import { AccessDenied } from '../../identity/ui/Notices'
 import { eyebrowClass, pageTitleClass } from '../../shared/ui/styles'
 import { useAppSelector } from '../../store/hooks'
 import { canReadValuation } from '../../valuation/domain/valuationPermissions'
-import { canReadCosting } from '../domain/costingPermissions'
-import { COSTS_OVERHEAD_PATH, COSTS_STOCK_PATH } from './costingRoute'
+import { canReadCostReports, canReadCosting } from '../domain/costingPermissions'
+import {
+  COSTS_ORDER_REPORT_PATH,
+  COSTS_OVERHEAD_PATH,
+  COSTS_STOCK_PATH,
+  COSTS_VARIANT_REPORT_PATH,
+} from './costingRoute'
 
 const CARD_CLASS =
   'flex items-center justify-between gap-3 rounded-md border border-line bg-white px-4 py-4 text-ink no-underline hover:border-brand-ink'
@@ -30,12 +35,26 @@ const OVERHEAD_CARD: Card = {
   description: 'Taxa por hora de mão de obra direta para os custos indiretos.',
 }
 
+const REPORT_CARDS: readonly Card[] = [
+  {
+    href: COSTS_ORDER_REPORT_PATH,
+    title: 'Custo por ordem encerrada',
+    description: 'Custo real, padrão e variação das ordens encerradas no período.',
+  },
+  {
+    href: COSTS_VARIANT_REPORT_PATH,
+    title: 'Custo por variante',
+    description: 'Custo médio por peça e variação acumulada por variante.',
+  },
+]
+
 /** `/custos`: cartões-link só para o que a permissão do membro libera. Nada é consultado aqui. */
 export function CostsHomeScreen() {
   const membership = useAppSelector(selectActiveMembership)
   const cards: Card[] = []
   if (membership && canReadValuation(membership)) cards.push(STOCK_CARD)
   if (membership && canReadCosting(membership)) cards.push(OVERHEAD_CARD)
+  if (membership && canReadCostReports(membership)) cards.push(...REPORT_CARDS)
   if (cards.length === 0) return <AccessDenied />
   return (
     <section>

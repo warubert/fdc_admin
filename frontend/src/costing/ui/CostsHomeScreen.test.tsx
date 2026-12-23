@@ -76,3 +76,25 @@ describe('CostsHomeScreen', () => {
     expect(variantCostGateway.calls.getVariantCost).toHaveLength(0)
   })
 })
+
+describe('CostsHomeScreen — relatórios', () => {
+  const REPORTS = ['costing.read', 'production.read']
+
+  it('com custo e produção mostra os dois cartões dos relatórios', async () => {
+    await render(REPORTS)
+    const orders = await screen.findByRole('link', { name: /Custo por ordem encerrada/ })
+    expect(orders.getAttribute('href')).toBe('/custos/relatorios/ordens')
+    expect(screen.getByRole('link', { name: /Custo por variante/ }).getAttribute('href')).toBe(
+      '/custos/relatorios/variantes',
+    )
+  })
+
+  it.each([[['costing.read']], [VALUATION]])(
+    '%j: sem cartões de relatório',
+    async (permissions) => {
+      await render(permissions)
+      expect(screen.queryByRole('link', { name: /Custo por ordem encerrada/ })).toBeNull()
+      expect(screen.queryByRole('link', { name: /Custo por variante/ })).toBeNull()
+    },
+  )
+})

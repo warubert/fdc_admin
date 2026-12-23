@@ -53,6 +53,7 @@ export const OPERATIONS = [
   'reverseOutput',
   'completeOrder',
   'closeOrder',
+  'listOutputReport',
 ] as const
 export type ProductionOperation = (typeof OPERATIONS)[number]
 
@@ -157,5 +158,7 @@ export function productionErrorFrom(
     const code = codes.find((item) => item === raw)
     return productionFailure(code ? { kind: 'conflict', code } : { kind: 'conflict' })
   }
+  // O relatório de produção não documenta `404`.
+  if (response.status === 404 && operation === 'listOutputReport') return unexpected()
   return productionFailure({ kind: COMMON[response.status] ?? 'unexpected' })
 }

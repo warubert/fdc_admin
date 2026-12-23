@@ -23,6 +23,7 @@ import {
   NOW,
 } from '../../../resources/application/testing/fakeResourceGateways'
 import { renderWithStore } from '../../../test/renderWithStore'
+import { createFakeActualCostGateway } from '../../application/testing/fakeActualCostGateway'
 import { createFakeOverheadRateGateway } from '../../application/testing/fakeOverheadRateGateway'
 import { createFakeVariantCostGateway } from '../../application/testing/fakeVariantCostGateway'
 import {
@@ -59,6 +60,7 @@ export async function renderWithTwoStores(
   ui: ReactElement,
   {
     variantCostGateway = createFakeVariantCostGateway(),
+    actualCostGateway = createFakeActualCostGateway(),
     overheadRateGateway = createFakeOverheadRateGateway(),
     materialGateway = createFakeMaterialGateway(),
     workCenterGateway = createFakeWorkCenterGateway(),
@@ -90,6 +92,7 @@ export async function renderWithTwoStores(
         priceGateway: createFakePriceGateway(),
         stockGateway: createFakeStockGateway(),
         variantCostGateway,
+        actualCostGateway,
         overheadRateGateway,
         materialGateway,
         workCenterGateway,
@@ -105,6 +108,7 @@ export async function renderWithTwoStores(
     ...rendered,
     gateway,
     variantCostGateway,
+    actualCostGateway,
     overheadRateGateway,
     materialGateway,
     workCenterGateway,

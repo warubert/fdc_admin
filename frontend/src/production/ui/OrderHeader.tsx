@@ -1,6 +1,8 @@
 import { ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
+import { selectCanSeeActualCost } from '../../costing/state/costingSelectors'
 import { eyebrowClass, pageTitleClass, textLinkClass } from '../../shared/ui/styles'
+import { useAppSelector } from '../../store/hooks'
 import { orderStatusLabel } from '../domain/productionFormat'
 import type { Order } from '../domain/productionOrder'
 import {
@@ -23,6 +25,9 @@ const SECTIONS: readonly { id: OrderSection; label: string }[] = [
   { id: 'entregas', label: 'Entregas' },
 ]
 
+/** Só com `costing.read` + `production.read`. */
+const COST_SECTION = { id: 'custo', label: 'Custo' } as const
+
 export const UNIDENTIFIED_VARIANT = 'Variante sem identificação'
 
 export interface OrderHeaderProps {
@@ -36,6 +41,8 @@ export interface OrderHeaderProps {
 
 /** Título, variante, voltar e navegação entre as páginas da ordem (preserva `?produto&variante`). */
 export function OrderHeader({ order, section, variant, sku }: OrderHeaderProps) {
+  const canSeeCost = useAppSelector(selectCanSeeActualCost)
+  const sections = canSeeCost ? [...SECTIONS, COST_SECTION] : SECTIONS
   const back = variant
     ? {
         href: variantOrdersHref(variant.productId, variant.variantId),
@@ -69,7 +76,7 @@ export function OrderHeader({ order, section, variant, sku }: OrderHeaderProps) 
         )}
       </div>
       <nav aria-label="Páginas da ordem" className={PRODUCTION_NAV_CLASS}>
-        {SECTIONS.map((item) => (
+        {sections.map((item) => (
           <Link
             key={item.id}
             href={orderHref(order.id, variant, item.id)}

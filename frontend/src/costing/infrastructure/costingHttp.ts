@@ -34,6 +34,10 @@ export const OPERATIONS = [
   'getEffectiveOverheadRate',
   'createOverheadRate',
   'cancelOverheadRate',
+  'getActualCost',
+  'getVariance',
+  'listOrderCostReport',
+  'listVariantCostReport',
 ] as const
 export type CostingOperation = (typeof OPERATIONS)[number]
 
@@ -52,6 +56,10 @@ const STATUS: Record<CostingOperation, StatusMap> = {
   getEffectiveOverheadRate: VALIDATION,
   createOverheadRate: { ...VALIDATION, 409: 'conflict' },
   cancelOverheadRate: WITH_CONFLICT,
+  getActualCost: { ...COMMON_ERRORS, 404: 'not_found', 409: 'conflict' },
+  getVariance: { ...COMMON_ERRORS, 404: 'not_found', 409: 'conflict' },
+  listOrderCostReport: VALIDATION,
+  listVariantCostReport: VALIDATION,
 }
 
 /** Códigos de `409` documentados por operação (contracts/costing-gateway.md). */
@@ -64,6 +72,8 @@ const CONFLICT_CODES: Partial<Record<CostingOperation, readonly CostingConflictC
   ],
   createOverheadRate: ['rate_not_after_latest', 'rate_before_today', 'idempotency_key_reused'],
   cancelOverheadRate: ['rate_already_effective'],
+  getActualCost: ['not_started'],
+  getVariance: ['not_started'],
 }
 
 /**
