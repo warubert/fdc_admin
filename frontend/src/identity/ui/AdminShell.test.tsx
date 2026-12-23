@@ -70,6 +70,21 @@ describe('AdminShell', () => {
     expect(overview.querySelector('svg.lucide-coins')).toBeNull()
   })
 
+  it('a área "Produção" tem ícone próprio e leva a /producao', async () => {
+    await setup(
+      buildIdentity({
+        activeTenantId: 'tenant-a',
+        memberships: [membership({ permissions: ['production.read'] })],
+      }),
+    )
+    const nav = screen.getByRole('navigation', { name: 'Navegação principal' })
+    const link = within(nav).getByRole('link', { name: 'Produção' })
+    expect(link.getAttribute('href')).toBe('/producao')
+    expect(link.querySelector('svg.lucide-factory')).not.toBeNull()
+    const overview = within(nav).getByRole('link', { name: 'Visão geral' })
+    expect(overview.querySelector('svg.lucide-factory')).toBeNull()
+  })
+
   it('mostra um indicador discreto só durante a recarga da identidade', async () => {
     const { store, gateway } = await setup()
     const status = screen.getByTestId('identity-refresh')

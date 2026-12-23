@@ -136,7 +136,7 @@ describe('área "Custos" (anyOfPermissionSets, research R8)', () => {
   })
 
   it('as outras áreas não mudam', () => {
-    const fixed = ADMIN_AREAS.filter((item) => item.id !== 'costs')
+    const fixed = ADMIN_AREAS.filter((item) => item.id !== 'costs' && item.id !== 'production')
     expect(fixed.map((item) => item.id)).toEqual([
       'overview',
       'categories',
@@ -154,6 +154,36 @@ describe('área "Custos" (anyOfPermissionSets, research R8)', () => {
       expect(isAreaActive(costs, path)).toBe(true)
     }
     expect(isAreaActive(costs, '/custosx')).toBe(false)
+  })
+})
+
+describe('área "Produção"', () => {
+  const ids = (permissions: string[]) =>
+    navigationAreas(membership(permissions)).map((item) => item.id)
+
+  it('leva a /producao, exige production.read e vem depois de "Custos"', () => {
+    expect(area('production')).toEqual({
+      id: 'production',
+      label: 'Produção',
+      href: '/producao',
+      requiredPermission: 'production.read',
+    })
+    const order = ADMIN_AREAS.map((item) => item.id)
+    expect(order.indexOf('production')).toBe(order.indexOf('costs') + 1)
+  })
+
+  it('aparece só com production.read', () => {
+    expect(ids(['production.read'])).toEqual(['overview', 'production'])
+    expect(ids(['production.manage'])).not.toContain('production')
+    expect(ids([])).not.toContain('production')
+  })
+
+  it('fica ativa em /producao e nas sub-rotas, sem confundir prefixos', () => {
+    const production = area('production')
+    for (const path of ['/producao', '/producao/abc', '/producao/abc/entregas']) {
+      expect(isAreaActive(production, path)).toBe(true)
+    }
+    expect(isAreaActive(production, '/producaox')).toBe(false)
   })
 })
 

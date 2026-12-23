@@ -1,6 +1,6 @@
 'use client'
 
-import { Coins, FolderTree, LayoutGrid, Package, type LucideIcon } from 'lucide-react'
+import { Coins, Factory, FolderTree, LayoutGrid, Package, type LucideIcon } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
@@ -23,6 +23,7 @@ const AREA_ICONS: Record<string, LucideIcon> = {
   categories: FolderTree,
   products: Package,
   costs: Coins,
+  production: Factory,
 }
 
 export function AdminShell({ children }: { children: ReactNode }) {

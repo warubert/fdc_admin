@@ -41,6 +41,11 @@ export interface VariantTableProps {
    * ela não há coluna.
    */
   renderCost?: (variant: Variant) => ReactNode
+  /**
+   * Célula "Produção" (`<td data-label="Produção">`), depois de "Custo" e antes de "Estado"; sem
+   * ela não há coluna.
+   */
+  renderProduction?: (variant: Variant) => ReactNode
   /** Ação de preço da linha, ou `null` quando não cabe (arquivada, sem situação, etc.). */
   priceAction?: (variant: Variant) => PriceAction | null
   onEdit: (variant: Variant) => void
@@ -55,6 +60,7 @@ export function VariantTable({
   renderStock,
   renderSpecification,
   renderCost,
+  renderProduction,
   priceAction,
   onEdit,
   onArchive,
@@ -87,6 +93,11 @@ export function VariantTable({
               Custo
             </th>
           )}
+          {renderProduction && (
+            <th scope="col" className={TABLE_HEADER_NOWRAP_CLASS}>
+              Produção
+            </th>
+          )}
           <th scope="col" className={TABLE_HEADER_NOWRAP_CLASS}>
             Estado
           </th>
@@ -112,6 +123,7 @@ export function VariantTable({
               {renderStock?.(item)}
               {renderSpecification?.(item)}
               {renderCost?.(item)}
+              {renderProduction?.(item)}
               <td data-label="Estado" className={TABLE_CELL_CLASS}>
                 {variantStatusLabel(item.status)}
               </td>

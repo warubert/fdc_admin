@@ -46,6 +46,10 @@ import { variantCostsSlice } from '../costing/state/variantCostsSlice'
 import type { PricingDeps } from '../pricing/application/ports'
 import { createHttpPriceGateway } from '../pricing/infrastructure/httpPriceGateway'
 import { pricesSlice } from '../pricing/state/pricesSlice'
+import type { ProductionDeps } from '../production/application/ports'
+import { createHttpProductionGateway } from '../production/infrastructure/httpProductionGateway'
+import { productionOrdersSlice } from '../production/state/productionOrdersSlice'
+import { productionRecordsSlice } from '../production/state/productionRecordsSlice'
 import type { ValuationDeps } from '../valuation/application/ports'
 import { createHttpValuationGateway } from '../valuation/infrastructure/httpValuationGateway'
 import { valuationsSlice } from '../valuation/state/valuationsSlice'
@@ -71,6 +75,8 @@ export const rootReducer = combineSlices(
   variantCostsSlice,
   overheadRatesSlice,
   valuationsSlice,
+  productionOrdersSlice,
+  productionRecordsSlice,
 )
 
 export type RootState = ReturnType<typeof rootReducer>
@@ -85,7 +91,8 @@ export type StoreDeps = IdentityDeps &
   ResourcesDeps &
   EngineeringDeps &
   CostingDeps &
-  ValuationDeps
+  ValuationDeps &
+  ProductionDeps
 
 // Cria um store novo por requisição no servidor e por sessão no navegador;
 // nunca compartilhe uma instância global entre usuários.
@@ -119,6 +126,7 @@ export function makeStore(deps: Partial<StoreDeps> = {}) {
     employeeGateway: deps.employeeGateway ?? createHttpEmployeeGateway(http),
     specificationGateway: deps.specificationGateway ?? createHttpSpecificationGateway(http),
     valuationGateway: deps.valuationGateway ?? createHttpValuationGateway(http),
+    productionGateway: deps.productionGateway ?? createHttpProductionGateway(http),
     variantCostGateway: deps.variantCostGateway ?? createHttpVariantCostGateway(http),
     overheadRateGateway: deps.overheadRateGateway ?? createHttpOverheadRateGateway(http),
     newIdempotencyKey: deps.newIdempotencyKey ?? (() => crypto.randomUUID()),

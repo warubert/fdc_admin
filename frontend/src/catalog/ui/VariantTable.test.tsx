@@ -222,3 +222,48 @@ describe('VariantTable — coluna Custo', () => {
     expect(headers).toEqual(['SKU', 'Opções', 'Preço', 'Estado'])
   })
 })
+
+describe('VariantTable — coluna Produção', () => {
+  const renderProduction: VariantTableProps['renderProduction'] = (item) => (
+    <td data-label="Produção">{`produção de ${item.sku}`}</td>
+  )
+
+  it('com renderProduction mostra a coluna depois de Custo e antes de Estado', () => {
+    table({
+      renderStock: (item) => <td data-label="Estoque">{item.id}</td>,
+      renderSpecification: (item) => <td data-label="Ficha técnica">{`ficha ${item.id}`}</td>,
+      renderCost: (item) => <td data-label="Custo">{`custo ${item.id}`}</td>,
+      renderProduction,
+    })
+    const headers = screen.getAllByRole('columnheader').map((header) => header.textContent)
+    expect(headers).toEqual([
+      'SKU',
+      'Opções',
+      'Preço',
+      'Estoque',
+      'Ficha técnica',
+      'Custo',
+      'Produção',
+      'Estado',
+    ])
+    const [first] = screen.getAllByRole('row').slice(1)
+    expect(
+      within(first)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent)
+        .at(-2),
+    ).toBe('produção de CAM-AZUL-M')
+  })
+
+  it('só com renderProduction a coluna fica entre Preço e Estado', () => {
+    table({ renderProduction })
+    const headers = screen.getAllByRole('columnheader').map((header) => header.textContent)
+    expect(headers).toEqual(['SKU', 'Opções', 'Preço', 'Produção', 'Estado'])
+  })
+
+  it('sem renderProduction nenhuma coluna nova aparece', () => {
+    table()
+    const headers = screen.getAllByRole('columnheader').map((header) => header.textContent)
+    expect(headers).toEqual(['SKU', 'Opções', 'Preço', 'Estado'])
+  })
+})

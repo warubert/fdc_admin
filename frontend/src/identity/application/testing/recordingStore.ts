@@ -19,6 +19,7 @@ import {
 import { createFakeOverheadRateGateway } from '../../../costing/application/testing/fakeOverheadRateGateway'
 import { createFakeVariantCostGateway } from '../../../costing/application/testing/fakeVariantCostGateway'
 import { createFakeSpecificationGateway } from '../../../engineering/application/testing/fakeSpecificationGateway'
+import { createFakeProductionGateway } from '../../../production/application/testing/fakeProductionGateway'
 import { createFakeValuationGateway } from '../../../valuation/application/testing/fakeValuationGateway'
 import { createFakeIdentityGateway } from './fakeIdentityGateway'
 
@@ -50,6 +51,7 @@ export function createRecordingStore(overrides: Partial<StoreDeps> = {}) {
     employeeGateway: createFakeEmployeeGateway(),
     specificationGateway: createFakeSpecificationGateway(),
     valuationGateway: createFakeValuationGateway(),
+    productionGateway: createFakeProductionGateway(),
     variantCostGateway: createFakeVariantCostGateway(),
     overheadRateGateway: createFakeOverheadRateGateway(),
     newIdempotencyKey: sequentialKeys(),

@@ -66,7 +66,7 @@ facção, lote e número de série, e contabilidade ou fiscal.
 | 10. Recursos produtivos (concluída)                   | Funções, colaboradores, centros de trabalho e máquinas, com ativação e inativação; histórico de taxas, inclusão de taxa com vigência e cancelamento de taxa futura.                                                                                                                                                                                        | Dados de colaboradores só aparecem com `resources.employees.read`; taxas sobrepostas e recursos estrangeiros são tratados conforme a API.                                                              |
 | 11. Ficha técnica e roteiro (concluída)               | Na variante: versões da ficha, rascunho vazio, revisão ou cópia de outra variante; itens (material, quantidade, unidade e perda planejada) e operações (sequência, centro de trabalho, máquina, preparação e tempo por unidade); aprovação e obsolescência.                                                                                                | Versão aprovada não é editável; a vigente é destacada; material ou recurso inativo é recusado com mensagem em português. Variante sem ficha continua vendável.                                         |
 | 12. Custos e valorização (concluída)                  | Estoque valorizado (total, por variante e por material), valorização inicial e reavaliação; taxa de overhead por vigência; custo estimado com composição e pendências, fixação e histórico do custo padrão; resumo por produto com menor/maior custo e margem.                                                                                             | Custo e margem só aparecem com as permissões de custo; custo incompleto é exibido como tal, nunca como zero; custos unitários com seis casas e valores em BRL com duas, sem arredondamento no cliente. |
-| 13. Produção                                          | Ordens: rascunho, atualização da ficha, planejamento, disponibilidade de materiais, liberação com reserva, cancelamento; iniciar, pausar e retomar ordem e operações; apontamentos de consumo, perda, mão de obra, máquina e refugo com estorno; entregas de peças boas; conclusão e encerramento.                                                         | Toda mutação usa chave de idempotência e não é repetida automaticamente; transições inválidas e falta de material são exibidas conforme a API; a entrada de acabado aparece no estoque da variante.    |
+| 13. Produção (concluída)                              | Ordens: rascunho, atualização da ficha, planejamento, disponibilidade de materiais, liberação com reserva, cancelamento; iniciar, pausar e retomar ordem e operações; apontamentos de consumo, perda, mão de obra, máquina e refugo com estorno; entregas de peças boas; conclusão e encerramento.                                                         | Toda mutação usa chave de idempotência e não é repetida automaticamente; transições inválidas e falta de material são exibidas conforme a API; a entrada de acabado aparece no estoque da variante.    |
 | 14. Custo real e relatórios                           | Custo real provisório ou congelado da ordem, variação padrão × real por componente, relatórios de custo por ordem e por variante e de produção por dia e variante.                                                                                                                                                                                         | Paginação limitada respeitada; relatórios exigem as permissões de custo e produção.                                                                                                                    |
 | 15. Validação                                         | Testes automatizados e sessão com lojista usando o backend local, nas duas jornadas do gate de entrega. Registrar problemas e corrigir somente os que bloquearem o fluxo.                                                                                                                                                                                  | Jornadas completas e critérios de entrega aprovados.                                                                                                                                                   |
 
@@ -970,6 +970,82 @@ keys foram removidas, com teste novo que falhava antes da correção.
 
 Aceite: em 23/12/2026, o lojista aprovou a etapa 12 com base no roteiro acima
 (18 de 18 passos com o backend da `main`) e nas correções de interface.
+
+### Evidências da etapa 13
+
+Especificação, plano e tarefas em
+[`specs/011-producao/`](../specs/011-producao/). A área "Produção" entra no menu
+com `production.read` e a etapa traz seis rotas novas: `/producao` (lista geral,
+sem SKU, com filtros de estado e prazo), `/producao/[ordemId]` (resumo:
+dados, pausas, materiais e operações do snapshot, disponibilidade, reservas e
+ações por estado), `.../apontamentos` (cinco seções: consumo, perda, mão de
+obra, máquina e refugo, com estorno), `.../materiais` (uso de materiais),
+`.../entregas` (entregas, conclusão e encerramento) e
+`/produtos/[produtoId]/variantes/[varianteId]/producao` (ordens da variante e
+criação). A tabela de variantes do produto ganha a coluna "Produção" (link
+"Produção de {SKU}"). Ações de escrita só com `production.manage`; o `auditor`
+só lê. Colaboradores só são consultados com `resources.employees.read` e ficam
+em estado local (sem a permissão, "Colaborador oculto" e sem formulário de mão
+de obra); nomes de materiais, centros e máquinas vêm dos índices das etapas 8 a
+11 e ids nunca aparecem como rótulo.
+
+Idempotência conforme o clarify (a chave só existe onde o contrato a define):
+`Idempotency-Key` na criação da ordem, nos apontamentos, nas entregas e nos
+estornos, uma chave por intenção e reutilizada só com o mesmo pedido ("Tentar de
+novo" após resultado incerto); as transições (planejar, liberar, cancelar,
+iniciar, pausar, retomar, concluir, encerrar, ações de operação) não levam chave,
+desabilitam o botão durante o envio e são idempotentes pelo estado no backend.
+Nenhuma escrita é repetida sozinha, nem após `401`. Identificação da variante:
+a ordem é criada pela variante e as páginas da ordem recebem `?produto&variante`;
+o SKU só aparece quando a variante da URL é a da ordem, senão "Variante sem
+identificação", e o catálogo nunca é varrido. Quantidades de material e horas
+trafegam como texto decimal exato (até seis casas) e peças como inteiros; nenhum
+custo é exibido. Os slices `productionOrders` e `productionRecords` são limpos na
+troca de loja e no fim da sessão, e as páginas da ordem voltam a `/producao` (a
+da variante, a `/produtos`). Decisões autônomas em
+[`decisoes-autonomas.md`](../specs/011-producao/decisoes-autonomas.md).
+
+Gates em `frontend/` (Node 24.13.1, do `.nvmrc`), em 23/12/2026: `npm ci` sem
+erro; `npm run lint` sem problemas; `npm run format:check` sem diferenças; `npm
+test` com 325 arquivos e 5.259 testes passando; `npm run api:generate` regenera
+`src/api/generated/production.ts` byte a byte (mesmo SHA-256 antes e depois) e
+não altera os sete tipos anteriores; `git ls-files --error-unmatch` encontra os
+oito arquivos de tipos gerados (`production.ts` com `git add -N`, sem commit;
+por isso `git diff --exit-code -- src/api/generated` mostra só esse arquivo como
+novo); `npm run build` lista `/producao`, `/producao/[ordemId]`, `.../apontamentos`,
+`.../materiais`, `.../entregas` e `.../variantes/[varianteId]/producao`. Varredura
+de proibidos em `frontend/src/production` (fora de testes): nenhuma ocorrência de
+`console.`, `Number(`, `parseFloat`, `parseInt`, `toFixed`, `Intl.NumberFormat` ou
+`reports/output`. Revisão de 320 px: todas as tabelas usam a classe compartilhada
+e `data-label` nas células.
+
+Roteiro manual do [`quickstart.md`](../specs/011-producao/quickstart.md)
+executado em 23/12/2026 com Playwright (Chrome) contra o backend local (`main`
+em `e6e40c3`, base dedicada `fdc_admin_stage3`, sem bootstrap) e o Admin em
+`next dev`, com duas contas de teste (A: dona da loja Alfa e `catalog_manager` da
+Beta; B: `auditor` da Alfa) e dados semeados pela API com sufixo `QA25717`. Os 20
+passos passaram na execução final: criação pela variante com `Idempotency-Key`;
+edição com `stale_revision` mantendo o digitado; planejamento com materiais
+(15,75) e operação (135 min); falta de material e `insufficient_availability` sem
+reserva; liberação depois da entrada de estoque, com reservas; iniciar, pausar,
+retomar e iniciar a operação; consumo em cm com `reason_required` e depois aceito
+com motivo; perda; mão de obra e máquina (máquinas de outro centro nem são
+oferecidas, então `machine_not_in_work_center` não é alcançável pela interface; a
+data futura é recusada no formulário); refugo, estorno e `already_reversed` em
+outra aba; falha de rede com "Tentar de novo" reutilizando a mesma
+`Idempotency-Key` e um único registro; uso de materiais com o excedente;
+entrega de 4 peças com "Entrada da produção" no estoque da variante; estorno e
+nova entrega; `operations_not_completed`; conclusão com motivo e encerramento
+com nota (reservas liberadas, sem ações); `auditor` sem ações de escrita;
+`catalog_manager` da Beta sem a área e sem requisições de produção; troca de
+loja com consulta lenta sem dados da Alfa; 320 px sem rolagem horizontal; console
+sem senha, e-mail, token ou `Authorization`. Numa execução anterior, em dados
+reaproveitados, o passo 5 não mostrou falta (o saldo de M1 já cobria a
+necessidade) e os passos 11 e 16 falharam por corridas do próprio script; foram
+corrigidos no script e repetidos com dados novos, sem defeito de interface.
+
+Aceite: em 23/12/2026, o lojista aprovou a etapa 13 com base no roteiro acima
+(20 de 20 passos com o backend da `main`) e nos gates automatizados.
 
 ## Regras importantes
 

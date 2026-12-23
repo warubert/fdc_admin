@@ -8,6 +8,8 @@ import { VariantSpecificationCell } from '../../engineering/ui/VariantSpecificat
 import { loadVariantStock } from '../../inventory/application/stockThunks'
 import { selectCanReadStock } from '../../inventory/state/stockSelectors'
 import { VariantStockCell } from '../../inventory/ui/VariantStockCell'
+import { selectCanReadProduction } from '../../production/state/productionSelectors'
+import { VariantProductionCell } from '../../production/ui/VariantProductionCell'
 import { buttonClass } from '../../shared/ui/styles'
 import { loadVariantPrice } from '../../pricing/application/priceThunks'
 import type { Amount } from '../../pricing/domain/price'
@@ -58,6 +60,7 @@ export function ProductVariantsSection({
   const priceEntries = useAppSelector(selectPriceEntries)
   const canReadStock = useAppSelector(selectCanReadStock)
   const canReadSpecifications = useAppSelector(selectCanReadSpecifications)
+  const canReadProduction = useAppSelector(selectCanReadProduction)
   const canSeeCost = useAppSelector(selectCanSeeVariantCost)
   // Página pedida é estado local; o slice guarda a página carregada (research R12).
   const [page, setPage] = useState(1)
@@ -218,6 +221,17 @@ export function ProductVariantsSection({
               canSeeCost
                 ? (variant) => (
                     <VariantCostCell
+                      productId={productId}
+                      variantId={variant.id}
+                      sku={variant.sku}
+                    />
+                  )
+                : undefined
+            }
+            renderProduction={
+              canReadProduction
+                ? (variant) => (
+                    <VariantProductionCell
                       productId={productId}
                       variantId={variant.id}
                       sku={variant.sku}
