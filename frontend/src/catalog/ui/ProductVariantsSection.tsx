@@ -1,6 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { selectCanSeeVariantCost } from '../../costing/state/costingSelectors'
+import { VariantCostCell } from '../../costing/ui/VariantCostCell'
 import { selectCanReadSpecifications } from '../../engineering/state/specificationSelectors'
 import { VariantSpecificationCell } from '../../engineering/ui/VariantSpecificationCell'
 import { loadVariantStock } from '../../inventory/application/stockThunks'
@@ -56,6 +58,7 @@ export function ProductVariantsSection({
   const priceEntries = useAppSelector(selectPriceEntries)
   const canReadStock = useAppSelector(selectCanReadStock)
   const canReadSpecifications = useAppSelector(selectCanReadSpecifications)
+  const canSeeCost = useAppSelector(selectCanSeeVariantCost)
   // Página pedida é estado local; o slice guarda a página carregada (research R12).
   const [page, setPage] = useState(1)
   const [reloads, setReloads] = useState(0)
@@ -188,14 +191,11 @@ export function ProductVariantsSection({
           <VariantTable
             items={variants.items}
             canWrite={canWrite}
-            renderPrice={(variant) => (
-              <VariantPriceCell key={variant.id} variantId={variant.id} sku={variant.sku} />
-            )}
+            renderPrice={(variant) => <VariantPriceCell variantId={variant.id} sku={variant.sku} />}
             renderStock={
               canReadStock
                 ? (variant) => (
                     <VariantStockCell
-                      key={variant.id}
                       productId={productId}
                       variantId={variant.id}
                       sku={variant.sku}
@@ -207,7 +207,17 @@ export function ProductVariantsSection({
               canReadSpecifications
                 ? (variant) => (
                     <VariantSpecificationCell
-                      key={variant.id}
+                      productId={productId}
+                      variantId={variant.id}
+                      sku={variant.sku}
+                    />
+                  )
+                : undefined
+            }
+            renderCost={
+              canSeeCost
+                ? (variant) => (
+                    <VariantCostCell
                       productId={productId}
                       variantId={variant.id}
                       sku={variant.sku}

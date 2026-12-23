@@ -65,7 +65,7 @@ facção, lote e número de série, e contabilidade ou fiscal.
 | 9. Estoque de materiais (concluída)                   | Saldo, histórico e movimentos manuais na unidade escolhida; disponibilidade com as reservas ativas da produção.                                                                                                                                                                                                                                            | Movimento usa chave de idempotência; motivos da produção aparecem no histórico, mas não no registro manual; disponibilidade negativa é exibida sem erro.                                               |
 | 10. Recursos produtivos (concluída)                   | Funções, colaboradores, centros de trabalho e máquinas, com ativação e inativação; histórico de taxas, inclusão de taxa com vigência e cancelamento de taxa futura.                                                                                                                                                                                        | Dados de colaboradores só aparecem com `resources.employees.read`; taxas sobrepostas e recursos estrangeiros são tratados conforme a API.                                                              |
 | 11. Ficha técnica e roteiro (concluída)               | Na variante: versões da ficha, rascunho vazio, revisão ou cópia de outra variante; itens (material, quantidade, unidade e perda planejada) e operações (sequência, centro de trabalho, máquina, preparação e tempo por unidade); aprovação e obsolescência.                                                                                                | Versão aprovada não é editável; a vigente é destacada; material ou recurso inativo é recusado com mensagem em português. Variante sem ficha continua vendável.                                         |
-| 12. Custos e valorização                              | Estoque valorizado (total, por variante e por material), valorização inicial e reavaliação; taxa de overhead por vigência; custo estimado com composição e pendências, fixação e histórico do custo padrão; resumo por produto com menor/maior custo e margem.                                                                                             | Custo e margem só aparecem com as permissões de custo; custo incompleto é exibido como tal, nunca como zero; custos unitários com seis casas e valores em BRL com duas, sem arredondamento no cliente. |
+| 12. Custos e valorização (concluída)                  | Estoque valorizado (total, por variante e por material), valorização inicial e reavaliação; taxa de overhead por vigência; custo estimado com composição e pendências, fixação e histórico do custo padrão; resumo por produto com menor/maior custo e margem.                                                                                             | Custo e margem só aparecem com as permissões de custo; custo incompleto é exibido como tal, nunca como zero; custos unitários com seis casas e valores em BRL com duas, sem arredondamento no cliente. |
 | 13. Produção                                          | Ordens: rascunho, atualização da ficha, planejamento, disponibilidade de materiais, liberação com reserva, cancelamento; iniciar, pausar e retomar ordem e operações; apontamentos de consumo, perda, mão de obra, máquina e refugo com estorno; entregas de peças boas; conclusão e encerramento.                                                         | Toda mutação usa chave de idempotência e não é repetida automaticamente; transições inválidas e falta de material são exibidas conforme a API; a entrada de acabado aparece no estoque da variante.    |
 | 14. Custo real e relatórios                           | Custo real provisório ou congelado da ordem, variação padrão × real por componente, relatórios de custo por ordem e por variante e de produção por dia e variante.                                                                                                                                                                                         | Paginação limitada respeitada; relatórios exigem as permissões de custo e produção.                                                                                                                    |
 | 15. Validação                                         | Testes automatizados e sessão com lojista usando o backend local, nas duas jornadas do gate de entrega. Registrar problemas e corrigir somente os que bloquearem o fluxo.                                                                                                                                                                                  | Jornadas completas e critérios de entrega aprovados.                                                                                                                                                   |
@@ -888,6 +888,89 @@ Aceite: em 20/12/2026, o lojista aprovou a etapa 11 com base no roteiro acima
 (24 de 24 linhas com o backend da `main`), depois de pedir a mensagem de referência
 inativa em português.
 
+### Evidências da etapa 12
+
+Especificação, plano e tarefas em
+[`specs/010-custos-valorizacao/`](../specs/010-custos-valorizacao/). A área
+"Custos" entra no menu com `costing.read` ou com `inventory.costs.read` +
+`inventory.stock.read`, e a etapa traz cinco rotas novas: `/custos` (página
+inicial), `/custos/estoque` (totais gerais da loja e lista só de materiais, com
+filtro `?custo=com|sem`), `/custos/overhead` (taxa vigente, histórico, inclusão e
+cancelamento de taxa futura),
+`/produtos/[produtoId]/variantes/[varianteId]/custo` (estimativa com composição,
+pendências, totais, preço, margens, padrão vigente e histórico) e
+`.../custo/padroes/[padraoId]` (composição congelada). A página do produto ganha a
+coluna "Custo" (link "Custo de {SKU}") e a seção "Custo do produto" (faixas,
+contagens e margens), só com `catalog.products.read` + `costing.read`. As páginas
+de estoque da variante e do material ganham a seção "Valorização" abaixo do
+histórico de movimentos (saldo valorizado, histórico valorizado, "Valorizar
+saldo" e "Reavaliar"), só com `inventory.stock.read` + `inventory.costs.read`;
+as ações exigem também `inventory.stock.adjust`. Fixar custo padrão, incluir
+taxa, valorizar saldo e reavaliar usam uma `Idempotency-Key` por intenção,
+reutilizada só com o mesmo corpo; nenhuma escrita é repetida sozinha, nem após
+`401`. Custos aparecem com seis casas e BRL com duas, só completando zeros e sem
+arredondar; o cliente nunca soma nem recalcula custos, e custo ausente aparece
+como "Indisponível" ou "Sem custo", nunca zero. Sem a permissão, nada de custo é
+exibido nem consultado; os slices `variantCosts`, `overheadRates` e `valuations`
+são limpos na troca de loja e no fim da sessão, e as páginas de custo da variante
+voltam a `/produtos` após a troca. Autores (ids de usuário) e mensagens da API não
+são exibidos. Decisões autônomas em
+[`decisoes-autonomas.md`](../specs/010-custos-valorizacao/decisoes-autonomas.md).
+
+Gates em `frontend/` (Node 24.13.1, do `.nvmrc`), em 23/12/2026: `npm ci` sem
+erro; `npm run lint` sem problemas; `npm run format:check` sem diferenças; `npm
+test` com 295 arquivos e 4.467 testes passando; `npm run api:generate` regenera
+`src/api/generated/costing.ts` byte a byte (mesmo SHA-256 antes e depois) e não
+altera os seis tipos anteriores; `git ls-files --error-unmatch` encontra os sete
+arquivos de tipos gerados (`costing.ts` com `git add -N`, sem commit, como em
+`engineering.ts`; por isso `git diff --exit-code -- src/api/generated` mostra só
+esse arquivo como novo); `npm run build` lista `/custos`, `/custos/estoque`,
+`/custos/overhead`, `.../variantes/[varianteId]/custo` e
+`.../custo/padroes/[padraoId]`. Varredura de proibidos em `frontend/src/costing`,
+`frontend/src/valuation` e `frontend/src/shared/domain/decimalDisplay.ts` (fora de
+testes): nenhuma ocorrência de `console.`, `Number(`, `parseFloat`, `parseInt`,
+`toFixed` ou `Intl.NumberFormat`, e nenhuma referência a custo real nem a
+relatórios. Revisão de 320 px por inspeção: todas as tabelas usam a classe
+compartilhada e `data-label` nas células.
+
+Roteiro manual do [`quickstart.md`](../specs/010-custos-valorizacao/quickstart.md)
+executado em 23/12/2026 com Playwright (Chrome) contra o backend local (`main`
+em `e6e40c3`, base dedicada `fdc_admin_stage3`, sem bootstrap) e o Admin em
+`next dev`, com duas contas de teste (A: dona da loja Alfa e `catalog_manager` da
+Beta; B: `auditor` da Alfa) e dados semeados pela API com sufixo `QA74658`. Os 18
+passos passaram, alguns na segunda execução depois de ajustes do próprio script:
+coluna "Custo" e seção "Custo do produto"; custo de V1 incompleto com
+pendências e "Indisponível"; "Fixar custo padrão" indisponível com motivo; taxa
+de overhead 12,5 incluída, taxa com 7 casas recusada sem POST, taxa futura
+incluída e cancelada e data passada recusada (`rate_before_today`); saldo de M2
+valorizado em cm; custo de V1 completo com margem (R$ 87,087500); fixação com
+duplo clique gerando um único POST; resposta perdida tratada como incerta, com
+"Tentar de novo" reutilizando a mesma `Idempotency-Key` e um único padrão novo;
+reavaliação com valor igual recusada e valor novo registrado (diferença de
+−R$ 35,00); `/custos/estoque` com totais e filtro "Sem custo"; seção
+"Valorização" no estoque de V1; auditor sem ações de escrita;
+`catalog_manager` da Beta sem custos e sem consultas de custo; troca de loja com
+resposta de custo atrasada voltando a `/produtos` sem dados da Alfa; 320 px sem
+rolagem horizontal; console sem senha, e-mail, token ou `Authorization`. Os
+passos 1–7 dependem do estado inicial dos dados e não se repetem com os mesmos
+dados; na reexecução final após as correções, os passos 8 e 12–18 passaram de
+novo. Os `404` no console são de `GET .../variants/:id/price` da variante sem
+preço, e o `401` é o refresh sem cookie na tela de login (ambos esperados).
+
+O roteiro encontrou três defeitos de interface, corrigidos: (1) a 1280 px os
+cabeçalhos "Estoque", "Custo", "Estado" e "Ações" e o link "Custo" da tabela de
+variantes quebravam no meio da palavra (nova classe
+`TABLE_HEADER_NOWRAP_CLASS` e link sem quebra); (2) a 320 px a página de custo
+da variante tinha 329 px de largura porque o `whitespace-nowrap` dos números era
+herdado pelo rótulo do cartão ("Preparação (informativo, fora do custo)"), e
+agora vale só a partir de `sm`; (3) as células de preço, estoque, ficha técnica e
+custo da mesma linha repetiam `key={variant.id}` (aviso "two children with the
+same key", existente desde as etapas anteriores e agravado pela nova coluna); as
+keys foram removidas, com teste novo que falhava antes da correção.
+
+Aceite: em 23/12/2026, o lojista aprovou a etapa 12 com base no roteiro acima
+(18 de 18 passos com o backend da `main`) e nas correções de interface.
+
 ## Regras importantes
 
 - O token bearer de acesso (15 minutos) fica **somente em memória**. A sessão
@@ -971,6 +1054,13 @@ inativa em português.
 7. **Ambiente para o lojista:** confirmar como acessar o backend e criar a
    conta inicial; recuperação de senha por e-mail fora do ambiente local depende
    de provedor ainda não aprovado.
+8. **Lista de estoque valorizado da loja sem identificação de variantes (etapa 12):**
+   `GET /inventory/valuation` devolve só o id da variante, sem SKU nem produto, e o
+   catálogo não tem consulta de variante só pelo id. Por decisão do lojista
+   (clarify de 21/12/2026), `/custos/estoque` mostra os totais gerais (variantes e
+   materiais) e lista só os materiais; o valor por variante fica no estoque da
+   variante e no resumo "Custo do produto". Resolver com uma consulta de variante
+   por id (ou campos de SKU/produto na lista) quando o backend oferecer.
 
 ## Gate de entrega
 

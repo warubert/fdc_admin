@@ -20,6 +20,9 @@ import {
   createFakePriceGateway,
   type FakePriceGateway,
 } from '../../../pricing/application/testing/fakePriceGateway'
+import { createFakeValuationGateway } from '../../../valuation/application/testing/fakeValuationGateway'
+import { createFakeVariantCostGateway } from '../../../costing/application/testing/fakeVariantCostGateway'
+import { createFakeOverheadRateGateway } from '../../../costing/application/testing/fakeOverheadRateGateway'
 import { makeStore } from '../../../store/store'
 import { renderWithStore } from '../../../test/renderWithStore'
 import {
@@ -107,6 +110,10 @@ export async function renderProducts(
     categoryGateway,
     priceGateway,
     stockGateway,
+    // Custo e valorização nunca chamam a API real nos testes de catálogo e estoque.
+    valuationGateway: createFakeValuationGateway(),
+    variantCostGateway: createFakeVariantCostGateway(),
+    overheadRateGateway: createFakeOverheadRateGateway(),
     newIdempotencyKey: sequentialKeys(),
   })
   await store.dispatch(login({ email: 'pessoa@example.test', password: 'senha-de-teste' }))

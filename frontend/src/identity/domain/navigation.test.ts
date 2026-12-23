@@ -106,6 +106,57 @@ describe('área "Recursos"', () => {
   })
 })
 
+describe('área "Custos" (anyOfPermissionSets, research R8)', () => {
+  const ids = (permissions: string[]) =>
+    navigationAreas(membership(permissions)).map((item) => item.id)
+
+  it('leva a /custos e vem depois de "Recursos"', () => {
+    expect(area('costs')).toEqual({
+      id: 'costs',
+      label: 'Custos',
+      href: '/custos',
+      anyOfPermissionSets: [['costing.read'], ['inventory.costs.read', 'inventory.stock.read']],
+    })
+    const order = ADMIN_AREAS.map((item) => item.id)
+    expect(order.indexOf('costs')).toBe(order.indexOf('resources') + 1)
+  })
+
+  it('aparece com costing.read', () => {
+    expect(ids(['costing.read'])).toContain('costs')
+  })
+
+  it('aparece com inventory.costs.read e inventory.stock.read juntas', () => {
+    expect(ids(['inventory.costs.read', 'inventory.stock.read'])).toContain('costs')
+  })
+
+  it('some só com inventory.costs.read, só com inventory.stock.read ou sem permissões', () => {
+    expect(ids(['inventory.costs.read'])).not.toContain('costs')
+    expect(ids(['inventory.stock.read'])).not.toContain('costs')
+    expect(ids([])).not.toContain('costs')
+  })
+
+  it('as outras áreas não mudam', () => {
+    const fixed = ADMIN_AREAS.filter((item) => item.id !== 'costs')
+    expect(fixed.map((item) => item.id)).toEqual([
+      'overview',
+      'categories',
+      'products',
+      'materials',
+      'resources',
+    ])
+    expect(fixed.every((item) => item.anyOfPermissionSets === undefined)).toBe(true)
+    expect(ids(['costing.read'])).toEqual(['overview', 'costs'])
+  })
+
+  it('fica ativa em /custos e nas sub-rotas, sem confundir prefixos', () => {
+    const costs = area('costs')
+    for (const path of ['/custos', '/custos/overhead', '/custos/estoque']) {
+      expect(isAreaActive(costs, path)).toBe(true)
+    }
+    expect(isAreaActive(costs, '/custosx')).toBe(false)
+  })
+})
+
 describe('isAreaActive', () => {
   it('marca a área na própria rota e nas sub-rotas', () => {
     expect(isAreaActive(area('products'), '/produtos')).toBe(true)

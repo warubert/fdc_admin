@@ -53,9 +53,32 @@ import {
 import { loadVersionPage } from '../engineering/application/specificationThunks'
 import { initialSpecificationReferencesState } from '../engineering/state/specificationReferencesSlice'
 import { initialSpecificationsState } from '../engineering/state/specificationsSlice'
+import { costingThunks } from '../costing/application/costingThunk'
+import type { CostingDeps } from '../costing/application/ports'
+import {
+  createFakeOverheadRateGateway,
+  okResult as overheadOk,
+} from '../costing/application/testing/fakeOverheadRateGateway'
+import {
+  createFakeVariantCostGateway,
+  okResult as variantCostOk,
+} from '../costing/application/testing/fakeVariantCostGateway'
+import {
+  effectiveOverheadRate,
+  VARIANT_ID as COSTING_VARIANT_ID,
+  variantCost as costingVariantCost,
+} from '../costing/application/testing/costingFixtures'
+import { initialOverheadRatesState } from '../costing/state/overheadRatesSlice'
+import { initialVariantCostsState } from '../costing/state/variantCostsSlice'
+import {
+  createFakeValuationGateway,
+  okResult as valuationOk,
+  valuationList,
+} from '../valuation/application/testing/fakeValuationGateway'
+import { initialValuationsState } from '../valuation/state/valuationsSlice'
 import type { IdentityGateway } from '../identity/application/ports'
 import { useAppStore } from './hooks'
-import { makeStore } from './store'
+import { makeStore, type StoreDeps } from './store'
 import StoreProvider from './StoreProvider'
 
 afterEach(() => {
@@ -95,6 +118,7 @@ describe('Redux store', () => {
       'materialCategories',
       'materialStock',
       'materials',
+      'overheadRates',
       'prices',
       'products',
       'resourceRates',
@@ -102,6 +126,8 @@ describe('Redux store', () => {
       'specificationReferences',
       'specifications',
       'stock',
+      'valuations',
+      'variantCosts',
       'variants',
       'workCenters',
     ])
@@ -199,6 +225,72 @@ describe('Redux store', () => {
     expect(calls).toEqual([
       `/api/v1/admin/engineering/variants/${VARIANT_ID}/specification-versions Bearer new-token`,
     ])
+  })
+
+  describe('custeio', () => {
+    const createCostingThunk = costingThunks<CostingDeps>()
+    const getCost = createCostingThunk<unknown, string>('test/costing/cost', (id, extra) =>
+      extra.variantCostGateway.getVariantCost(id, extra.requestScope.signal()),
+    )
+    const getEffective = createCostingThunk<unknown>('test/costing/effective', (_, extra) =>
+      extra.overheadRateGateway.getEffectiveOverheadRate(extra.requestScope.signal()),
+    )
+
+    it('registra os slices de custeio vazios, usa os gateways injetados e limpa na troca de loja', async () => {
+      const variantCostGateway = createFakeVariantCostGateway({
+        getVariantCost: variantCostOk(costingVariantCost()),
+      })
+      const overheadRateGateway = createFakeOverheadRateGateway({
+        getEffectiveOverheadRate: overheadOk(effectiveOverheadRate()),
+      })
+      const store = makeStore({ variantCostGateway, overheadRateGateway })
+      expect(store.getState().variantCosts).toEqual(initialVariantCostsState)
+      expect(store.getState().overheadRates).toEqual(initialOverheadRatesState)
+      await store.dispatch(getCost(COSTING_VARIANT_ID))
+      await store.dispatch(getEffective())
+      expect(variantCostGateway.calls.getVariantCost).toHaveLength(1)
+      expect(overheadRateGateway.calls.getEffectiveOverheadRate).toHaveLength(1)
+      store.dispatch(tenantContextReset({ reason: 'switch' }))
+      store.dispatch(sessionEnded({ reason: 'logout' }))
+      expect(store.getState().variantCosts).toEqual(initialVariantCostsState)
+      expect(store.getState().overheadRates).toEqual(initialOverheadRatesState)
+    })
+
+    it('sem injeção, os gateways de custeio usam o mesmo token da identidade', async () => {
+      const calls = stubApi({ refresh: 200 })
+      const store = makeStore()
+      await store.dispatch(login({ email: 'pessoa@example.test', password: 'senha' }))
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      calls.length = 0
+      await store.dispatch(getCost(COSTING_VARIANT_ID))
+      await store.dispatch(getEffective())
+      expect(calls).toEqual([
+        `/api/v1/admin/costing/variants/${COSTING_VARIANT_ID}/cost Bearer new-token`,
+        '/api/v1/admin/costing/overhead-rates/effective Bearer new-token',
+      ])
+    })
+  })
+
+  it('registra o slice de valorização, usa o gateway injetado e limpa na troca de loja', async () => {
+    const valuationGateway = createFakeValuationGateway({
+      listValuation: valuationOk(valuationList()),
+    })
+    const store = makeStore({ valuationGateway })
+    expect(store.getState().valuations).toEqual(initialValuationsState)
+    await store.dispatch(listValuation)
+    expect(valuationGateway.calls.listValuation).toHaveLength(1)
+    store.dispatch(tenantContextReset({ reason: 'switch' }))
+    expect(store.getState().valuations).toEqual(initialValuationsState)
+  })
+
+  it('sem injeção, o gateway de valorização usa o mesmo token da identidade', async () => {
+    const calls = stubApi({ refresh: 200 })
+    const store = makeStore()
+    await store.dispatch(login({ email: 'pessoa@example.test', password: 'senha' }))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    calls.length = 0
+    await store.dispatch(listValuation)
+    expect(calls).toEqual(['/api/v1/admin/inventory/valuation Bearer new-token'])
   })
 
   it('gera chaves de idempotência únicas por padrão', () => {
@@ -365,6 +457,10 @@ describe('Redux store', () => {
   })
 })
 
+/** Consulta direta ao gateway de valorização injetado nas deps do store (ainda sem thunks). */
+const listValuation = (_dispatch: unknown, _getState: unknown, extra: StoreDeps) =>
+  extra.valuationGateway.listValuation({ limit: 25, offset: 0 })
+
 const EXPIRES_AT = 4_102_444_800
 
 /** API falsa: o token antigo recebe 401 em /identity; refresh devolve `new-token`. */
@@ -398,6 +494,9 @@ function stubApi({ refresh }: { refresh: 200 | 401 }) {
           path === '/api/v1/admin/catalog/products' ||
           path === '/api/v1/admin/catalog/products/p1/variants' ||
           path === '/api/v1/admin/resources/work-centers' ||
+          path === '/api/v1/admin/inventory/valuation' ||
+          path === `/api/v1/admin/costing/variants/${COSTING_VARIANT_ID}/cost` ||
+          path === '/api/v1/admin/costing/overhead-rates/effective' ||
           path === `/api/v1/admin/engineering/variants/${VARIANT_ID}/specification-versions`) &&
         auth === 'Bearer new-token'
       ) {
