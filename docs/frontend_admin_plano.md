@@ -68,7 +68,7 @@ facção, lote e número de série, e contabilidade ou fiscal.
 | 12. Custos e valorização (concluída)                  | Estoque valorizado (total, por variante e por material), valorização inicial e reavaliação; taxa de overhead por vigência; custo estimado com composição e pendências, fixação e histórico do custo padrão; resumo por produto com menor/maior custo e margem.                                                                                             | Custo e margem só aparecem com as permissões de custo; custo incompleto é exibido como tal, nunca como zero; custos unitários com seis casas e valores em BRL com duas, sem arredondamento no cliente. |
 | 13. Produção (concluída)                              | Ordens: rascunho, atualização da ficha, planejamento, disponibilidade de materiais, liberação com reserva, cancelamento; iniciar, pausar e retomar ordem e operações; apontamentos de consumo, perda, mão de obra, máquina e refugo com estorno; entregas de peças boas; conclusão e encerramento.                                                         | Toda mutação usa chave de idempotência e não é repetida automaticamente; transições inválidas e falta de material são exibidas conforme a API; a entrada de acabado aparece no estoque da variante.    |
 | 14. Custo real e relatórios (concluída)               | Custo real provisório ou congelado da ordem, variação padrão × real por componente, relatórios de custo por ordem e por variante e de produção por dia e variante.                                                                                                                                                                                         | Paginação limitada respeitada; relatórios exigem as permissões de custo e produção.                                                                                                                    |
-| 15. Validação                                         | Testes automatizados e sessão com lojista usando o backend local, nas duas jornadas do gate de entrega. Registrar problemas e corrigir somente os que bloquearem o fluxo.                                                                                                                                                                                  | Jornadas completas e critérios de entrega aprovados.                                                                                                                                                   |
+| 15. Validação (concluída)                             | Testes automatizados e sessão com lojista usando o backend local, nas duas jornadas do gate de entrega. Registrar problemas e corrigir somente os que bloquearem o fluxo.                                                                                                                                                                                  | Jornadas completas e critérios de entrega aprovados.                                                                                                                                                   |
 
 Seguindo o ritmo do plano existente, cada etapa deve ser dividida em sessões de
 30–60 minutos; a quantidade depende principalmente da integração e das lacunas
@@ -1119,6 +1119,69 @@ entrega de 1 peça e o seu estorno.
 Aceite: em 23/12/2026, o lojista aprovou a etapa 14 com base no roteiro acima
 (13 de 13 passos com o backend da `main`) e nos gates automatizados.
 
+### Evidências da etapa 15
+
+Especificação, roteiro e tarefas em
+[`specs/013-validacao-gate-entrega/`](../specs/013-validacao-gate-entrega/); registro completo em
+[`problemas.md`](../specs/013-validacao-gate-entrega/problemas.md) e decisões em
+[`decisoes-autonomas.md`](../specs/013-validacao-gate-entrega/decisoes-autonomas.md). A etapa não
+alterou código, rotas, dependências nem contratos.
+
+Ambiente, em 23/12/2026: base nova `fdc_admin_stage15` no Postgres do Compose (migrations e
+`bootstrap-owner`), backend na `main` em `e6e40c3`, Admin em `next dev`, Chrome via Playwright com
+os roteiros fora do repositório. Contas: P (dona da "Loja Alfa" e, por SQL só nesta base,
+`catalog_manager` da "Loja Beta"), Q (`auditor` da Alfa) e R (`catalog_manager` da Alfa), Q e R
+pelo convite real com token no MailCatcher. Os dados de negócio foram criados só pela interface.
+
+- **Venda (P, V1–V8)**: 8 de 8. Preço "R$ 89,90" (`"89.90"`), saldo 10 un., histórico com "Estoque
+  inicial" e valorização "Sem custo" (não zero).
+- **Fabricação (P, F1–F14)**: 14 de 14, com uma categoria de material como pré-requisito. Material
+  com conversão cm → m, entrada de 100,005 m valendo R$ 123.462,95 (custo médio R$ 1.234,567772
+  por m); estimativa completa e custo padrão de R$ 1.958,069241; margem −R$ 1.868,17
+  (−2.078,05 %); ordem de 4 peças com reserva de 6,3 m, consumo, 1,25 h de mão de obra, entrega e
+  encerramento; custo real congelado de R$ 7.845,905000 (R$ 1.961,476250 por peça), variação de
+  R$ 13,628036 (0,17 %); entrada de acabado +4 (saldo 14 un., valor R$ 27.412,98). Todos os valores
+  iguais aos da API.
+- **Sem escrita (Q, Q1–Q5)**: 5 de 5. 31 endereços percorridos, com dados e custo visíveis (Colaboradores negado) e nenhuma ação de
+  escrita; "Colaborador oculto"; criação de categoria e movimento pela API recusados com `403`, sem
+  efeito.
+- **Sem custo (R, R1–R3)**: 3 de 3. Só Visão geral, Categorias e Produtos; 27 endereços de estoque,
+  ficha, custo, produção, materiais e recursos negados sem dados; nenhuma requisição de custo,
+  estoque ou produção.
+- **Duas lojas (P, T1–T4)**: 4 de 4. Troca para a Beta a partir de cinco telas carregadas, com
+  "Trocando de loja…" e nenhum dado da Alfa; consulta da Alfa retida até depois da troca não
+  apareceu; a categoria da Beta não aparece na Alfa.
+- **Verificações transversais**: varredura de logs, resultados e requisições sem senha, e-mail das
+  contas, segredo do backend, token ou `Authorization`; toda requisição cujo contrato pede
+  `Idempotency-Key` a levou, sem chave repetida; nenhuma repetição automática de mutação. A
+  renovação e a expiração de sessão e a mutação ambígua não foram provocadas (etapas 3.1, 7, 9 e
+  13) e não ocorreram.
+
+Problemas: quatro, todos não bloqueantes e do painel (PB-001 a PB-004, no Ponto a resolver 9);
+nenhum bloqueante. A pedido do lojista, o PB-001 foi corrigido depois da sessão, com TDD: a lista
+de produtos passou a descartar o sinal de volta à lista, como as demais listas (teste em
+`frontend/src/catalog/ui/ProductsScreen.tenantSwitch.test.tsx`). Depois da correção, a jornada de
+Venda foi repetida no navegador com a conta de duas lojas e dados novos (sufixo `S15R`): os oito
+passos passaram, e "Criar produto" ficou na página do produto com o aviso "Produto criado.". Os
+valores conferidos com a API foram preço `"129.97"` (R$ 129,97), saldo 7 e um único movimento
+"Estoque inicial", enviado com `Idempotency-Key`. Não houve credenciais no console.
+
+Também a pedido do lojista, PB-002 a PB-004 foram corrigidos com TDD: "Pode ser liberada" só
+aparece com a ordem planejada; a coluna "Taxa" do apontamento mostra "Com taxa vigente" em vez de
+"—"; e a recusa da entrega do total com operação em andamento explica que essa entrega conclui a
+ordem e manda concluir as operações na aba Resumo ("Concluir ordem" mantém a mensagem anterior).
+Esses três itens foram cobertos pelos testes automatizados; o roteiro no navegador não foi
+repetido para eles.
+
+Gates em `frontend/` (Node 24.13.1), antes da sessão e depois das correções de PB-001 a PB-004:
+`npm ci`, `npm run lint` e `npm run format:check` com saída 0; `npm test` com 355 arquivos e
+5.559 testes passando antes e 5.564 depois; `npm run api:generate` sem alterar os tipos;
+`git ls-files --error-unmatch` dos oito arquivos e `git diff --exit-code -- src/api/generated` sem
+diferenças; `npm run build` com saída 0.
+
+Aceite: em 23/12/2026, o lojista aprovou a etapa 15 com base nas jornadas acima (Venda 8/8,
+Fabricação 14/14 e as três repetições), nas correções de PB-001 a PB-004 e nos gates automatizados.
+
 ## Regras importantes
 
 - O token bearer de acesso (15 minutos) fica **somente em memória**. A sessão
@@ -1210,6 +1273,18 @@ Aceite: em 23/12/2026, o lojista aprovou a etapa 14 com base no roteiro acima
    variante e no resumo "Custo do produto". Resolver com uma consulta de variante
    por id (ou campos de SKU/produto na lista) quando o backend oferecer. A mesma
    lacuna vale para os relatórios de custo e de produção da etapa 14.
+
+9. **Pendências da validação (etapa 15) — resolvidas:** nenhuma impedia as jornadas, e as
+   quatro foram corrigidas em 23/12/2026 a pedido do lojista; detalhes em
+   [`problemas.md`](../specs/013-validacao-gate-entrega/problemas.md).
+   - PB-001 (corrigido em 23/12/2026, a pedido do lojista): com mais de uma loja, a primeira
+     abertura de um produto voltava para a lista. A lista de produtos agora limpa a marca de troca
+     de loja, como as demais listas.
+   - PB-002 (corrigido em 23/12/2026): "Pode ser liberada" só aparece com a ordem planejada.
+   - PB-003 (corrigido em 23/12/2026): a coluna "Taxa" mostra "Com taxa vigente" ou "Sem taxa
+     vigente".
+   - PB-004 (corrigido em 23/12/2026): a entrega do total recusada por operação em andamento tem
+     mensagem própria.
 
 ## Gate de entrega
 

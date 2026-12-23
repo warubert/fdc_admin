@@ -63,6 +63,21 @@ describe('mensagens por código de 409 (SC-003)', () => {
     expect(productionMessage({ kind: 'conflict', code: 'already_reversed' }).reload).toBe(false)
   })
 
+  it('uma escrita pode trocar o texto de um código sem mudar o padrão (PB-004 da etapa 15)', () => {
+    const error = { kind: 'conflict', code: 'operations_not_completed' } as const
+    expect(
+      productionMessage(error, 'write', { operations_not_completed: 'Outro texto.' }).text,
+    ).toBe('Outro texto.')
+    expect(productionMessage(error).text).toBe(
+      'Conclua todas as operações antes de concluir a ordem.',
+    )
+    expect(
+      productionMessage({ kind: 'conflict', code: 'already_reversed' }, 'write', {
+        operations_not_completed: 'Outro texto.',
+      }).text,
+    ).toBe(CONFLICT_MESSAGES.already_reversed)
+  })
+
   it('conflito sem código é genérico e recarrega', () => {
     expect(productionMessage({ kind: 'conflict' })).toMatchObject({ reload: true, retry: false })
   })

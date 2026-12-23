@@ -158,6 +158,17 @@ describe('OutputsScreen — registrar entrega', () => {
     expect((await dialog.findByRole('alert')).textContent).toMatch(message)
   })
 
+  it('operations_not_completed na entrega explica que a entrega do total conclui a ordem (PB-004 da etapa 15)', async () => {
+    const { user, dialog } = await open(
+      gateway({ createOutput: failResult('conflict', 'operations_not_completed') }),
+    )
+    await user.type(dialog.getByLabelText('Quantidade'), '3')
+    await user.click(dialog.getByRole('button', { name: 'Registrar' }))
+    const alert = (await dialog.findByRole('alert')).textContent
+    expect(alert).toMatch(/entrega do total conclui a ordem/)
+    expect(alert).toMatch(/aba Resumo/)
+  })
+
   it('falha de rede: tentar de novo reutiliza a chave', async () => {
     const productionGateway = gateway({ createOutput: failResult('network') })
     const { user, dialog } = await open(productionGateway)

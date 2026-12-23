@@ -59,9 +59,22 @@ function rateLimitedText(retryAfter: number | null | undefined): string {
  * Mensagem de uma falha. Em consultas, falha de rede e resposta inesperada pedem "Tentar de
  * novo"; em escritas, o resultado é incerto e a pessoa decide entre recarregar e tentar de novo.
  */
+/** Textos de 409 próprios de uma escrita, quando o código vem de mais de uma ação. */
+export type ConflictTextOverrides = Partial<Record<ProductionConflictCode, string>>
+
+/**
+ * Na entrega, `operations_not_completed` vem da entrega do total, que conclui a ordem
+ * (PB-004 da etapa 15).
+ */
+export const OUTPUT_CONFLICT_TEXTS: ConflictTextOverrides = {
+  operations_not_completed:
+    'A entrega do total conclui a ordem. Conclua antes todas as operações na aba Resumo.',
+}
+
 export function productionMessage(
   error: ProductionError,
   context: 'query' | 'write' = 'write',
+  overrides: ConflictTextOverrides = {},
 ): ProductionMessage {
   const plain = (text: string): ProductionMessage => ({ text, reload: false, retry: false })
   if (error.rateLimited) return plain(rateLimitedText(error.retryAfter))
@@ -75,7 +88,7 @@ export function productionMessage(
         }
       }
       return {
-        text: CONFLICT_MESSAGES[error.code],
+        text: overrides[error.code] ?? CONFLICT_MESSAGES[error.code],
         reload: RELOAD_CODES.includes(error.code),
         retry: false,
         ...(error.code === 'reason_required' ? { field: 'reason' as const } : {}),

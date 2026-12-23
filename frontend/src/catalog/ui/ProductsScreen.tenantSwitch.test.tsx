@@ -63,6 +63,17 @@ async function setup(list: Parameters<typeof createFakeProductGateway>[0] = {}) 
 }
 
 describe('ProductsScreen — troca de loja', () => {
+  it('quem chega à lista descarta o sinal de volta à lista (PB-001 da etapa 15)', async () => {
+    // A seleção da loja no login emite a troca e marca o "voltar à lista". Quem já está na lista
+    // cumpriu esse retorno; sem descartar o sinal aqui, o primeiro produto aberto depois voltava
+    // à lista (roteiro manual da etapa 15).
+    const { user, store, productGateway } = await setup({ list: okResult([alfa]) })
+    productGateway.respond('list', okResult([beta]))
+    await switchToBeta(user)
+    expect(await screen.findByRole('link', { name: 'Beta 1' })).toBeTruthy()
+    await waitFor(() => expect(store.getState().products.listRequired).toBe(false))
+  })
+
   it('resposta atrasada da loja anterior não aparece', async () => {
     const pendingAlfa = deferred<Result<Product[]>>()
     const { user, store, productGateway } = await setup({ list: () => pendingAlfa.promise })

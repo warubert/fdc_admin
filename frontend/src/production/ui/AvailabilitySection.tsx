@@ -74,9 +74,12 @@ export function AvailabilitySection({ order, materialName, left }: AvailabilityS
       )}
       {data && (
         <>
-          <p className={data.releasable ? PRODUCTION_MESSAGE_CLASS : PRODUCTION_WARNING_CLASS}>
-            {data.releasable ? 'Pode ser liberada' : 'Falta material para liberar'}
-          </p>
+          {/* A frase só orienta a liberação: depois dela não se aplica (PB-002 da etapa 15). */}
+          {order.status === 'planned' && (
+            <p className={data.releasable ? PRODUCTION_MESSAGE_CLASS : PRODUCTION_WARNING_CLASS}>
+              {data.releasable ? 'Pode ser liberada' : 'Falta material para liberar'}
+            </p>
+          )}
           <table className={TABLE_CLASS} aria-label="Disponibilidade">
             <thead className={TABLE_HEAD_CLASS}>
               <tr>

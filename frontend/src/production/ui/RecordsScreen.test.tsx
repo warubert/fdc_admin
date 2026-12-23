@@ -105,7 +105,7 @@ describe('RecordsScreen — listas', () => {
           {
             consumption: [consumption({ reason: 'Sobra' })],
             loss: [loss()],
-            labor: [labor({ hasRate: false })],
+            labor: [labor({ hasRate: false }), labor({ id: 'labor-com-taxa', hasRate: true })],
             machine: [machineEntry()],
             scrap: [scrap({ reversal: { at: '2026-12-22T10:00:00Z', reason: 'Lançado errado' } })],
           }[kind as 'consumption'] as never,
@@ -123,9 +123,11 @@ describe('RecordsScreen — listas', () => {
 
     expect(await (await region('Perda de material')).findByText('Rasgou')).toBeTruthy()
     const labourSection = await region('Mão de obra')
-    expect(await labourSection.findByText('Maria Souza')).toBeTruthy()
+    expect((await labourSection.findAllByText('Maria Souza')).length).toBe(2)
     expect(labourSection.getByText('Sem taxa vigente')).toBeTruthy()
-    expect(labourSection.getByText('21/12/2026')).toBeTruthy()
+    // PB-003 da etapa 15: com taxa vigente a coluna diz isso, em vez de "—".
+    expect(labourSection.getByText('Com taxa vigente')).toBeTruthy()
+    expect(labourSection.getAllByText('21/12/2026').length).toBe(2)
     expect(await (await region('Máquina')).findByText(/Máquina A/)).toBeTruthy()
     const scrapSection = await region('Refugo')
     expect(await scrapSection.findByText('Sem operação')).toBeTruthy()
