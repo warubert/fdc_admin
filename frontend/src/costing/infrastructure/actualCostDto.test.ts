@@ -7,6 +7,7 @@ import {
 } from './actualCostDto'
 import {
   ORDER,
+  PRODUCT,
   rawActualCost,
   rawComponents,
   rawCostLine,
@@ -137,6 +138,9 @@ describe('páginas dos relatórios', () => {
       orderId: ORDER,
       orderNumber: 7,
       variantId: VARIANT,
+      sku: 'CAM-P-AZUL',
+      productId: PRODUCT,
+      productName: 'Camiseta básica',
       closedAt: '2026-12-20T15:00:00Z',
       goodQuantity: 8,
       scrapQuantity: 1,
@@ -152,6 +156,9 @@ describe('páginas dos relatórios', () => {
     const page = toVariantCostReportPage(rawPage([rawVariantReportRow()]))
     expect(page?.items[0]).toEqual({
       variantId: VARIANT,
+      sku: 'CAM-P-AZUL',
+      productId: PRODUCT,
+      productName: 'Camiseta básica',
       orders: 3,
       incompleteOrders: 1,
       goodQuantity: 20,
@@ -166,5 +173,15 @@ describe('páginas dos relatórios', () => {
     expect(toOrderCostReportPage(rawPage([rawOrderReportRow({ standard_total: null })]))).toBeNull()
     expect(toOrderCostReportPage(rawPage([], { total: undefined }))).toBeNull()
     expect(toVariantCostReportPage(rawPage([rawVariantReportRow({ orders: -1 })]))).toBeNull()
+  })
+
+  it.each([
+    ['sku ausente', { sku: undefined }],
+    ['sku nulo', { sku: null }],
+    ['produto vazio', { product_id: '' }],
+    ['nome do produto ausente', { product_name: undefined }],
+  ])('identificação inválida (%s) invalida as duas páginas', (_, overrides) => {
+    expect(toOrderCostReportPage(rawPage([rawOrderReportRow(overrides)]))).toBeNull()
+    expect(toVariantCostReportPage(rawPage([rawVariantReportRow(overrides)]))).toBeNull()
   })
 })

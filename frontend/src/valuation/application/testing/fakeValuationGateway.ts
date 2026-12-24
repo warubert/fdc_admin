@@ -21,6 +21,7 @@ export const failResult = (kind: CatalogErrorKind, code?: string): Result<never>
 })
 
 export const MATERIAL_ID = '11111111-1111-4111-8111-111111111111'
+export const PRODUCT_ID = '55555555-5555-4555-8555-555555555555'
 export const VARIANT_ID = '8d0e7c4a-1b2f-4c3d-9e8f-0a1b2c3d4e5f'
 export const OTHER_MATERIAL_ID = '66666666-6666-4666-8666-666666666666'
 export const ENTRY_ID = '77777777-7777-4777-8777-777777777777'
@@ -34,6 +35,8 @@ export function itemValuation(overrides: Partial<ItemValuation> = {}): ItemValua
   return {
     itemKind: 'material',
     itemId: MATERIAL_ID,
+    variant: null,
+    material: { name: 'Tecido algodão', baseUnit: 'm' },
     quantity: '12.5',
     unit: 'm',
     hasCost: true,
@@ -52,6 +55,8 @@ export function variantValuation(overrides: Partial<ItemValuation> = {}): ItemVa
   return itemValuation({
     itemKind: 'variant',
     itemId: VARIANT_ID,
+    variant: { sku: 'CAM-P-AZUL', productId: PRODUCT_ID, productName: 'Camiseta básica' },
+    material: null,
     quantity: '8',
     unit: 'unit',
     stockValue: '120.00',

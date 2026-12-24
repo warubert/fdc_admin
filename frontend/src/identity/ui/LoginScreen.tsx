@@ -1,8 +1,9 @@
 'use client'
 
+import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect } from 'react'
-import { pageTitleClass } from '../../shared/ui/styles'
+import { pageTitleClass, textLinkClass } from '../../shared/ui/styles'
 import { useAppSelector } from '../../store/hooks'
 import { sanitizeReturnTo } from '../domain/returnTo'
 import { selectEndReason, selectIsAuthenticated } from '../state/selectors'
@@ -20,12 +21,20 @@ const END_NOTICES: Partial<Record<SessionEndReason, string>> = {
     'Você saiu, mas não foi possível confirmar o encerramento no servidor. A sessão pode continuar válida até expirar.',
 }
 
+/** Avisos conhecidos de `?aviso=`; qualquer outro valor é ignorado. */
+const URL_NOTICES: Readonly<Record<string, string>> = {
+  'senha-redefinida': 'Senha redefinida. Entre com a nova senha.',
+}
+
 export function LoginScreen() {
   const router = useRouter()
-  const returnTo = useSearchParams().get('returnTo')
+  const params = useSearchParams()
+  const returnTo = params.get('returnTo')
   const isAuthenticated = useAppSelector(selectIsAuthenticated)
   const endReason = useAppSelector(selectEndReason)
-  const notice = endReason ? END_NOTICES[endReason] : undefined
+  const aviso = params.get('aviso')
+  const urlNotice = aviso && Object.hasOwn(URL_NOTICES, aviso) ? URL_NOTICES[aviso] : undefined
+  const notice = (endReason ? END_NOTICES[endReason] : undefined) ?? urlNotice
   // Uma sessão restaurada pelo cookie de refresh segue direto para o destino.
   const restoring = useSessionRestore()
 
@@ -51,6 +60,9 @@ export function LoginScreen() {
             </p>
           )}
           <LoginForm />
+          <Link className={textLinkClass} href="/recuperar-senha">
+            Esqueci minha senha
+          </Link>
         </>
       )}
     </GateMessage>

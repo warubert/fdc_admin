@@ -1,4 +1,5 @@
 // Endereços da valorização (contracts/ui-costs.md › Estoque valorizado).
+import type { ValuationItemKind } from '../domain/valuation'
 
 /** Estoque valorizado da loja: `/custos/estoque`. */
 export const VALUATION_PATH = '/custos/estoque'
@@ -19,15 +20,35 @@ export function costFilterParam(hasCost: boolean | null): string {
   return hasCost ? 'com' : 'sem'
 }
 
-/** Lista da loja na página e no filtro pedidos; a primeira página e "todos" ficam implícitos. */
+/** `?tipo=variantes|materiais`: `null` = todos. */
+export function parseKindFilter(raw: string | null): {
+  itemKind: ValuationItemKind | null
+  normalized: boolean
+} {
+  if (raw === null) return { itemKind: null, normalized: false }
+  if (raw === 'variantes') return { itemKind: 'variant', normalized: false }
+  if (raw === 'materiais') return { itemKind: 'material', normalized: false }
+  return { itemKind: null, normalized: true }
+}
+
+export function kindFilterParam(itemKind: ValuationItemKind | null): string {
+  if (itemKind === null) return ''
+  return itemKind === 'variant' ? 'variantes' : 'materiais'
+}
+
+/** Lista da loja na página e nos filtros pedidos; a primeira página e "todos" ficam implícitos. */
 export function valuationHref({
   page,
+  itemKind = null,
   hasCost,
 }: {
   page: number
+  itemKind?: ValuationItemKind | null
   hasCost: boolean | null
 }): string {
   const params = new URLSearchParams()
+  const kind = kindFilterParam(itemKind)
+  if (kind !== '') params.set('tipo', kind)
   const cost = costFilterParam(hasCost)
   if (cost !== '') params.set('custo', cost)
   if (page > 1) params.set('pagina', String(page))

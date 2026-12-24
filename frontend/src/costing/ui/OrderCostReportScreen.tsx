@@ -20,6 +20,7 @@ import { useLeftAfterTenantSwitch } from '../../production/ui/useLeaveAfterTenan
 import { reportQueryKey } from '../../shared/domain/reportPagination'
 import { ReportPeriodForm } from '../../shared/ui/ReportPeriodForm'
 import { ReportResults } from '../../shared/ui/ReportResults'
+import { VariantLabelCell } from '../../shared/ui/VariantLabelCell'
 import { eyebrowClass, pageTitleClass, textLinkClass } from '../../shared/ui/styles'
 import { useReportPageCorrection, useReportQuery } from '../../shared/ui/useReportQuery'
 import { useAppDispatch, useAppSelector } from '../../store/hooks'
@@ -47,6 +48,7 @@ export function OrderCostReportScreen() {
 
 const HEADERS = [
   'Ordem',
+  'Variante',
   'Encerrada em',
   'Peças boas',
   'Refugo',
@@ -136,25 +138,14 @@ function OrderCostReportContent({ left }: { left: boolean }) {
           onNavigate={(next) => router.push(href(next))}
           onRetry={() => setReloads((count) => count + 1)}
         >
-          {(items) => (
-            <OrderCostReportTable
-              items={items}
-              context={productId && variantId ? { productId, variantId } : null}
-            />
-          )}
+          {(items) => <OrderCostReportTable items={items} />}
         </ReportResults>
       )}
     </section>
   )
 }
 
-function OrderCostReportTable({
-  items,
-  context,
-}: {
-  items: readonly OrderCostReportRow[]
-  context: { productId: string; variantId: string } | null
-}) {
+function OrderCostReportTable({ items }: { items: readonly OrderCostReportRow[] }) {
   return (
     <table className={TABLE_CLASS} aria-label="Custo por ordem encerrada">
       <thead className={TABLE_HEAD_CLASS}>
@@ -171,11 +162,12 @@ function OrderCostReportTable({
           const cells = [
             <Link
               key="link"
-              href={orderHref(row.orderId, row.variantId === context?.variantId ? context : null)}
+              href={orderHref(row.orderId, { productId: row.productId, variantId: row.variantId })}
               className={COSTING_CELL_LINK_CLASS}
             >
               Ordem {row.orderNumber}
             </Link>,
+            <VariantLabelCell key="variant" label={row} />,
             formatOccurredAt(row.closedAt),
             row.goodQuantity,
             row.scrapQuantity,
@@ -191,7 +183,7 @@ function OrderCostReportTable({
                 <td
                   key={HEADERS[column]}
                   data-label={HEADERS[column]}
-                  className={`${TABLE_CELL_CLASS} ${COSTING_NUMBER_CLASS}`}
+                  className={`${TABLE_CELL_CLASS} ${column === 1 ? '' : COSTING_NUMBER_CLASS}`}
                 >
                   {cell}
                 </td>

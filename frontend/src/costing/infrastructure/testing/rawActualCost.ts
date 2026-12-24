@@ -2,6 +2,7 @@
 export const ORDER = '0a1b2c3d-0000-4000-8000-000000000001'
 export const OTHER_ORDER = '0a1b2c3d-0000-4000-8000-000000000002'
 export const VARIANT = '11111111-1111-4111-8111-111111111111'
+export const PRODUCT = '22222222-2222-4222-8222-222222222222'
 export const STANDARD = '33333333-3333-4333-8333-333333333333'
 export const SOURCE = '0a1b2c3d-0000-4000-8000-0000000000a1'
 export const REFERENCE = '55555555-5555-4555-8555-555555555555'
@@ -83,6 +84,9 @@ export const rawOrderReportRow = (overrides: Record<string, unknown> = {}) => ({
   order_id: ORDER,
   order_number: 7,
   variant_id: VARIANT,
+  sku: 'CAM-P-AZUL',
+  product_id: PRODUCT,
+  product_name: 'Camiseta básica',
   closed_at: '2026-12-20T15:00:00Z',
   good_quantity: 8,
   scrap_quantity: 1,
@@ -96,6 +100,9 @@ export const rawOrderReportRow = (overrides: Record<string, unknown> = {}) => ({
 
 export const rawVariantReportRow = (overrides: Record<string, unknown> = {}) => ({
   variant_id: VARIANT,
+  sku: 'CAM-P-AZUL',
+  product_id: PRODUCT,
+  product_name: 'Camiseta básica',
   orders: 3,
   incomplete_orders: 1,
   good_quantity: 20,

@@ -1,7 +1,8 @@
 // Linhas e consulta dos relatórios de custo (data-model.md).
 import type { ReportQuery } from '../../shared/domain/reportPagination'
+import type { VariantLabel } from '../../shared/domain/variantLabel'
 
-export interface OrderCostReportRow {
+export interface OrderCostReportRow extends VariantLabel {
   orderId: string
   orderNumber: number
   variantId: string
@@ -15,7 +16,7 @@ export interface OrderCostReportRow {
   varianceTotal: string | null
 }
 
-export interface VariantCostReportRow {
+export interface VariantCostReportRow extends VariantLabel {
   variantId: string
   orders: number
   incompleteOrders: number

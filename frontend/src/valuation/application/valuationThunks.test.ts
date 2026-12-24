@@ -8,7 +8,7 @@ import { handleForbidden, selectTenant } from '../../identity/application/thunks
 import {
   issueValuationIdempotencyKey,
   loadItemValuation,
-  loadMaterialList,
+  loadValuationList,
   loadTenantTotals,
   loadValuationEntries,
   openItemValuation,
@@ -94,7 +94,7 @@ describe('consultas', () => {
     })
   })
 
-  it('loadMaterialList filtra por material (e custo), 25 por página', async () => {
+  it('loadValuationList filtra por tipo e custo, 25 por página', async () => {
     const all = valuedMaterials(30)
     const gw = createFakeValuationGateway({
       listValuation: ({ limit, offset }) =>
@@ -104,23 +104,32 @@ describe('consultas', () => {
         }),
     })
     const { store } = await setup(gw)
-    await store.dispatch(loadMaterialList({ page: 2, hasCost: false }))
+    await store.dispatch(loadValuationList({ page: 2, itemKind: 'material', hasCost: false }))
     expect(gw.calls.listValuation[0][0]).toEqual({
       itemKind: 'material',
       hasCost: false,
       limit: 25,
       offset: 25,
     })
-    expect(store.getState().valuations.materialList.value).toEqual({
+    expect(store.getState().valuations.itemList.value).toEqual({
       page: 2,
+      itemKind: 'material',
       hasCost: false,
       items: all.slice(25),
       hasNext: false,
       totals: TOTALS,
     })
-    await store.dispatch(loadMaterialList({ page: 1, hasCost: null }))
+    await store.dispatch(loadValuationList({ page: 1, itemKind: 'material', hasCost: null }))
     expect(gw.calls.listValuation[1][0]).toEqual({ itemKind: 'material', limit: 25, offset: 0 })
-    expect(store.getState().valuations.materialList.value?.hasNext).toBe(true)
+    expect(store.getState().valuations.itemList.value?.hasNext).toBe(true)
+  })
+
+  it('loadValuationList sem filtros consulta variantes e materiais juntos', async () => {
+    const gw = createFakeValuationGateway({ listValuation: okResult(valuationList()) })
+    const { store } = await setup(gw)
+    await store.dispatch(loadValuationList({ page: 1, itemKind: null, hasCost: null }))
+    expect(gw.calls.listValuation[0][0]).toEqual({ limit: 25, offset: 0 })
+    expect(store.getState().valuations.itemList.value).toMatchObject({ itemKind: null })
   })
 
   it('respostas atrasadas de uma consulta anterior são ignoradas', async () => {
@@ -129,23 +138,25 @@ describe('consultas', () => {
     const queue = [first, second]
     const gw = createFakeValuationGateway({ listValuation: () => queue.shift()!.promise })
     const { store } = await setup(gw)
-    const a = store.dispatch(loadMaterialList({ page: 1, hasCost: null }))
-    const b = store.dispatch(loadMaterialList({ page: 1, hasCost: true }))
+    const a = store.dispatch(loadValuationList({ page: 1, itemKind: 'material', hasCost: null }))
+    const b = store.dispatch(loadValuationList({ page: 1, itemKind: 'material', hasCost: true }))
     second.resolve(okResult(valuationList({ items: [itemValuation()] })))
     await b
     first.resolve(okResult(valuationList({ items: [] })))
     await a
-    expect(store.getState().valuations.materialList.value?.hasCost).toBe(true)
-    expect(store.getState().valuations.materialList.value?.items).toHaveLength(1)
+    expect(store.getState().valuations.itemList.value?.hasCost).toBe(true)
+    expect(store.getState().valuations.itemList.value?.items).toHaveLength(1)
   })
 
   it('erro: guarda o tipo e o código refinado', async () => {
     const { store } = await setup(
       createFakeValuationGateway({ listValuation: failResult('forbidden') }),
     )
-    const result = await store.dispatch(loadMaterialList({ page: 1, hasCost: null }))
+    const result = await store.dispatch(
+      loadValuationList({ page: 1, itemKind: 'material', hasCost: null }),
+    )
     expect(result.payload).toEqual({ kind: 'forbidden' })
-    expect(store.getState().valuations.materialList.status).toBe('failed')
+    expect(store.getState().valuations.itemList.status).toBe('failed')
   })
 })
 
@@ -266,9 +277,9 @@ const RUNS = {
       s.dispatch(loadValuationEntries({ kind: 'material', itemId: MATERIAL_ID, page: 1 })),
   ],
   loadTenantTotals: ['listValuation', (s: Store) => s.dispatch(loadTenantTotals())],
-  loadMaterialList: [
+  loadValuationList: [
     'listValuation',
-    (s: Store) => s.dispatch(loadMaterialList({ page: 1, hasCost: null })),
+    (s: Store) => s.dispatch(loadValuationList({ page: 1, itemKind: 'material', hasCost: null })),
   ],
   openItemValuation: [
     'openingValuation',
@@ -313,7 +324,7 @@ describe('descarte na troca de loja', () => {
       items: {},
       entries: {},
       tenant: { status: 'idle' },
-      materialList: { status: 'idle' },
+      itemList: { status: 'idle' },
     })
   })
 })

@@ -18,13 +18,13 @@ import { formatDateText } from '../../shared/domain/dateText'
 import { reportQueryKey } from '../../shared/domain/reportPagination'
 import { ReportPeriodForm } from '../../shared/ui/ReportPeriodForm'
 import { ReportResults } from '../../shared/ui/ReportResults'
+import { VariantLabelCell } from '../../shared/ui/VariantLabelCell'
 import { eyebrowClass, pageTitleClass, textLinkClass } from '../../shared/ui/styles'
 import { useReportPageCorrection, useReportQuery } from '../../shared/ui/useReportQuery'
 import { useAppDispatch, useAppSelector } from '../../store/hooks'
 import { loadOutputReport } from '../application/outputReportThunks'
 import type { OutputReportRow } from '../domain/outputReport'
 import { selectCanReadOutputReport, selectOutputReport } from '../state/productionSelectors'
-import { UNIDENTIFIED_VARIANT } from './OrderHeader'
 import { productionMessage } from './productionMessages'
 import { outputReportHref, PRODUCTION_PATH } from './productionRoute'
 import {
@@ -121,12 +121,7 @@ function OutputReportContent({ left }: { left: boolean }) {
           onNavigate={(next) => router.push(href(next))}
           onRetry={() => setReloads((count) => count + 1)}
         >
-          {(items) => (
-            <OutputReportTable
-              items={items}
-              context={sku && variantId ? { variantId, sku } : null}
-            />
-          )}
+          {(items) => <OutputReportTable items={items} />}
         </ReportResults>
       )}
     </section>
@@ -135,13 +130,7 @@ function OutputReportContent({ left }: { left: boolean }) {
 
 const HEADERS = ['Dia (UTC)', 'Variante', 'Peças boas', 'Peças refugadas'] as const
 
-function OutputReportTable({
-  items,
-  context,
-}: {
-  items: readonly OutputReportRow[]
-  context: { variantId: string; sku: string } | null
-}) {
+function OutputReportTable({ items }: { items: readonly OutputReportRow[] }) {
   return (
     <table className={TABLE_CLASS} aria-label="Produção por dia e variante">
       <thead className={TABLE_HEAD_CLASS}>
@@ -157,7 +146,7 @@ function OutputReportTable({
         {items.map((row) => {
           const cells = [
             formatDateText(row.day),
-            context?.variantId === row.variantId ? context.sku : UNIDENTIFIED_VARIANT,
+            <VariantLabelCell key="variant" label={row} />,
             row.goodQuantity,
             row.scrapQuantity,
           ]

@@ -10,7 +10,7 @@ describe('slice de valorização', () => {
       items: {},
       entries: {},
       tenant: { status: 'idle' },
-      materialList: { status: 'idle' },
+      itemList: { status: 'idle' },
     })
     expect(reducer(undefined, { type: 'qualquer' })).toEqual(initialValuationsState)
   })
@@ -22,6 +22,8 @@ describe('slice de valorização', () => {
         value: {
           itemKind: 'material',
           itemId: 'm1',
+          variant: null,
+          material: { name: 'Tecido', baseUnit: 'm' },
           quantity: '1',
           unit: 'm',
           hasCost: false,
@@ -32,7 +34,7 @@ describe('slice de valorização', () => {
     },
     entries: { 'material:m1': { status: 'loading', requestId: 'r1' } },
     tenant: { status: 'failed', error: { kind: 'network' } },
-    materialList: { status: 'loading', requestId: 'r2' },
+    itemList: { status: 'loading', requestId: 'r2' },
   }
 
   it.each([

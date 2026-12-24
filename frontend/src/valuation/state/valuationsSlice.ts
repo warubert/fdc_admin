@@ -3,7 +3,7 @@ import { hasNextPage } from '../../catalog/domain/listPagination'
 import { sessionEnded, tenantContextReset } from '../../identity/state/events'
 import {
   loadItemValuation,
-  loadMaterialList,
+  loadValuationList,
   loadTenantTotals,
   loadValuationEntries,
   VALUATION_PAGE_SIZE,
@@ -31,9 +31,10 @@ export interface EntriesPage {
   hasNext: boolean
 }
 
-export interface MaterialListPage {
+export interface ValuationListPage {
   page: number
-  /** Filtro aplicado: `null` = todos. */
+  /** Filtros aplicados: `null` = todos. */
+  itemKind: ValuationItemKind | null
   hasCost: boolean | null
   items: ItemValuation[]
   hasNext: boolean
@@ -48,14 +49,14 @@ export interface ValuationsState {
   items: Record<string, Loadable<ItemValuation>>
   entries: Record<string, Loadable<EntriesPage>>
   tenant: Loadable<{ totals: ValuationTotals }>
-  materialList: Loadable<MaterialListPage>
+  itemList: Loadable<ValuationListPage>
 }
 
 export const initialValuationsState: ValuationsState = {
   items: {},
   entries: {},
   tenant: { status: 'idle' },
-  materialList: { status: 'idle' },
+  itemList: { status: 'idle' },
 }
 
 const asDraft = <T>(value: T) => value as Draft<T>
@@ -144,20 +145,21 @@ export const valuationsSlice = createSlice({
         if (state.tenant.requestId !== action.meta.requestId || action.meta.discarded) return
         state.tenant = { ...state.tenant, status: 'failed', error: action.payload ?? FAILED }
       })
-      .addCase(loadMaterialList.pending, (state, action) => {
-        state.materialList = {
-          ...state.materialList,
+      .addCase(loadValuationList.pending, (state, action) => {
+        state.itemList = {
+          ...state.itemList,
           status: 'loading',
           requestId: action.meta.requestId,
         }
       })
-      .addCase(loadMaterialList.fulfilled, (state, action) => {
-        if (state.materialList.requestId !== action.meta.requestId) return
-        const { page, hasCost } = action.meta.arg
-        state.materialList = {
+      .addCase(loadValuationList.fulfilled, (state, action) => {
+        if (state.itemList.requestId !== action.meta.requestId) return
+        const { page, itemKind, hasCost } = action.meta.arg
+        state.itemList = {
           status: 'ready',
           value: {
             page,
+            itemKind,
             hasCost,
             items: asDraft(action.payload.items),
             hasNext: hasNextPage(action.payload.items.length, page, VALUATION_PAGE_SIZE),
@@ -166,10 +168,10 @@ export const valuationsSlice = createSlice({
           requestId: action.meta.requestId,
         }
       })
-      .addCase(loadMaterialList.rejected, (state, action) => {
-        if (state.materialList.requestId !== action.meta.requestId || action.meta.discarded) return
-        state.materialList = {
-          ...state.materialList,
+      .addCase(loadValuationList.rejected, (state, action) => {
+        if (state.itemList.requestId !== action.meta.requestId || action.meta.discarded) return
+        state.itemList = {
+          ...state.itemList,
           status: 'failed',
           error: action.payload ?? FAILED,
         }

@@ -328,6 +328,22 @@ Decisões registradas no [ADR-023](decisions/ADR-023-producao.md).
 
 **Gate:** o `inventory_manager` encontra a variante pelo catálogo e opera seu saldo usando as rotas existentes, sem ganhar escrita fora de Inventory.
 
+### Ciclo 25 — Identificação de variantes e materiais nas listas de custo, produção e estoque (P1-113)
+
+| Status     | Entrega | Aceite |
+| ---------- | ------- | ------ |
+| [x] P1-113 | Identificar as linhas das listas de estoque valorizado, custo por ordem, custo por variante e produção por dia. | Cada linha com variante traz `sku`, `product_id` e `product_name` atuais do catálogo da mesma loja, inclusive de variante ou produto arquivado; as linhas de material do estoque valorizado trazem `material_name` e `base_unit`. Os rótulos são lidos em lote pelas portas do Catalog e de Materials, com uma consulta por página e na mesma transação, nunca uma por linha nem por SQL das tabelas desses contextos no consumidor ([ADR-025](decisions/ADR-025-identificacao-de-variantes-e-materiais-em-listas.md)). OpenAPI com versão menor (inventory 1.4.0, costing 1.2.0, production 1.3.0); permissões inalteradas; testes HTTP + PostgreSQL dos campos novos e do isolamento por loja, e teste arquitetural das portas em lote. |
+
+**Gate:** o painel identifica produto e SKU de cada linha das quatro listas sem consultas extras e sem consulta de variante por id.
+
+### Ciclo 26 — E-mail de recuperação com link do painel e em português (P1-114)
+
+| Status     | Entrega | Aceite |
+| ---------- | ------- | ------ |
+| [x] P1-114 | Enviar o e-mail de recuperação de senha com o link do painel Admin, em português. | Nova variável opcional `ADMIN_APP_URL` validada na inicialização (`http(s)` sem query, fragmento ou credenciais; `https` fora do local); com ela, o e-mail traz `{ADMIN_APP_URL}/redefinir-senha?token={token}`, e sem ela traz só o token. Assunto e corpo em português do Brasil, com o token também em texto e os avisos de validade de uma hora e de que pedir um novo token invalida o anterior; convite de equipe em português, sem link; token e link nunca em logs ([ADR-026](decisions/ADR-026-email-de-recuperacao-com-link-em-portugues.md)). O teste pelo MailCatcher confere o link e o texto; `.env.example` e README documentam a variável. Provedor real de e-mail fora do local continua pendente. |
+
+**Gate:** a pessoa recebe no MailCatcher um e-mail em português com o link que abre a tela de redefinição do painel já com o token.
+
 ## Handoff para a Parte 2
 
 O início da Parte 2 exige a Parte 1 aprovada nos gates acima, inclusive os gates dos Ciclos 16 a 22 do escopo industrial ([ADR-017](decisions/ADR-017-escopo-industrial-parte-1.md)); a Parte 2 não começa em paralelo a esses ciclos e suas rotas públicas não podem expor custo nem valor de estoque ([ADR-018](decisions/ADR-018-valorizacao-estoque.md)). As APIs já entregues continuam estáveis; mudanças incompatíveis precisam ser documentadas. A Parte 2 adicionará a superfície pública, login do consumidor, carrinho, cotação de frete, pedidos e os endpoints administrativos de vendas que dependem desses pedidos.

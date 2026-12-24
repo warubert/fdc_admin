@@ -4,6 +4,7 @@ import type { OrderCostReportRow, VariantCostReportRow } from '../../domain/cost
 import type { ReportPage } from '../../../shared/domain/reportPagination'
 import {
   ORDER,
+  PRODUCT,
   REFERENCE,
   SOURCE,
   STANDARD,
@@ -13,6 +14,7 @@ import {
 export {
   ORDER,
   OTHER_ORDER,
+  PRODUCT,
   REFERENCE,
   STANDARD,
   VARIANT,
@@ -93,6 +95,9 @@ export const orderReportRow = (
   orderId: ORDER,
   orderNumber: 7,
   variantId: VARIANT,
+  sku: 'CAM-P-AZUL',
+  productId: PRODUCT,
+  productName: 'Camiseta básica',
   closedAt: '2026-12-20T15:00:00Z',
   goodQuantity: 8,
   scrapQuantity: 1,
@@ -108,6 +113,9 @@ export const variantReportRow = (
   overrides: Partial<VariantCostReportRow> = {},
 ): VariantCostReportRow => ({
   variantId: VARIANT,
+  sku: 'CAM-P-AZUL',
+  productId: PRODUCT,
+  productName: 'Camiseta básica',
   orders: 3,
   incompleteOrders: 1,
   goodQuantity: 20,

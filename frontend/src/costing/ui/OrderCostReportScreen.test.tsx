@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { orderReportRow, OTHER_ORDER, reportPage } from '../application/testing/actualCostFixtures'
+import {
+  orderReportRow,
+  OTHER_ORDER,
+  PRODUCT,
+  reportPage,
+  VARIANT,
+} from '../application/testing/actualCostFixtures'
 import {
   createFakeActualCostGateway,
   failResult,
@@ -83,6 +89,7 @@ describe('relatório de custo por ordem', () => {
     })
     expect(rowCells(rows[0])).toEqual([
       'Ordem 7',
+      'Camiseta básicaCAM-P-AZUL',
       '20/12/2026, 12:00',
       '8',
       '1',
@@ -92,22 +99,25 @@ describe('relatório de custo por ordem', () => {
       'R$ 7,087500',
       'Completo',
     ])
-    expect(rowCells(rows[1]).slice(4)).toEqual([
+    expect(rowCells(rows[1]).slice(5)).toEqual([
       'Indisponível',
       'Indisponível',
       'R$ 80,000000',
       'Indisponível',
       'Incompleto',
     ])
+    // O link da ordem leva o produto e a variante da própria linha.
     expect(screen.getByRole('link', { name: 'Ordem 6' }).getAttribute('href')).toBe(
-      `/producao/${OTHER_ORDER}`,
+      `/producao/${OTHER_ORDER}?produto=${PRODUCT}&variante=${VARIANT}`,
     )
     expect(navigation.router.replace).not.toHaveBeenCalled()
   })
 
   it('com contexto, filtra pela variante, mostra o SKU e leva o contexto no link', async () => {
     go(`variante=${VARIANT_ID}&produto=${PRODUCT_ID}`)
-    const actualCostGateway = gatewayWith([orderReportRow({ variantId: VARIANT_ID })])
+    const actualCostGateway = gatewayWith([
+      orderReportRow({ variantId: VARIANT_ID, productId: PRODUCT_ID }),
+    ])
     await render(actualCostGateway)
     expect(await screen.findByText('Filtrado pela variante CAM-AZUL-M')).toBeTruthy()
     expect(actualCostGateway.calls.listOrderCostReport[0][0]).toMatchObject({

@@ -18,6 +18,11 @@ const USER = '44444444-4444-4444-8444-444444444444'
 const itemDto = (kind: 'material' | 'variant', id: string) => ({
   item_kind: kind,
   item_id: id,
+  sku: kind === 'variant' ? 'CAM-P-AZUL' : null,
+  product_id: kind === 'variant' ? '55555555-5555-4555-8555-555555555555' : null,
+  product_name: kind === 'variant' ? 'Camiseta básica' : null,
+  material_name: kind === 'material' ? 'Tecido algodão' : null,
+  base_unit: kind === 'material' ? 'm' : null,
   quantity: '12.5',
   unit: kind === 'material' ? 'm' : 'unit',
   has_cost: true,

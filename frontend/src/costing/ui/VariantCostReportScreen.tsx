@@ -11,14 +11,13 @@ import {
   TABLE_HEADER_CLASS,
   TABLE_ROW_CLASS,
 } from '../../catalog/ui/catalogStyles'
-import { useContextVariantSku } from '../../catalog/ui/useContextVariantSku'
 import { selectIsSwitchingTenant } from '../../identity/state/selectors'
 import { AccessDenied } from '../../identity/ui/Notices'
-import { UNIDENTIFIED_VARIANT } from '../../production/ui/OrderHeader'
 import { useLeftAfterTenantSwitch } from '../../production/ui/useLeaveAfterTenantSwitch'
 import { reportQueryKey } from '../../shared/domain/reportPagination'
 import { ReportPeriodForm } from '../../shared/ui/ReportPeriodForm'
 import { ReportResults } from '../../shared/ui/ReportResults'
+import { VariantLabelCell } from '../../shared/ui/VariantLabelCell'
 import { eyebrowClass, pageTitleClass, textLinkClass } from '../../shared/ui/styles'
 import { useReportPageCorrection, useReportQuery } from '../../shared/ui/useReportQuery'
 import { useAppDispatch, useAppSelector } from '../../store/hooks'
@@ -54,9 +53,8 @@ function VariantCostReportContent({ left }: { left: boolean }) {
   const dispatch = useAppDispatch()
   const router = useRouter()
   const switching = useAppSelector(selectIsSwitchingTenant)
-  // A variante do endereço só identifica e destaca: o contrato não tem filtro.
+  // A variante do endereço só destaca a linha: o contrato não tem filtro.
   const { from, to, variantId, productId, page, periodError, normalized } = useReportQuery()
-  const sku = useContextVariantSku(left ? null : productId, variantId)
   const entry = useAppSelector(selectVariantCostReport)
   const [reloads, setReloads] = useState(0)
   const blocked = left || switching || periodError !== null
@@ -120,7 +118,7 @@ function VariantCostReportContent({ left }: { left: boolean }) {
               items={items}
               from={from}
               to={to}
-              context={sku && variantId && productId ? { variantId, productId, sku } : null}
+              highlightedVariantId={variantId}
             />
           )}
         </ReportResults>
@@ -133,12 +131,12 @@ function VariantCostReportTable({
   items,
   from,
   to,
-  context,
+  highlightedVariantId,
 }: {
   items: readonly VariantCostReportRow[]
   from: string
   to: string
-  context: { variantId: string; productId: string; sku: string } | null
+  highlightedVariantId: string | null
 }) {
   return (
     <table className={TABLE_CLASS} aria-label="Custo por variante">
@@ -153,16 +151,13 @@ function VariantCostReportTable({
       </thead>
       <tbody>
         {items.map((row) => {
-          const mine = context?.variantId === row.variantId ? context : null
+          const mine = highlightedVariantId === row.variantId
           const cells = [
-            mine ? (
-              <span key="variant" className="flex min-w-0 flex-col">
-                <strong className="font-mono">{mine.sku}</strong>
-                <span className={COSTING_NOTE_CLASS}>Variante desta página</span>
-              </span>
-            ) : (
-              UNIDENTIFIED_VARIANT
-            ),
+            <VariantLabelCell
+              key="variant"
+              label={row}
+              note={mine && <span className={COSTING_NOTE_CLASS}>Variante desta página</span>}
+            />,
             row.orders,
             row.incompleteOrders > 0
               ? `${row.incompleteOrders} (fora das médias)`
@@ -178,7 +173,7 @@ function VariantCostReportTable({
                 from,
                 to,
                 variantId: row.variantId,
-                productId: mine?.productId,
+                productId: row.productId,
               })}
               className={COSTING_CELL_LINK_CLASS}
             >

@@ -146,12 +146,20 @@ function page<T>(value: unknown, convert: (item: unknown) => T): ReportPage<T> |
   })
 }
 
+/** Identificação da variante na linha (ADR-025): obrigatória e não nula. */
+const variantLabel = (raw: Raw) => ({
+  sku: text(raw.sku),
+  productId: text(raw.product_id),
+  productName: text(raw.product_name),
+})
+
 function orderRow(value: unknown): OrderCostReportRow {
   const raw = record(value)
   return {
     orderId: text(raw.order_id),
     orderNumber: count(raw.order_number),
     variantId: text(raw.variant_id),
+    ...variantLabel(raw),
     closedAt: instant(raw.closed_at),
     goodQuantity: count(raw.good_quantity),
     scrapQuantity: count(raw.scrap_quantity),
@@ -167,6 +175,7 @@ function variantRow(value: unknown): VariantCostReportRow {
   const raw = record(value)
   return {
     variantId: text(raw.variant_id),
+    ...variantLabel(raw),
     orders: count(raw.orders),
     incompleteOrders: count(raw.incomplete_orders),
     goodQuantity: count(raw.good_quantity),
