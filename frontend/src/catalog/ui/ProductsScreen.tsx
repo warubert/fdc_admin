@@ -12,11 +12,12 @@ import { loadProductPage } from '../application/productThunks'
 import { isBeyondOffsetLimit, parsePageParam } from '../domain/listPagination'
 import type { ProductStatus } from '../domain/product'
 import { PRODUCT_PAGE_SIZE, parseStatusParam } from '../domain/productPagination'
-import { productFirstPageApplied } from '../state/productsSlice'
+import { productFirstPageApplied, productListApplied } from '../state/productsSlice'
 import {
   selectCanReadProducts,
   selectCanWriteProducts,
   selectProductList,
+  selectProductListRequired,
 } from '../state/productSelectors'
 import { CATALOG_MESSAGE_CLASS, MESSAGE_LINK_CLASS } from './catalogStyles'
 import { ListPagination } from './ListPagination'
@@ -48,6 +49,7 @@ function ProductsContent() {
   const dispatch = useAppDispatch()
   const canWrite = useAppSelector(selectCanWriteProducts)
   const list = useAppSelector(selectProductList)
+  const listRequired = useAppSelector(selectProductListRequired)
   const switching = useAppSelector(selectIsSwitchingTenant)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const [creating, setCreating] = useState(false)
@@ -63,6 +65,12 @@ function ProductsContent() {
   const onFirstPage = page === 1 && status === null
   const beyondLimit = isBeyondOffsetLimit(page, PRODUCT_PAGE_SIZE)
   const blocked = switching || normalized || (pendingFirstPage && !onFirstPage) || beyondLimit
+
+  // Quem está na lista já cumpriu o "voltar à lista" de uma troca de loja (inclusive a seleção
+  // da loja no login); sem descartar o sinal aqui, o primeiro produto aberto voltaria à lista.
+  useEffect(() => {
+    if (!switching && listRequired) dispatch(productListApplied())
+  }, [switching, listRequired, dispatch])
 
   useEffect(() => {
     if (switching) return

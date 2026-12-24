@@ -4,14 +4,18 @@ import { useRef, useState } from 'react'
 import { selectIsAuthenticated } from '../../identity/state/selectors'
 import { useAppStore } from '../../store/hooks'
 import { outcomeOf, type Outcome } from './outcome'
-import { productionMessage, type ProductionMessage } from './productionMessages'
+import {
+  productionMessage,
+  type ConflictTextOverrides,
+  type ProductionMessage,
+} from './productionMessages'
 
 /**
  * Envio de uma escrita: um envio por vez (duplo clique ignorado), `aria-busy` e a mensagem da
  * recusa. Nunca repete a escrita: a nova tentativa ("Tentar de novo") é uma ação da pessoa
  * (research R5).
  */
-export function useProductionWrite() {
+export function useProductionWrite(overrides?: ConflictTextOverrides) {
   const store = useAppStore()
   const [submitting, setSubmitting] = useState(false)
   const [failure, setFailure] = useState<ProductionMessage | null>(null)
@@ -33,7 +37,7 @@ export function useProductionWrite() {
       // Sessão encerrada pela renovação recusada: o SessionGate leva ao login, sem mensagem.
       const ended =
         outcome.error.kind === 'unauthorized' && !selectIsAuthenticated(store.getState())
-      if (!ended) setFailure(productionMessage(outcome.error, 'write'))
+      if (!ended) setFailure(productionMessage(outcome.error, 'write', overrides))
     }
     return outcome
   }

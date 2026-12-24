@@ -91,7 +91,8 @@ function columns(props: RecordTableProps): Column[] {
     cell: (record) => formatOccurredAt(record.recordedAt),
   }
   const situation: Column = { label: 'Situação', cell: (record) => situationText(record.reversal) }
-  const rate = (hasRate: boolean) => (hasRate ? '—' : 'Sem taxa vigente')
+  // A API só informa se havia taxa vigente, não o valor (PB-003 da etapa 15).
+  const rate = (hasRate: boolean) => (hasRate ? 'Com taxa vigente' : 'Sem taxa vigente')
 
   switch (props.kind) {
     case 'consumption':

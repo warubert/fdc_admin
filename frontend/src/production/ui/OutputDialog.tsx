@@ -6,6 +6,7 @@ import { recordOutput } from '../application/recordThunks'
 import { validateOutputQuantity } from '../domain/recordDrafts'
 import { RecordForm, TextField } from './RecordForm'
 import { piecesMessage } from './recordMessages'
+import { OUTPUT_CONFLICT_TEXTS } from './productionMessages'
 import { useProductionWrite } from './useProductionWrite'
 import { useRecordIntent } from './useRecordIntent'
 
@@ -28,7 +29,7 @@ export function OutputDialog({
   returnFocusFallback,
 }: OutputDialogProps) {
   const dispatch = useAppDispatch()
-  const write = useProductionWrite()
+  const write = useProductionWrite(OUTPUT_CONFLICT_TEXTS)
   const intents = useRecordIntent<{ quantity: number }>()
   const [text, setText] = useState('')
   const [error, setError] = useState<ReturnType<typeof piecesMessage> | null>(null)

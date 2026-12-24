@@ -104,6 +104,28 @@ describe('OrderScreen — disponibilidade', () => {
     expect(await screen.findByText('Pode ser liberada')).toBeTruthy()
   })
 
+  it.each([
+    ['liberada', plannedOrder({ status: 'released', releasedAt: '2026-12-20T13:00:00Z' })],
+    ['em produção', inProgressOrder()],
+  ])('ordem %s não mostra "Pode ser liberada" (PB-002 da etapa 15)', async (_, current) => {
+    await renderProduction(<OrderScreen />, {
+      productionGateway: planned({
+        getOrder: okResult(current),
+        getAvailability: okResult(
+          availability({
+            releasable: true,
+            materials: [availabilityLine({ shortage: '0', availableForOrder: '3' })],
+          }),
+        ),
+      }),
+      permissions: READ,
+    })
+    const region = await screen.findByRole('region', { name: 'Disponibilidade de materiais' })
+    await within(region).findByRole('table')
+    expect(within(region).queryByText('Pode ser liberada')).toBeNull()
+    expect(within(region).queryByText('Falta material para liberar')).toBeNull()
+  })
+
   it('falha da consulta oferece "Tentar de novo" sem esconder a ordem', async () => {
     const productionGateway = planned({ getAvailability: failResult('unavailable') })
     await renderProduction(<OrderScreen />, { productionGateway, permissions: READ })
