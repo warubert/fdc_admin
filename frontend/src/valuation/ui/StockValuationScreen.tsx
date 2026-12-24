@@ -71,6 +71,9 @@ const KIND_LABEL: Record<ItemValuation['itemKind'], string> = {
   material: 'Material',
 }
 
+// "R$ 1.958,070000 por unidade" não cabe numa linha em 320 px: no celular o custo médio quebra.
+const AVERAGE_COST_CLASS = 'tabular-nums sm:text-right sm:whitespace-nowrap'
+
 const COST_OPTIONS = [
   { value: '', label: 'Todos' },
   { value: 'com', label: 'Com custo' },
@@ -259,7 +262,7 @@ function StockValuationContent() {
                 </td>
                 <td
                   data-label="Custo médio"
-                  className={`${TABLE_CELL_CLASS} ${MOVEMENT_DELTA_CLASS}`}
+                  className={`${TABLE_CELL_CLASS} ${AVERAGE_COST_CLASS}`}
                 >
                   {item.averageUnitCost === null
                     ? NO_VALUE
