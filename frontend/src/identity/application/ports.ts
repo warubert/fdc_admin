@@ -19,6 +19,10 @@ export interface IdentityGateway {
   refresh(): Promise<Result<LoginSuccess>>
   getIdentity(signal?: AbortSignal): Promise<Result<Identity>>
   selectTenant(tenantId: string, signal?: AbortSignal): Promise<Result<Identity>>
+  /** Pede o e-mail de recuperação; o `202` não revela se a conta existe. */
+  requestPasswordReset(email: string): Promise<Result<void>>
+  /** Define a nova senha com o token do e-mail; o `401` indica token inválido ou expirado. */
+  confirmPasswordReset(input: { token: string; newPassword: string }): Promise<Result<void>>
 }
 
 /** Token bearer somente em memória, fora do estado Redux. */

@@ -1967,7 +1967,7 @@ export interface paths {
         };
         /**
          * Production output per day and variant
-         * @description Requires production.read. Good pieces (non-reversed outputs) and scrapped pieces (non-reversed scrap entries) per UTC day of recording and variant, without costs. from and to are required, from <= to, at most 366 days. Ordered by day desc, variant_id.
+         * @description Requires production.read. Good pieces (non-reversed outputs) and scrapped pieces (non-reversed scrap entries) per UTC day of recording and variant, without costs. from and to are required, from <= to, at most 366 days. Ordered by day desc, variant_id. Since 1.3.0 each row also carries the current catalog SKU, product id and product name of its variant (ADR-025).
          */
         get: {
             parameters: {
@@ -2446,6 +2446,15 @@ export interface components {
             day: string;
             /** Format: uuid */
             variant_id: string;
+            /** @description Current catalog SKU of the variant, also when archived (ADR-025). */
+            sku: string;
+            /**
+             * Format: uuid
+             * @description Current catalog product of the variant (ADR-025).
+             */
+            product_id: string;
+            /** @description Current catalog product name, also when archived (ADR-025). */
+            product_name: string;
             good_quantity: number;
             scrap_quantity: number;
         };

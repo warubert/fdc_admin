@@ -14,7 +14,7 @@ import type {
 import type { ValuationDeps } from './ports'
 import { valuationThunks } from './valuationThunk'
 
-/** Tamanho das páginas do histórico e da lista de materiais (contrato: 25). */
+/** Tamanho das páginas do histórico e da lista da loja (contrato: 25). */
 export const VALUATION_PAGE_SIZE = 25
 
 const createValuationThunk = valuationThunks<ValuationDeps>()
@@ -51,19 +51,26 @@ export const loadTenantTotals = createValuationThunk<ValuationList>(
     extra.valuationGateway.listValuation({ limit: 1, offset: 0 }, extra.requestScope.signal()),
 )
 
-/** Lista só de materiais, com filtro opcional de custo (`null` = todos). */
-export const loadMaterialList = createValuationThunk<
-  ValuationList,
-  { page: number; hasCost: boolean | null }
->('valuation/materials/load', ({ page, hasCost }, extra) => {
-  const query: ValuationListQuery = {
-    itemKind: 'material',
-    ...(hasCost === null ? {} : { hasCost }),
-    limit: VALUATION_PAGE_SIZE,
-    offset: pageOffset(page, VALUATION_PAGE_SIZE),
-  }
-  return extra.valuationGateway.listValuation(query, extra.requestScope.signal())
-})
+/** Filtros da lista da loja: `null` = todos. */
+export interface ValuationListArg {
+  page: number
+  itemKind: ValuationItemKind | null
+  hasCost: boolean | null
+}
+
+/** Lista da loja (variantes e materiais), com filtros opcionais de tipo e de custo. */
+export const loadValuationList = createValuationThunk<ValuationList, ValuationListArg>(
+  'valuation/list/load',
+  ({ page, itemKind, hasCost }, extra) => {
+    const query: ValuationListQuery = {
+      ...(itemKind === null ? {} : { itemKind }),
+      ...(hasCost === null ? {} : { hasCost }),
+      limit: VALUATION_PAGE_SIZE,
+      offset: pageOffset(page, VALUATION_PAGE_SIZE),
+    }
+    return extra.valuationGateway.listValuation(query, extra.requestScope.signal())
+  },
+)
 
 /** Valorização inicial: uma escrita por chamada, com a chave da intenção; nunca repetida. */
 export const openItemValuation = createValuationThunk<

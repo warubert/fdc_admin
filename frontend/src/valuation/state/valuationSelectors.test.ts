@@ -11,7 +11,7 @@ import {
   selectCanWriteItemValuation,
   selectItemEntries,
   selectItemValuation,
-  selectMaterialList,
+  selectValuationList,
   selectTenantTotals,
 } from './valuationSelectors'
 
@@ -48,7 +48,7 @@ describe('estado', () => {
     )
     expect(selectItemEntries(state, 'material', MATERIAL_ID)).toEqual({ status: 'idle' })
     expect(selectTenantTotals(state)).toEqual({ status: 'idle' })
-    expect(selectMaterialList(state)).toEqual({ status: 'idle' })
+    expect(selectValuationList(state)).toEqual({ status: 'idle' })
   })
 
   it('separa material e variante pela chave', async () => {

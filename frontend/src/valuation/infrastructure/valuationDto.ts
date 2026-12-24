@@ -49,6 +49,26 @@ function optionalText(value: unknown): string | null | undefined {
   return typeof value === 'string' ? value : undefined
 }
 
+/**
+ * Identificação do item (ADR-025): os cinco campos estão sempre presentes; os do outro tipo de
+ * item são nulos. Fora disso, `undefined` (resposta inválida).
+ */
+function itemLabels(
+  value: Record<string, unknown>,
+  kind: ValuationItemKind,
+): Pick<ItemValuation, 'variant' | 'material'> | undefined {
+  const { sku, product_id: productId, product_name: productName } = value
+  const { material_name: materialName, base_unit: baseUnit } = value
+  if (kind === 'variant') {
+    if (!isText(sku) || !isText(productId) || !isText(productName)) return undefined
+    if (materialName !== null || baseUnit !== null) return undefined
+    return { variant: { sku, productId, productName }, material: null }
+  }
+  if (!isText(materialName) || !isText(baseUnit)) return undefined
+  if (sku !== null || productId !== null || productName !== null) return undefined
+  return { variant: null, material: { name: materialName, baseUnit } }
+}
+
 const matches = (kind: ValuationItemKind, id: string, expected?: ExpectedItem) =>
   expected === undefined || (kind === expected.kind && id === expected.id)
 
@@ -66,9 +86,12 @@ export function toItemValuation(value: unknown, expected?: ExpectedItem): ItemVa
   ) {
     return null
   }
+  const labels = itemLabels(value, value.item_kind)
+  if (!labels) return null
   return {
     itemKind: value.item_kind,
     itemId: value.item_id,
+    ...labels,
     quantity: value.quantity,
     unit: value.unit,
     hasCost: value.has_cost,

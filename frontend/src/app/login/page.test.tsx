@@ -80,3 +80,27 @@ describe('avisos da página de login', () => {
     expect(screen.queryByRole('status')).toBeNull()
   })
 })
+
+describe('recuperação de senha na página de login', () => {
+  it('oferece o link "Esqueci minha senha"', async () => {
+    renderWithStore(<LoginPage />)
+    await screen.findByLabelText('E-mail')
+    expect(screen.getByRole('link', { name: 'Esqueci minha senha' }).getAttribute('href')).toBe(
+      '/recuperar-senha',
+    )
+  })
+
+  it('avisa que a senha foi redefinida', async () => {
+    navigation.params = new URLSearchParams({ aviso: 'senha-redefinida' })
+    renderWithStore(<LoginPage />)
+    await screen.findByLabelText('E-mail')
+    expect(screen.getByRole('status').textContent).toBe('Senha redefinida. Entre com a nova senha.')
+  })
+
+  it('ignora avisos desconhecidos', async () => {
+    navigation.params = new URLSearchParams({ aviso: '<script>' })
+    renderWithStore(<LoginPage />)
+    await screen.findByLabelText('E-mail')
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+})

@@ -32,6 +32,7 @@ vi.mock('next/navigation', () => ({
 const PATH = '/custos/relatorios/variantes'
 const PERMISSIONS = ['catalog.products.read', 'costing.read', 'production.read']
 const OTHER = '77777777-7777-4777-8777-000000000001'
+const OTHER_PRODUCT = '77777777-7777-4777-8777-0000000000a1'
 const PERIOD = 'de=2026-11-24&ate=2026-12-23'
 const go = (query = '') => resetNavigation(navigation, { query, pathname: PATH })
 
@@ -46,9 +47,17 @@ afterEach(() => {
 })
 
 const rows = () => [
-  variantReportRow({ variantId: VARIANT_ID }),
+  variantReportRow({
+    variantId: VARIANT_ID,
+    sku: 'CAM-AZUL-M',
+    productId: PRODUCT_ID,
+    productName: 'Camiseta básica',
+  }),
   variantReportRow({
     variantId: OTHER,
+    sku: 'CAL-PRETA-40',
+    productId: OTHER_PRODUCT,
+    productName: 'Calça reta',
     orders: 1,
     incompleteOrders: 0,
     actualTotal: null,
@@ -75,11 +84,11 @@ const cells = (row: HTMLElement) =>
     .map((cell) => cell.textContent)
 
 describe('relatório de custo por variante', () => {
-  it('mostra contagens e valores exatos, sem identificação de variante', async () => {
+  it('mostra produto e SKU de cada linha, contagens e valores exatos', async () => {
     await render()
     const [first, second] = await bodyRows()
     expect(cells(first)).toEqual([
-      'Variante sem identificação',
+      'Camiseta básicaCAM-AZUL-M',
       '3',
       '1 (fora das médias)',
       '20',
@@ -90,7 +99,7 @@ describe('relatório de custo por variante', () => {
       'Ver ordens',
     ])
     expect(cells(second)).toEqual([
-      'Variante sem identificação',
+      'Calça retaCAL-PRETA-40',
       '1',
       '0',
       '20',
@@ -102,21 +111,21 @@ describe('relatório de custo por variante', () => {
     ])
   })
 
-  it('não envia variant_id e destaca a variante do contexto com o SKU', async () => {
+  it('não envia variant_id e destaca a variante do contexto', async () => {
     go(`variante=${VARIANT_ID}&produto=${PRODUCT_ID}`)
     const actualCostGateway = gateway()
     await render(actualCostGateway)
-    expect(await screen.findByText('CAM-AZUL-M')).toBeTruthy()
-    expect(screen.getByText('Variante desta página')).toBeTruthy()
+    expect(await screen.findByText('Variante desta página')).toBeTruthy()
     const [first, second] = await bodyRows()
-    expect(cells(first)[0]).toBe('CAM-AZUL-MVariante desta página')
-    expect(cells(second)[0]).toBe('Variante sem identificação')
+    expect(cells(first)[0]).toBe('Camiseta básicaCAM-AZUL-MVariante desta página')
+    expect(cells(second)[0]).toBe('Calça retaCAL-PRETA-40')
+    // Cada linha leva o próprio produto ao relatório por ordem.
     const links = screen.getAllByRole('link', { name: 'Ver ordens' })
     expect(links[0].getAttribute('href')).toBe(
       `/custos/relatorios/ordens?${PERIOD}&variante=${VARIANT_ID}&produto=${PRODUCT_ID}`,
     )
     expect(links[1].getAttribute('href')).toBe(
-      `/custos/relatorios/ordens?${PERIOD}&variante=${OTHER}`,
+      `/custos/relatorios/ordens?${PERIOD}&variante=${OTHER}&produto=${OTHER_PRODUCT}`,
     )
     // O filtro é do contexto: o gateway recebe a consulta sem filtrar.
     expect(actualCostGateway.calls.listVariantCostReport[0][0]).toEqual({

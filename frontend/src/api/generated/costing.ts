@@ -877,6 +877,15 @@ export interface components {
             order_number: number;
             /** Format: uuid */
             variant_id: string;
+            /** @description Current catalog SKU of the variant, also when archived (ADR-025). */
+            sku: string;
+            /**
+             * Format: uuid
+             * @description Current catalog product of the variant (ADR-025).
+             */
+            product_id: string;
+            /** @description Current catalog product name, also when archived (ADR-025). */
+            product_name: string;
             /** Format: date-time */
             closed_at: string;
             good_quantity: number;
@@ -896,6 +905,15 @@ export interface components {
         VariantCostReportRow: {
             /** Format: uuid */
             variant_id: string;
+            /** @description Current catalog SKU of the variant, also when archived (ADR-025). */
+            sku: string;
+            /**
+             * Format: uuid
+             * @description Current catalog product of the variant (ADR-025).
+             */
+            product_id: string;
+            /** @description Current catalog product name, also when archived (ADR-025). */
+            product_name: string;
             orders: number;
             incomplete_orders: number;
             /** @description Good pieces of complete orders. */

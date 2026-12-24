@@ -104,6 +104,8 @@ function minimalGateway(): IdentityGateway {
       },
     }),
     selectTenant: async () => ({ ok: false, error: { kind: 'unexpected' } }),
+    requestPasswordReset: async () => ({ ok: true, value: undefined }),
+    confirmPasswordReset: async () => ({ ok: true, value: undefined }),
   }
 }
 

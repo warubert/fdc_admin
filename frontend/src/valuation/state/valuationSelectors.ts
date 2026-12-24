@@ -35,6 +35,6 @@ export const selectItemEntries = (
 ) => state.valuations.entries[itemKey(kind, itemId)] ?? IDLE
 
 export const selectTenantTotals = (state: ValuationRootState) => state.valuations.tenant
-export const selectMaterialList = (state: ValuationRootState) => state.valuations.materialList
+export const selectValuationList = (state: ValuationRootState) => state.valuations.itemList
 
 export type { Loadable }

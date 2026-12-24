@@ -34,7 +34,17 @@ beforeEach(() => resetNavigation(navigation, { pathname: '/producao/relatorio' }
 afterEach(cleanup)
 
 const page: ReportPage<OutputReportRow> = {
-  items: [{ day: '2026-12-21', variantId: 'v', goodQuantity: 4321, scrapQuantity: 1 }],
+  items: [
+    {
+      day: '2026-12-21',
+      variantId: 'v',
+      sku: 'SKU-1',
+      productId: 'p',
+      productName: 'Produto',
+      goodQuantity: 4321,
+      scrapQuantity: 1,
+    },
+  ],
   limit: 50,
   offset: 0,
   total: 1,

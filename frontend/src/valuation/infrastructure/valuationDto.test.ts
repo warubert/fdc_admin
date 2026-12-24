@@ -4,9 +4,16 @@ import { toEntryList, toItemValuation, toValuationEntry, toValuationList } from 
 const ITEM_ID = '11111111-1111-4111-8111-111111111111'
 const ENTRY_ID = '22222222-2222-4222-8222-222222222222'
 
+const PRODUCT_ID = '44444444-4444-4444-8444-444444444444'
+
 const rawItem = (overrides: Record<string, unknown> = {}) => ({
   item_kind: 'material',
   item_id: ITEM_ID,
+  sku: null,
+  product_id: null,
+  product_name: null,
+  material_name: 'Tecido algodão',
+  base_unit: 'm',
   quantity: '12.5',
   unit: 'm',
   has_cost: true,
@@ -14,6 +21,20 @@ const rawItem = (overrides: Record<string, unknown> = {}) => ({
   average_unit_cost: '2.500000',
   ...overrides,
 })
+
+const rawVariantItem = (overrides: Record<string, unknown> = {}) =>
+  rawItem({
+    item_kind: 'variant',
+    sku: 'CAM-P-AZUL',
+    product_id: PRODUCT_ID,
+    product_name: 'Camiseta básica',
+    material_name: null,
+    base_unit: null,
+    quantity: '14',
+    unit: 'unit',
+    stock_value: '27412.98',
+    ...overrides,
+  })
 
 const rawEntry = (overrides: Record<string, unknown> = {}) => ({
   id: ENTRY_ID,
@@ -36,12 +57,36 @@ describe('toItemValuation', () => {
     expect(toItemValuation(rawItem())).toEqual({
       itemKind: 'material',
       itemId: ITEM_ID,
+      variant: null,
+      material: { name: 'Tecido algodão', baseUnit: 'm' },
       quantity: '12.5',
       unit: 'm',
       hasCost: true,
       stockValue: '31.25',
       averageUnitCost: '2.500000',
     })
+  })
+
+  it('traduz a identificação da variante (ADR-025)', () => {
+    expect(toItemValuation(rawVariantItem())).toMatchObject({
+      itemKind: 'variant',
+      variant: { sku: 'CAM-P-AZUL', productId: PRODUCT_ID, productName: 'Camiseta básica' },
+      material: null,
+    })
+  })
+
+  it.each([
+    ['variante sem sku', rawVariantItem({ sku: null })],
+    ['variante sem produto', rawVariantItem({ product_id: null })],
+    ['variante sem nome do produto', rawVariantItem({ product_name: '' })],
+    ['variante com nome de material', rawVariantItem({ material_name: 'Tecido' })],
+    ['variante sem os campos de material', rawVariantItem({ material_name: undefined })],
+    ['material sem nome', rawItem({ material_name: null })],
+    ['material sem unidade-base', rawItem({ base_unit: null })],
+    ['material com sku', rawItem({ sku: 'X' })],
+    ['material sem os campos de variante', rawItem({ product_id: undefined })],
+  ])('identificação fora do contrato (%s) → null', (_, value) => {
+    expect(toItemValuation(value)).toBeNull()
   })
 
   it('preserva nulos de item sem custo', () => {

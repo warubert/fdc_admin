@@ -4,6 +4,8 @@ import type { ReportPage } from '../../shared/domain/reportPagination'
 import type { OutputReportRow } from '../domain/outputReport'
 import { isRecord } from './productionHttp'
 
+const isText = (value: unknown): value is string => typeof value === 'string' && value !== ''
+
 const isCount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 0
 
@@ -13,7 +15,10 @@ function toRow(value: unknown): OutputReportRow | null {
   if (typeof day !== 'string' || !parseReportDate(day)) return null
   if (typeof variantId !== 'string' || variantId === '') return null
   if (!isCount(good) || !isCount(scrap)) return null
-  return { day, variantId, goodQuantity: good, scrapQuantity: scrap }
+  // Identificação da variante (ADR-025): obrigatória e não nula.
+  const { sku, product_id: productId, product_name: productName } = value
+  if (!isText(sku) || !isText(productId) || !isText(productName)) return null
+  return { day, variantId, sku, productId, productName, goodQuantity: good, scrapQuantity: scrap }
 }
 
 export function toOutputReportPage(value: unknown): ReportPage<OutputReportRow> | null {

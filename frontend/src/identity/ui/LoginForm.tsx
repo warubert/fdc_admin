@@ -12,6 +12,7 @@ import { useAppDispatch, useAppSelector } from '../../store/hooks'
 import { login } from '../application/thunks'
 import type { IdentityError } from '../domain/types'
 import { selectLoginError, selectRateLimitedUntil, selectSessionStatus } from '../state/selectors'
+import { useRateLimitCountdown } from './useRateLimitCountdown'
 
 const LOGIN_MESSAGES: Record<Exclude<IdentityError['kind'], 'rate_limited'>, string> = {
   invalid_credentials: 'E-mail ou senha incorretos.',
@@ -22,28 +23,6 @@ const LOGIN_MESSAGES: Record<Exclude<IdentityError['kind'], 'rate_limited'>, str
   unauthorized: 'Não foi possível entrar. Tente novamente.',
   forbidden: 'Não foi possível entrar. Tente novamente.',
   not_found: 'Não foi possível entrar. Tente novamente.',
-}
-
-const secondsUntil = (until: number | null, now: number) =>
-  until === null ? 0 : Math.max(0, Math.ceil((until - now) / 1000))
-
-/** Segundos restantes do bloqueio por `Retry-After`, atualizados a cada segundo. */
-function useRateLimitCountdown(until: number | null) {
-  const [now, setNow] = useState(() => Date.now())
-
-  useEffect(() => {
-    if (until === null) return
-    const tick = () => {
-      const current = Date.now()
-      setNow(current)
-      if (current >= until) clearInterval(timer)
-    }
-    const timer = setInterval(tick, 1000)
-    tick()
-    return () => clearInterval(timer)
-  }, [until])
-
-  return secondsUntil(until, now)
 }
 
 export function LoginForm() {

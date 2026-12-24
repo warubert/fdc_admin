@@ -11,6 +11,8 @@ export interface FakeResponses {
   refresh: Responder<[], LoginSuccess>
   getIdentity: Responder<[AbortSignal | undefined], Identity>
   selectTenant: Responder<[string, AbortSignal | undefined], Identity>
+  requestPasswordReset: Responder<[string], void>
+  confirmPasswordReset: Responder<[{ token: string; newPassword: string }], void>
 }
 
 export interface FakeIdentityGateway extends IdentityGateway {
@@ -20,6 +22,8 @@ export interface FakeIdentityGateway extends IdentityGateway {
     refresh: number
     getIdentity: (AbortSignal | undefined)[]
     selectTenant: { tenantId: string; signal: AbortSignal | undefined }[]
+    requestPasswordReset: string[]
+    confirmPasswordReset: { token: string; newPassword: string }[]
   }
   respond<K extends keyof FakeResponses>(method: K, responder: FakeResponses[K]): void
 }
@@ -92,6 +96,8 @@ export function createFakeIdentityGateway(
     refresh: fail({ kind: 'unauthorized' }),
     getIdentity: ok(buildIdentity()),
     selectTenant: (tenantId) => ok({ ...buildIdentity(), activeTenantId: tenantId }),
+    requestPasswordReset: ok(undefined),
+    confirmPasswordReset: ok(undefined),
     ...responses,
   }
   const calls: FakeIdentityGateway['calls'] = {
@@ -100,6 +106,8 @@ export function createFakeIdentityGateway(
     refresh: 0,
     getIdentity: [],
     selectTenant: [],
+    requestPasswordReset: [],
+    confirmPasswordReset: [],
   }
 
   return {
@@ -126,6 +134,14 @@ export function createFakeIdentityGateway(
     selectTenant(tenantId, signal) {
       calls.selectTenant.push({ tenantId, signal })
       return run(current.selectTenant, [tenantId, signal])
+    },
+    requestPasswordReset(email) {
+      calls.requestPasswordReset.push(email)
+      return run(current.requestPasswordReset, [email])
+    },
+    confirmPasswordReset(input) {
+      calls.confirmPasswordReset.push(input)
+      return run(current.confirmPasswordReset, [input])
     },
   }
 }

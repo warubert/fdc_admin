@@ -21,6 +21,8 @@ integração real precisa ser confirmada no início.
 ## Escopo
 
 - Login, logout e seleção de loja autorizada.
+- Recuperação de senha: solicitação por e-mail e definição de nova senha com o
+  token recebido (etapa 16).
 - Categorias: listar, criar e editar; associá-las a produtos quando o contrato
   permitir fazê-lo sem perda de dados.
 - Produtos e variantes: listar, criar e editar; ativar e arquivar com confirmação.
@@ -69,6 +71,7 @@ facção, lote e número de série, e contabilidade ou fiscal.
 | 13. Produção (concluída)                              | Ordens: rascunho, atualização da ficha, planejamento, disponibilidade de materiais, liberação com reserva, cancelamento; iniciar, pausar e retomar ordem e operações; apontamentos de consumo, perda, mão de obra, máquina e refugo com estorno; entregas de peças boas; conclusão e encerramento.                                                         | Toda mutação usa chave de idempotência e não é repetida automaticamente; transições inválidas e falta de material são exibidas conforme a API; a entrada de acabado aparece no estoque da variante.    |
 | 14. Custo real e relatórios (concluída)               | Custo real provisório ou congelado da ordem, variação padrão × real por componente, relatórios de custo por ordem e por variante e de produção por dia e variante.                                                                                                                                                                                         | Paginação limitada respeitada; relatórios exigem as permissões de custo e produção.                                                                                                                    |
 | 15. Validação (concluída)                             | Testes automatizados e sessão com lojista usando o backend local, nas duas jornadas do gate de entrega. Registrar problemas e corrigir somente os que bloquearem o fluxo.                                                                                                                                                                                  | Jornadas completas e critérios de entrega aprovados.                                                                                                                                                   |
+| 16. Recuperação de senha (concluída)                  | Na tela de login, link "Esqueci minha senha" para a página que pede o e-mail (`POST /auth/password-reset`); página de nova senha que recebe o token de 64 caracteres colado do e-mail (ou por `?token=`, se o backend passar a enviar link) e a nova senha com confirmação (`POST /auth/password-reset/confirm`). Localmente, o e-mail chega ao MailCatcher. | A solicitação sempre mostra a mesma mensagem, exista a conta ou não; `429` respeita `Retry-After`, `503` informa envio indisponível; token inválido ou expirado (`401`) pede nova solicitação; após `204`, volta ao login com aviso. |
 
 Seguindo o ritmo do plano existente, cada etapa deve ser dividida em sessões de
 30–60 minutos; a quantidade depende principalmente da integração e das lacunas
@@ -317,6 +320,8 @@ backend (commit `48566a5`) apenas na descrição de `POST /auth/login`, que na
 origem aparece duplicada. A cópia do Admin mantém uma única descrição, igual à
 correção ainda não versionada no backend (`fix/openapi-validacao-contratos`). Os
 demais contratos e os ADRs compartilhados são idênticos aos da `main` do backend.
+Em 23/12/2026, a cópia do Admin foi conferida com a `main` do backend (`e6e40c3`):
+os arquivos estão idênticos, então a divergência deixou de existir.
 
 Em 15/12/2026 o roteiro de
 [`quickstart.md`](../specs/003-produtos-variantes/quickstart.md) foi executado
@@ -1182,6 +1187,72 @@ diferenças; `npm run build` com saída 0.
 Aceite: em 23/12/2026, o lojista aprovou a etapa 15 com base nas jornadas acima (Venda 8/8,
 Fabricação 14/14 e as três repetições), nas correções de PB-001 a PB-004 e nos gates automatizados.
 
+### Evidências da etapa 16
+
+Em 23/12/2026, na branch `feat/recuperacao-senha`, a recuperação de senha entrou no
+painel com TDD. A tela de login ganhou o link "Esqueci minha senha", que abre
+`/recuperar-senha`. Essa página pede o e-mail e mostra sempre a mesma confirmação.
+Em seguida, `/redefinir-senha` recebe o token colado do e-mail, ou por `?token=`, e
+retira o token do endereço logo após lê-lo. Também recebe a nova senha com
+confirmação e, depois da troca, volta a `/login?aviso=senha-redefinida`.
+
+O cliente valida o token (64 caracteres, sem os espaços da cópia) e a senha (de 12
+a 1024 caracteres, iguais) antes de chamar a API. O `401` da confirmação vira "Token
+inválido ou expirado" com o link "Solicitar novo token", e as senhas são limpas a
+cada recusa. O `429` bloqueia o envio pelo `Retry-After` com contagem regressiva; o
+contador do login foi extraído para `useRateLimitCountdown`. E-mail, token e senha
+não passam pelo Redux: os dois thunks chamam o gateway e devolvem o resultado sem
+despachar ações. O `401` da confirmação não aciona a renovação de sessão.
+
+No navegador (Chrome headless, `next dev` e backend da `main` em `e6e40c3` com a base
+`fdc_admin_stage15` e o MailCatcher), com a conta R, os 11 passos passaram: link do
+login; confirmação genérica; token recebido no MailCatcher; mesma confirmação para
+um e-mail inexistente; validação no cliente sem requisição; token pela URL
+preenchido e retirado do endereço; volta ao login com "Senha redefinida. Entre com a
+nova senha."; entrada com a nova senha; token reutilizado recusado com o link para
+um novo; senhas limpas após a recusa; nenhum token ou senha no console nem nas URLs
+da API. Pedir um token novo invalida o anterior.
+
+Gates em `frontend/`: `npm run lint` e `npm run format:check` com saída 0, `tsc
+--noEmit` sem erros, `npm test` com 360 arquivos e 5.612 testes passando e `npm run
+build` com as rotas estáticas `/recuperar-senha` e `/redefinir-senha`.
+
+Em 24/12/2026, com a `main` do backend em `8e51c97` (Ciclos 25 e 26), os documentos
+compartilhados foram atualizados a partir do backend: contratos de estoque 1.4.0,
+custeio 1.2.0 e produção 1.3.0, ADR-011 emendado, ADRs 025 e 026, relatório de saída
+e plano do backend. Antes da cópia, as versões do Admin foram comparadas com as do
+`e6e40c3` e estavam idênticas. O `api:generate` atualizou os tipos de custeio, estoque
+e produção. Com isso, os pontos 7 e 8 foram fechados (ver "Pontos a resolver na
+preparação"): o estoque valorizado e os três relatórios passaram a mostrar produto e
+SKU, e o material pelo nome, a partir da própria resposta. Em
+`/custos/estoque`, o filtro "Tipo" (`?tipo=variantes|materiais`) se soma ao de custo,
+e a lista de materiais deixou de consultar o índice de materiais. Nos relatórios, os
+links "Ver ordens" e "Ordem N" levam o produto e a variante da própria linha.
+
+No navegador, com o backend em `8e51c97` e `ADMIN_APP_URL=http://localhost:5173`, a
+base `fdc_admin_stage15` e o MailCatcher, os 15 passos passaram. Recuperação pelo
+link, com a conta R: assunto "Redefinição de senha do FDC"; link com o token e o
+token numa linha própria; texto em português sobre a validade de uma hora, o uso
+único e a invalidação por um novo pedido; o link abre a tela com o token preenchido
+e retirado do endereço; troca concluída e entrada com a nova senha; nada sensível no
+console. Listas, com a conta P na Loja Alfa: no estoque valorizado, variantes com
+produto e SKU (por exemplo "Camiseta S15 · CAM-S15-P", 14 un., R$ 27.412,98) e
+materiais pelo nome ("Malha S15"); o filtro de variantes; o link para o estoque da
+variante; a variante em cada linha do custo por ordem, do custo por variante e do
+relatório de produção. As respostas reais dos quatro endpoints (16 linhas) conferem
+com os contratos, sem divergências. No console aparecem só dois erros anteriores a
+esta etapa: o `401` previsto da restauração de sessão no `/login` sem cookie e o
+`404` do `favicon.ico`, que o painel não tem.
+
+Gates em `frontend/` depois dessas mudanças: lint, formatação e `tsc` sem erros;
+`npm test` com 360 arquivos e 5.632 testes passando; `npm run build` com saída 0.
+
+Ainda em 24/12/2026, os dois roteiros de navegador foram repetidos no mesmo ambiente
+local: os 11 passos da recuperação pela tela e os 15 do fechamento dos pontos 7 e 8
+passaram, com as mesmas duas ressalvas de console.
+
+Aceite: em 24/12/2026, o lojista aprovou a etapa 16 com base nos roteiros acima.
+
 ## Regras importantes
 
 - O token bearer de acesso (15 minutos) fica **somente em memória**. A sessão
@@ -1262,17 +1333,37 @@ Fabricação 14/14 e as três repetições), nas correções de PB-001 a PB-004 
    adota o mesmo critério para materiais (clarify de 18/12/2026): campo opcional
    "Custo unitário (R$ por {unidade})", por unidade escolhida, enviado como
    `unit_cost` em texto exato e omitido se vazio.
-7. **Ambiente para o lojista:** confirmar como acessar o backend e criar a
-   conta inicial; recuperação de senha por e-mail fora do ambiente local depende
-   de provedor ainda não aprovado.
-8. **Lista de estoque valorizado da loja sem identificação de variantes (etapa 12):**
-   `GET /inventory/valuation` devolve só o id da variante, sem SKU nem produto, e o
-   catálogo não tem consulta de variante só pelo id. Por decisão do lojista
-   (clarify de 21/12/2026), `/custos/estoque` mostra os totais gerais (variantes e
-   materiais) e lista só os materiais; o valor por variante fica no estoque da
-   variante e no resumo "Custo do produto". Resolver com uma consulta de variante
-   por id (ou campos de SKU/produto na lista) quando o backend oferecer. A mesma
-   lacuna vale para os relatórios de custo e de produção da etapa 14.
+7. **Ambiente para o lojista (resolvido por ora, em 23/12/2026):** o lojista usa
+   o ambiente local descrito em "Preparação local": backend em
+   `http://localhost:3000`, painel em `http://localhost:5173` e MailCatcher como
+   o sistema de e-mail (SMTP em `127.0.0.1:1025`, caixa em
+   `http://localhost:1080`). A conta inicial é criada por `bootstrap-owner` numa
+   base dedicada; as demais entram por convite, e a recuperação de senha usa o
+   fluxo do backend. Os dois e-mails chegam ao MailCatcher, como nas validações
+   das etapas 3 a 15. A recuperação de senha tem tela própria desde a etapa 16.
+   O MailCatcher não entrega e-mail externo
+   (ADR-002): staging e produção continuam sem envio até que um provedor real
+   seja aprovado, e só então este ponto volta a ser tratado. Desde o Ciclo 26 do
+   backend ([ADR-026](decisions/ADR-026-email-de-recuperacao-com-link-em-portugues.md)),
+   com `ADMIN_APP_URL=http://localhost:5173`, o e-mail de recuperação vem em
+   português, com o link `{ADMIN_APP_URL}/redefinir-senha?token=…` e o token
+   numa linha própria. O link abre a tela da etapa 16 com o token preenchido
+   (validado em 24/12/2026). O convite de equipe também está em português, sem
+   link, porque o painel não tem tela de convite.
+8. **Identificação das variantes nas listas de custo e de produção (resolvido em
+   24/12/2026):** `GET /inventory/valuation` e os relatórios de custo e de produção
+   traziam só o id da variante, e o catálogo não tem consulta de variante por id.
+   Até então, `/custos/estoque` listava só os materiais (clarify de 21/12/2026), e
+   os relatórios só identificavam a variante que vinha no endereço. O Ciclo 25 do
+   backend ([ADR-025](decisions/ADR-025-identificacao-de-variantes-e-materiais-em-listas.md);
+   estoque 1.4.0, custeio 1.2.0 e produção 1.3.0) passou a incluir em cada linha
+   `sku`, `product_id` e `product_name` e, no estoque valorizado, também
+   `material_name` e `base_unit`. Esses campos trazem os valores atuais do
+   cadastro, que valem também para itens arquivados ou inativos. O painel
+   regenerou os tipos e valida os campos de forma estrita: fora do contrato, a
+   resposta é recusada inteira. Agora `/custos/estoque` lista variantes e
+   materiais, com filtro de tipo, e os três relatórios mostram produto e SKU em
+   cada linha, sem nenhuma consulta extra ao catálogo ou ao cadastro de materiais.
 
 9. **Pendências da validação (etapa 15) — resolvidas:** nenhuma impedia as jornadas, e as
    quatro foram corrigidas em 23/12/2026 a pedido do lojista; detalhes em

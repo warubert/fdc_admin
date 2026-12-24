@@ -51,6 +51,14 @@ const SELECT_TENANT_ERRORS: StatusMap = {
   503: 'unavailable',
 }
 
+const PASSWORD_RESET_ERRORS: StatusMap = {
+  422: 'validation',
+  429: 'rate_limited',
+  503: 'unavailable',
+}
+/** O `401` da confirmação é token inválido ou expirado, nunca sessão: não renova. */
+const PASSWORD_RESET_CONFIRM_ERRORS: StatusMap = { ...PASSWORD_RESET_ERRORS, 401: 'unauthorized' }
+
 const ROLES: ReadonlySet<string> = new Set<Role>([
   'owner',
   'administrator',
@@ -198,6 +206,24 @@ export function createHttpIdentityGateway(options: HttpIdentityGatewayOptions): 
           signal,
         })
         return identityResult(data, response, SELECT_TENANT_ERRORS)
+      }),
+
+    requestPasswordReset: (email) =>
+      attempt(async (): Promise<Result<void>> => {
+        const { response } = await publicClient.POST('/api/v1/auth/password-reset', {
+          body: { email },
+        })
+        if (response.status === 202) return { ok: true, value: undefined }
+        return errorFromResponse(response, PASSWORD_RESET_ERRORS)
+      }),
+
+    confirmPasswordReset: (input) =>
+      attempt(async (): Promise<Result<void>> => {
+        const { response } = await publicClient.POST('/api/v1/auth/password-reset/confirm', {
+          body: { token: input.token, new_password: input.newPassword },
+        })
+        if (response.status === 204) return { ok: true, value: undefined }
+        return errorFromResponse(response, PASSWORD_RESET_CONFIRM_ERRORS)
       }),
   }
 }

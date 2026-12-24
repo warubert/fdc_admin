@@ -1079,11 +1079,22 @@ export interface components {
         Money: string;
         /** @description Non-negative BRL cost per unit with at most six decimal places. */
         UnitCost: string;
+        /** @description Since 1.4.0 each item carries its current identification (ADR-025): SKU and product for variants, name and base unit for materials, also when the variant, product or material is archived or inactive. The fields of the other item kind are null. */
         ItemValuation: {
             /** @enum {string} */
             item_kind: "variant" | "material";
             /** Format: uuid */
             item_id: string;
+            /** @description Current catalog SKU of the variant; null for materials. */
+            sku: string | null;
+            /** @description Current catalog product of the variant; null for materials. */
+            product_id: string | null;
+            /** @description Current catalog product name; null for materials. */
+            product_name: string | null;
+            /** @description Current material name; null for variants. */
+            material_name: string | null;
+            /** @description Material base unit code (same as unit); null for variants. */
+            base_unit: string | null;
             /** @description Integer for variants; base-unit decimal for materials. */
             quantity: string;
             /** @description `unit` for variants; the material base unit code. */

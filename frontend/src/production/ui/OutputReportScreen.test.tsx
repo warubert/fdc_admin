@@ -29,6 +29,7 @@ vi.mock('next/navigation', () => ({
 
 const PATH = '/producao/relatorio'
 const OTHER = '77777777-7777-4777-8777-000000000001'
+const OTHER_PRODUCT_ID = '77777777-7777-4777-8777-0000000000p1'
 const go = (query = '') => resetNavigation(navigation, { query, pathname: PATH })
 
 beforeEach(() => {
@@ -42,8 +43,24 @@ afterEach(() => {
 })
 
 const rows: OutputReportRow[] = [
-  { day: '2026-12-21', variantId: VARIANT_ID, goodQuantity: 1200, scrapQuantity: 2 },
-  { day: '2026-12-20', variantId: OTHER, goodQuantity: 0, scrapQuantity: 1 },
+  {
+    day: '2026-12-21',
+    variantId: VARIANT_ID,
+    sku: 'CAM-P-AZUL',
+    productId: PRODUCT_ID,
+    productName: 'Camiseta básica',
+    goodQuantity: 1200,
+    scrapQuantity: 2,
+  },
+  {
+    day: '2026-12-20',
+    variantId: OTHER,
+    sku: 'CAL-M-PRETA',
+    productId: OTHER_PRODUCT_ID,
+    productName: 'Calça reta',
+    goodQuantity: 0,
+    scrapQuantity: 1,
+  },
 ]
 const gateway = (items = rows, total = items.length) =>
   createFakeOutputReportGateway({
@@ -72,8 +89,8 @@ describe('relatório de produção', () => {
     const { container, actualCostGateway } = await render(outputReportGateway, ['production.read'])
     const table = await screen.findByRole('table', { name: 'Produção por dia e variante' })
     const [first, second] = within(table).getAllByRole('row').slice(1)
-    expect(cells(first)).toEqual(['21/12/2026', 'Variante sem identificação', '1200', '2'])
-    expect(cells(second)).toEqual(['20/12/2026', 'Variante sem identificação', '0', '1'])
+    expect(cells(first)).toEqual(['21/12/2026', 'Camiseta básicaCAM-P-AZUL', '1200', '2'])
+    expect(cells(second)).toEqual(['20/12/2026', 'Calça retaCAL-M-PRETA', '0', '1'])
     expect(screen.getByText('Dias em UTC; período de até 366 dias')).toBeTruthy()
     expect(container.textContent).not.toContain('R$')
     expect(actualCostGateway.calls.getActualCost).toHaveLength(0)
@@ -85,15 +102,15 @@ describe('relatório de produção', () => {
     })
   })
 
-  it('filtra pela variante do endereço e só ela ganha o SKU', async () => {
+  it('filtra pela variante do endereço e identifica cada linha pela resposta', async () => {
     go(`variante=${VARIANT_ID}&produto=${PRODUCT_ID}`)
     const outputReportGateway = gateway()
     await render(outputReportGateway)
     expect(await screen.findByText('Filtrado pela variante CAM-AZUL-M')).toBeTruthy()
     const table = await screen.findByRole('table', { name: 'Produção por dia e variante' })
     const [first, second] = within(table).getAllByRole('row').slice(1)
-    expect(cells(first)[1]).toBe('CAM-AZUL-M')
-    expect(cells(second)[1]).toBe('Variante sem identificação')
+    expect(cells(first)[1]).toBe('Camiseta básicaCAM-P-AZUL')
+    expect(cells(second)[1]).toBe('Calça retaCAL-M-PRETA')
     expect(outputReportGateway.calls.listOutputReport[0][0]).toMatchObject({
       variantId: VARIANT_ID,
     })

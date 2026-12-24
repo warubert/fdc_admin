@@ -4,6 +4,7 @@
 import { addDecimalText, isNegativeDecimalText } from '../../materialStock/domain/decimalText'
 import { materialReasonLabel } from '../../materialStock/domain/materialStockFormat'
 import { reasonLabel } from '../../inventory/domain/stockFormat'
+import type { VariantLabel } from '../../shared/domain/variantLabel'
 
 export const ITEM_KINDS = ['variant', 'material'] as const
 export type ValuationItemKind = (typeof ITEM_KINDS)[number]
@@ -14,10 +15,20 @@ export type ValuationEntryType = (typeof ENTRY_TYPES)[number]
 export const ENTRY_SOURCES = ['manual', 'automatic'] as const
 export type ValuationEntrySource = (typeof ENTRY_SOURCES)[number]
 
+/** Nome atual do material e sua unidade-base (ADR-025). */
+export interface MaterialLabel {
+  readonly name: string
+  readonly baseUnit: string
+}
+
 /** Valorização atual de uma variante ou de um material (por unidade-base). */
 export interface ItemValuation {
   itemKind: ValuationItemKind
   itemId: string
+  /** Produto e SKU atuais; presente só quando `itemKind` é `variant`. */
+  variant: VariantLabel | null
+  /** Nome e unidade-base atuais; presente só quando `itemKind` é `material`. */
+  material: MaterialLabel | null
   /** Inteiro (variante) ou decimal na unidade-base (material). */
   quantity: string
   /** `unit` ou o código da unidade-base. */

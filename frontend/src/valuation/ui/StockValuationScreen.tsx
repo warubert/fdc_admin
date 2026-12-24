@@ -14,15 +14,15 @@ import {
   TABLE_ROW_CLASS,
 } from '../../catalog/ui/catalogStyles'
 import { ListPagination } from '../../catalog/ui/ListPagination'
-import { loadMaterialReferences } from '../../engineering/application/referenceThunks'
-import { shortId } from '../../engineering/domain/specificationFormat'
-import { selectReferenceLookup } from '../../engineering/state/specificationSelectors'
 import { selectIsSwitchingTenant } from '../../identity/state/selectors'
 import { AccessDenied } from '../../identity/ui/Notices'
+import { variantStockHref } from '../../inventory/ui/stockRoute'
 import { MOVEMENT_DELTA_CLASS } from '../../inventory/ui/stockStyles'
+import { selectCanReadProducts } from '../../catalog/state/productSelectors'
 import { selectCanReadMaterials } from '../../materials/state/materialSelectors'
 import { materialStockHref } from '../../materialStock/ui/materialStockRoute'
 import { formatMoney } from '../../shared/domain/decimalDisplay'
+import { VariantLabelCell } from '../../shared/ui/VariantLabelCell'
 import {
   buttonClass,
   eyebrowClass,
@@ -32,27 +32,44 @@ import {
 } from '../../shared/ui/styles'
 import { useAppDispatch, useAppSelector } from '../../store/hooks'
 import {
-  loadMaterialList,
   loadTenantTotals,
+  loadValuationList,
   VALUATION_PAGE_SIZE,
 } from '../application/valuationThunks'
+import type { ItemValuation } from '../domain/valuation'
 import { formatAverageCost, formatItemQuantity, NO_COST, NO_VALUE } from '../domain/valuationFormat'
 import {
   selectCanReadItemValuation,
-  selectMaterialList,
   selectTenantTotals,
+  selectValuationList,
 } from '../state/valuationSelectors'
 import { RETRY } from './valuationMessages'
-import { costFilterParam, parseCostFilter, VALUATION_PATH, valuationHref } from './valuationRoute'
+import {
+  costFilterParam,
+  kindFilterParam,
+  parseCostFilter,
+  parseKindFilter,
+  VALUATION_PATH,
+  valuationHref,
+} from './valuationRoute'
 
 const TITLE = 'Estoque valorizado'
-const VARIANT_NOTE =
-  'O valor por variante está no estoque de cada variante e no resumo de custo do produto.'
 const TOTALS_LOADING = 'Carregando totais…'
 const TOTALS_FAILED = 'Totais indisponíveis.'
 const LIST_LOADING = 'Carregando estoque valorizado…'
 const LIST_FAILED = 'Não foi possível carregar o estoque valorizado.'
-const LIST_EMPTY = 'Nenhum material com estoque nesta seleção.'
+const LIST_EMPTY = 'Nenhum item com estoque nesta seleção.'
+
+const KIND_OPTIONS = [
+  { value: '', label: 'Todos' },
+  { value: 'variantes', label: 'Variantes' },
+  { value: 'materiais', label: 'Materiais' },
+]
+
+const KIND_LABEL: Record<ItemValuation['itemKind'], string> = {
+  variant: 'Variante',
+  material: 'Material',
+}
 
 const COST_OPTIONS = [
   { value: '', label: 'Todos' },
@@ -73,16 +90,19 @@ function StockValuationContent() {
   const dispatch = useAppDispatch()
   const switching = useAppSelector(selectIsSwitchingTenant)
   const canReadMaterials = useAppSelector(selectCanReadMaterials)
+  const canReadProducts = useAppSelector(selectCanReadProducts)
   const totals = useAppSelector(selectTenantTotals)
-  const list = useAppSelector(selectMaterialList)
-  const lookup = useAppSelector(selectReferenceLookup)
-  const filterId = useId()
+  const list = useAppSelector(selectValuationList)
+  const kindFilterId = useId()
+  const costFilterId = useId()
 
   const pageParam = parsePageParam(searchParams.get('pagina'))
+  const kindParam = parseKindFilter(searchParams.get('tipo'))
   const costParam = parseCostFilter(searchParams.get('custo'))
   const page = pageParam.page
+  const itemKind = kindParam.itemKind
   const hasCost = costParam.hasCost
-  const normalized = pageParam.normalized || costParam.normalized
+  const normalized = pageParam.normalized || kindParam.normalized || costParam.normalized
   const beyondLimit = isBeyondOffsetLimit(page, VALUATION_PAGE_SIZE)
   const blocked = switching || normalized
 
@@ -93,8 +113,8 @@ function StockValuationContent() {
 
   const reloadTotals = useCallback(() => void dispatch(loadTenantTotals()), [dispatch])
   const reloadList = useCallback(
-    () => void dispatch(loadMaterialList({ page, hasCost })),
-    [dispatch, page, hasCost],
+    () => void dispatch(loadValuationList({ page, itemKind, hasCost })),
+    [dispatch, page, itemKind, hasCost],
   )
 
   useEffect(() => {
@@ -103,19 +123,23 @@ function StockValuationContent() {
   useEffect(() => {
     if (!blocked && !beyondLimit) reloadList()
   }, [blocked, beyondLimit, reloadList])
-  // Nomes dos materiais: só com a permissão de leitura de materiais (research R7).
-  useEffect(() => {
-    if (!blocked && canReadMaterials) void dispatch(loadMaterialReferences())
-  }, [blocked, canReadMaterials, dispatch])
-
   const navigate = (target: number) =>
-    router.push(valuationHref({ page: target, hasCost }), { scroll: false })
-  const changeFilter = (value: string) =>
-    router.push(valuationHref({ page: 1, hasCost: parseCostFilter(value || null).hasCost }), {
-      scroll: false,
-    })
+    router.push(valuationHref({ page: target, itemKind, hasCost }), { scroll: false })
+  const changeKind = (value: string) =>
+    router.push(
+      valuationHref({ page: 1, itemKind: parseKindFilter(value || null).itemKind, hasCost }),
+      { scroll: false },
+    )
+  const changeCost = (value: string) =>
+    router.push(
+      valuationHref({ page: 1, itemKind, hasCost: parseCostFilter(value || null).hasCost }),
+      { scroll: false },
+    )
 
-  const current = list.value?.page === page && list.value.hasCost === hasCost ? list.value : null
+  const current =
+    list.value?.page === page && list.value.itemKind === itemKind && list.value.hasCost === hasCost
+      ? list.value
+      : null
 
   let totalsBody: ReactNode
   if (totals.value) {
@@ -149,10 +173,30 @@ function StockValuationContent() {
     )
   }
 
-  const materialName = (id: string) => {
-    const reference = lookup.materials.get(id)
-    if (!reference) return `${shortId(id)}…`
-    return reference.active ? reference.text : `${reference.text} (inativo)`
+  // Produto, SKU e nome do material vêm da própria lista (ADR-025); o link só com a leitura
+  // do destino.
+  const itemCell = (item: ItemValuation) => {
+    if (item.variant) {
+      const label = <VariantLabelCell label={item.variant} />
+      return canReadProducts ? (
+        <Link
+          href={variantStockHref(item.variant.productId, item.itemId)}
+          className={MESSAGE_LINK_CLASS}
+        >
+          {label}
+        </Link>
+      ) : (
+        label
+      )
+    }
+    const name = item.material?.name ?? ''
+    return canReadMaterials ? (
+      <Link href={materialStockHref(item.itemId)} className={MESSAGE_LINK_CLASS}>
+        {name}
+      </Link>
+    ) : (
+      <span>{name}</span>
+    )
   }
 
   let body: ReactNode
@@ -170,7 +214,7 @@ function StockValuationContent() {
       <div className={CATALOG_MESSAGE_CLASS}>
         <p>{LIST_EMPTY}</p>
         {page > 1 && (
-          <Link href={valuationHref({ page: 1, hasCost })} className={MESSAGE_LINK_CLASS}>
+          <Link href={valuationHref({ page: 1, itemKind, hasCost })} className={MESSAGE_LINK_CLASS}>
             Ir para a primeira página
           </Link>
         )}
@@ -185,10 +229,10 @@ function StockValuationContent() {
   } else {
     body = (
       <div className="mt-5" aria-busy={list.status === 'loading' || undefined}>
-        <table className={TABLE_CLASS} aria-label="Materiais com estoque">
+        <table className={TABLE_CLASS} aria-label="Itens com estoque">
           <thead className={TABLE_HEAD_CLASS}>
             <tr>
-              {['Material', 'Quantidade', 'Valor', 'Custo médio'].map((label) => (
+              {['Item', 'Tipo', 'Quantidade', 'Valor', 'Custo médio'].map((label) => (
                 <th key={label} scope="col" className={TABLE_HEADER_CLASS}>
                   {label}
                 </th>
@@ -197,21 +241,18 @@ function StockValuationContent() {
           </thead>
           <tbody>
             {current.items.map((item) => (
-              <tr key={item.itemId} className={TABLE_ROW_CLASS}>
-                <td data-label="Material" className={TABLE_CELL_CLASS}>
-                  {canReadMaterials ? (
-                    <Link href={materialStockHref(item.itemId)} className={MESSAGE_LINK_CLASS}>
-                      {materialName(item.itemId)}
-                    </Link>
-                  ) : (
-                    <span>{`${shortId(item.itemId)}…`}</span>
-                  )}
+              <tr key={`${item.itemKind}:${item.itemId}`} className={TABLE_ROW_CLASS}>
+                <td data-label="Item" className={TABLE_CELL_CLASS}>
+                  {itemCell(item)}
+                </td>
+                <td data-label="Tipo" className={TABLE_CELL_CLASS}>
+                  {KIND_LABEL[item.itemKind]}
                 </td>
                 <td
                   data-label="Quantidade"
                   className={`${TABLE_CELL_CLASS} ${MOVEMENT_DELTA_CLASS}`}
                 >
-                  {formatItemQuantity('material', item.quantity, item.unit)}
+                  {formatItemQuantity(item.itemKind, item.quantity, item.unit)}
                 </td>
                 <td data-label="Valor" className={`${TABLE_CELL_CLASS} ${MOVEMENT_DELTA_CLASS}`}>
                   {item.stockValue === null ? NO_COST : formatMoney(item.stockValue)}
@@ -222,14 +263,14 @@ function StockValuationContent() {
                 >
                   {item.averageUnitCost === null
                     ? NO_VALUE
-                    : formatAverageCost('material', item.averageUnitCost, item.unit)}
+                    : formatAverageCost(item.itemKind, item.averageUnitCost, item.unit)}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
         <ListPagination
-          label="Paginação dos materiais com estoque"
+          label="Paginação dos itens com estoque"
           page={page}
           itemCount={current.items.length}
           pageSize={VALUATION_PAGE_SIZE}
@@ -249,27 +290,46 @@ function StockValuationContent() {
             {TITLE}
           </h1>
         </div>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={filterId} className={labelClass}>
-            Custo
-          </label>
-          <select
-            id={filterId}
-            className={inputClass}
-            value={costFilterParam(hasCost)}
-            disabled={switching}
-            onChange={(event) => changeFilter(event.target.value)}
-          >
-            {COST_OPTIONS.map((option) => (
-              <option key={option.label} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+        <div className="flex flex-wrap gap-4">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={kindFilterId} className={labelClass}>
+              Tipo
+            </label>
+            <select
+              id={kindFilterId}
+              className={inputClass}
+              value={kindFilterParam(itemKind)}
+              disabled={switching}
+              onChange={(event) => changeKind(event.target.value)}
+            >
+              {KIND_OPTIONS.map((option) => (
+                <option key={option.label} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={costFilterId} className={labelClass}>
+              Custo
+            </label>
+            <select
+              id={costFilterId}
+              className={inputClass}
+              value={costFilterParam(hasCost)}
+              disabled={switching}
+              onChange={(event) => changeCost(event.target.value)}
+            >
+              {COST_OPTIONS.map((option) => (
+                <option key={option.label} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </header>
       {totalsBody}
-      <p className="mt-6 text-sm text-ink-soft">{VARIANT_NOTE}</p>
       {body}
     </section>
   )

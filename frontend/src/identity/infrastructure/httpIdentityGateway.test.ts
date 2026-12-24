@@ -354,3 +354,83 @@ describe('httpIdentityGateway.selectTenant', () => {
     })
   })
 })
+
+describe('httpIdentityGateway.requestPasswordReset', () => {
+  it('solicita sem Authorization e sem cookie', async () => {
+    const { gateway, requests } = setup(() => new Response(null, { status: 202 }))
+    const result = await gateway.requestPasswordReset('pessoa@example.test')
+    expect(result).toEqual({ ok: true, value: undefined })
+    expect(requests[0].method).toBe('POST')
+    expect(requests[0].url).toBe('http://api.test/api/v1/auth/password-reset')
+    expect(requests[0].headers.has('Authorization')).toBe(false)
+    expect(requests[0].credentials).not.toBe('include')
+    expect(await requests[0].json()).toEqual({ email: 'pessoa@example.test' })
+  })
+
+  it.each([
+    [422, { kind: 'validation' }],
+    [503, { kind: 'unavailable' }],
+    [413, { kind: 'unexpected' }],
+    [500, { kind: 'unexpected' }],
+    [200, { kind: 'unexpected' }],
+  ])('mapeia %i', async (code, error) => {
+    const { gateway } = setup(status(code))
+    expect(await gateway.requestPasswordReset('a@b.c')).toEqual({ ok: false, error })
+  })
+
+  it('mapeia 429 com Retry-After', async () => {
+    const { gateway } = setup(status(429, { 'Retry-After': '42' }))
+    expect(await gateway.requestPasswordReset('a@b.c')).toEqual({
+      ok: false,
+      error: { kind: 'rate_limited', retryAfterSeconds: 42 },
+    })
+  })
+
+  it('mapeia falha de rede', async () => {
+    const { gateway } = setup(() => {
+      throw new TypeError('Failed to fetch')
+    })
+    expect(await gateway.requestPasswordReset('a@b.c')).toEqual({
+      ok: false,
+      error: { kind: 'network' },
+    })
+  })
+})
+
+describe('httpIdentityGateway.confirmPasswordReset', () => {
+  const token = 'a'.repeat(64)
+
+  it('confirma sem Authorization e não renova a sessão no 401', async () => {
+    const { gateway, requests, onUnauthorized } = setup(() => new Response(null, { status: 204 }))
+    const result = await gateway.confirmPasswordReset({ token, newPassword: 'nova-senha-forte' })
+    expect(result).toEqual({ ok: true, value: undefined })
+    expect(requests[0].method).toBe('POST')
+    expect(requests[0].url).toBe('http://api.test/api/v1/auth/password-reset/confirm')
+    expect(requests[0].headers.has('Authorization')).toBe(false)
+    expect(await requests[0].json()).toEqual({ token, new_password: 'nova-senha-forte' })
+    expect(onUnauthorized).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [401, { kind: 'unauthorized' }],
+    [422, { kind: 'validation' }],
+    [503, { kind: 'unavailable' }],
+    [500, { kind: 'unexpected' }],
+    [200, { kind: 'unexpected' }],
+  ])('mapeia %i', async (code, error) => {
+    const { gateway, onUnauthorized } = setup(status(code))
+    expect(await gateway.confirmPasswordReset({ token, newPassword: 'x' })).toEqual({
+      ok: false,
+      error,
+    })
+    expect(onUnauthorized).not.toHaveBeenCalled()
+  })
+
+  it('mapeia 429 com Retry-After', async () => {
+    const { gateway } = setup(status(429, { 'Retry-After': '5' }))
+    expect(await gateway.confirmPasswordReset({ token, newPassword: 'x' })).toEqual({
+      ok: false,
+      error: { kind: 'rate_limited', retryAfterSeconds: 5 },
+    })
+  })
+})
