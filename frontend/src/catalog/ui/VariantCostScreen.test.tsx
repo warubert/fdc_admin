@@ -11,14 +11,8 @@ import {
   createFakeMaterialGateway,
   material,
 } from '../../materials/application/testing/fakeMaterialGateway'
-import { resetNavigation, type ProductsNavigation } from './testing/renderProducts'
-import {
-  COST_WRITE,
-  COST_WRITE_MATERIALS,
-  renderCostScreen,
-  SKU,
-  VARIANT_ID,
-} from './testing/renderCostScreen'
+import { READ_WRITE, resetNavigation, type ProductsNavigation } from './testing/renderProducts'
+import { COST_WRITE_MATERIALS, renderCostScreen, SKU, VARIANT_ID } from './testing/renderCostScreen'
 
 const navigation = vi.hoisted((): ProductsNavigation => ({
   router: { push: vi.fn(), replace: vi.fn() },
@@ -196,7 +190,7 @@ const box = (name: string | RegExp) => screen.getByRole('textbox', { name }) as 
 describe('VariantCostScreen — edição', () => {
   it('abre com os valores atuais e salva a ficha inteira, recarregando os custos', async () => {
     const variantCostGateway = costGateway()
-    const { user } = await renderCostScreen({ permissions: COST_WRITE, variantCostGateway })
+    const { user } = await renderCostScreen({ permissions: READ_WRITE, variantCostGateway })
     await openEditor(user)
     expect(box('Quantidade de Tecido algodão (m)').value).toBe('1,5')
     expect(box('Mão de obra (R$ por peça)').value).toBe('12,00')
@@ -257,7 +251,7 @@ describe('VariantCostScreen — edição', () => {
   it('sem materials.read não oferece incluir e explica o motivo', async () => {
     const materialGateway = createFakeMaterialGateway()
     const { user } = await renderCostScreen({
-      permissions: COST_WRITE,
+      permissions: READ_WRITE,
       variantCostGateway: costGateway(),
       materialGateway,
     })
@@ -273,7 +267,7 @@ describe('VariantCostScreen — edição', () => {
 
   it('valores inválidos bloqueiam o envio com mensagens nos campos', async () => {
     const variantCostGateway = costGateway()
-    const { user } = await renderCostScreen({ permissions: COST_WRITE, variantCostGateway })
+    const { user } = await renderCostScreen({ permissions: READ_WRITE, variantCostGateway })
     await openEditor(user)
     await user.clear(box('Quantidade de Tecido algodão (m)'))
     await user.type(box('Quantidade de Tecido algodão (m)'), '0')
@@ -290,7 +284,7 @@ describe('VariantCostScreen — edição', () => {
   it('422 mostra o alerta e mantém os dados', async () => {
     const variantCostGateway = costGateway()
     variantCostGateway.respond('save', failResult('validation'))
-    const { user } = await renderCostScreen({ permissions: COST_WRITE, variantCostGateway })
+    const { user } = await renderCostScreen({ permissions: READ_WRITE, variantCostGateway })
     await openEditor(user)
     await user.clear(box('Máquina (R$ por peça)'))
     await user.type(box('Máquina (R$ por peça)'), '7')
@@ -304,7 +298,7 @@ describe('VariantCostScreen — edição', () => {
   it('falha de rede avisa o resultado incerto e recarrega os custos sem reenviar', async () => {
     const variantCostGateway = costGateway()
     variantCostGateway.respond('save', failResult('network'))
-    const { user } = await renderCostScreen({ permissions: COST_WRITE, variantCostGateway })
+    const { user } = await renderCostScreen({ permissions: READ_WRITE, variantCostGateway })
     await openEditor(user)
     await user.clear(box('Máquina (R$ por peça)'))
     await user.type(box('Máquina (R$ por peça)'), '7')
@@ -320,7 +314,7 @@ describe('VariantCostScreen — edição', () => {
 
   it('alteração não salva pede confirmação ao cancelar', async () => {
     const { user } = await renderCostScreen({
-      permissions: COST_WRITE,
+      permissions: READ_WRITE,
       variantCostGateway: costGateway(),
     })
     await openEditor(user)

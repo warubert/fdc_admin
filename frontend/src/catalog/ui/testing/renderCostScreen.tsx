@@ -7,8 +7,6 @@ import { READ, READ_WRITE, renderProducts } from './renderProducts'
 
 export const VARIANT_ID = '8d0e7c4a-1b2f-4c3d-9e8f-0a1b2c3d4e5f'
 export const SKU = 'CAM-AZUL-M'
-export const COST_READ = READ
-export const COST_WRITE = READ_WRITE
 export const COST_WRITE_MATERIALS = [...READ_WRITE, 'materials.read']
 
 export const costVariant = (overrides: Parameters<typeof variant>[0] = {}) =>
@@ -17,7 +15,7 @@ export const costVariant = (overrides: Parameters<typeof variant>[0] = {}) =>
 /** Página de custos com a variante `VARIANT_ID` localizável no produto padrão. */
 export function renderCostScreen(options: Parameters<typeof renderProducts>[1] = {}) {
   return renderProducts(<VariantCostScreen />, {
-    permissions: COST_READ,
+    permissions: READ,
     productGateway: createFakeProductGateway(),
     variantGateway: createFakeVariantGateway({ list: okResult([costVariant()]) }),
     ...options,
