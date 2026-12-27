@@ -33,10 +33,14 @@ integração real precisa ser confirmada no início.
 - Custos da variante: materiais com quantidade por peça, mão de obra, máquina e
   perda; custo total e margem calculados pelo backend.
 - Fotos da variante: envio, ordem (a primeira é a principal) e remoção.
+- Equipe da loja: lista dos membros com papel e permissões, troca de papel,
+  convite por e-mail e remoção (etapa 18).
 - Tratamento de permissões, erros, carregamento e listas vazias.
 
-Ficam fora compras e recebimentos, clientes, cupons, notificações, gestão de
-equipe, vitrine, checkout e pedidos. Sem compras no painel, o custo unitário do
+Ficam fora compras e recebimentos, clientes, cupons, notificações, vitrine,
+checkout e pedidos. Na equipe, ficam fora a listagem de convites pendentes, a
+tela de aceite de convite, a transferência de propriedade e o histórico de
+auditoria. Sem compras no painel, o custo unitário do
 material é editado à mão; o próximo recebimento de compra o substitui. Também
 ficam fora, porque o backend não os oferece mais desde o ADR-027: recursos
 produtivos, ficha técnica e roteiro, custeio (estimado, padrão e real),
@@ -72,6 +76,7 @@ ordens de produção, disponibilidade de material e valorização do estoque.
 | 17.5 Fotos da variante (concluída)                    | Página de fotos com envio, ordem, foto principal e remoção.                                                                                                                                                                                                                                                                                                  | Tipo e tamanho conferidos antes do envio; imagens baixadas com o token e liberadas ao sair.                                                                                                                                          |
 | 17.6 Validação (concluída)                            | Roteiro no navegador com o backend local, nos papéis do painel e com troca de loja.                                                                                                                                                                                                                                                                          | Fluxos completos; problemas que bloqueiam corrigidos.                                                                                                                                                                                |
 | 17.7 Documentação (concluída)                         | Plano, instruções do frontend e constituição alinhados ao modelo novo.                                                                                                                                                                                                                                                                                       | Links relativos de `docs/` conferidos.                                                                                                                                                                                               |
+| 18. Equipe (concluída)                                | Área "Equipe": membros com e-mail, papel, proprietário e permissões; o proprietário troca papéis, convida por e-mail e remove membros ([spec](../specs/014-pagina-equipe/spec.md)).                                                                                                                                                                          | Ações só com `team.manage` e nunca sobre o proprietário; recusas documentadas com mensagem própria; troca de loja descarta a lista; validação manual com o backend local.                                                            |
 
 Seguindo o ritmo do plano existente, cada etapa deve ser dividida em sessões de
 30–60 minutos; a quantidade depende principalmente da integração e das lacunas
@@ -1343,6 +1348,34 @@ margem do backend.
 
 Aceite: em 27/12/2026, o lojista aprovou a etapa 17 com base no roteiro acima.
 
+### Evidências da etapa 18
+
+Em 27/12/2026, com backend, MailCatcher e a base dedicada locais, o roteiro do
+[quickstart](../specs/014-pagina-equipe/quickstart.md) passou no navegador (Chrome), com os
+perfis proprietário da Loja Alfa (e gestor de catálogo da Loja Beta), auditor e gestor de
+catálogo. O aceite do convite foi feito pela API, porque o painel não tem essa tela.
+
+| Passo | Resultado                                                                                                                  |
+| ----- | -------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Membros com papel, "Proprietário" e "(você)" na própria linha; as 16 permissões com nome em português.                     |
+| 2     | Convite como gestor de estoque com a validade informada e e-mail no MailCatcher; e-mail de membro atual recusado no campo. |
+| 3     | Convite aceito pela API (`204`); o novo membro apareceu ao recarregar.                                                     |
+| 4     | Mudar o seletor não enviou nada; ao salvar, "Auditor" na lista e nas permissões.                                           |
+| 5     | Cancelar não enviou; a remoção enviou um `DELETE`, tirou o membro da lista e levou o foco ao título.                       |
+| 6     | Auditor vê a lista sem nenhuma ação.                                                                                       |
+| 7     | Gestor de catálogo sem "Equipe" no menu; `/equipe` mostra acesso negado, sem consulta.                                     |
+| 8     | Troca para a Beta com a página aberta: acesso negado e nenhum dado da Alfa; a volta recarrega a lista.                     |
+| 9     | 360 px: lista com permissões e os três diálogos sem rolagem horizontal.                                                    |
+
+Nenhum problema da etapa foi encontrado e nenhuma linha do console trouxe token ou senha. O
+passo 8 não mostrou a equipe de uma segunda loja, porque nenhuma conta de validação tem
+`team.read` em duas; essa recarga está coberta por teste automatizado. O membro de teste foi
+removido ao final.
+
+Gates em `frontend/`, numa cópia da árvore (para não derrubar o `next dev` em uso):
+`npm ci`, lint, formatação, `npm test` (197 arquivos, 2.624 testes), `api:generate` sem
+diferença e `npm run build`, todos sem erro.
+
 ## Regras importantes
 
 - O token bearer de acesso (15 minutos) fica **somente em memória**. A sessão
@@ -1446,7 +1479,8 @@ Aceite: em 27/12/2026, o lojista aprovou a etapa 17 com base no roteiro acima.
    português, com o link `{ADMIN_APP_URL}/redefinir-senha?token=…` e o token
    numa linha própria. O link abre a tela da etapa 16 com o token preenchido
    (validado em 24/12/2026). O convite de equipe também está em português, sem
-   link, porque o painel não tem tela de convite.
+   link, porque o painel não tem tela de aceite de convite (a etapa 18 envia
+   convites pelo painel, e o aceite continua fora dele).
 8. **Identificação das variantes nas listas de custo e de produção (resolvido em
    24/12/2026; listas removidas pelo ADR-027 na etapa 17):** `GET /inventory/valuation` e os relatórios de custo e de produção
    traziam só o id da variante, e o catálogo não tem consulta de variante por id.

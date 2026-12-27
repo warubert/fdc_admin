@@ -26,6 +26,9 @@ import { renewSession } from '../identity/application/thunks'
 import { createHttpIdentityGateway } from '../identity/infrastructure/httpIdentityGateway'
 import { identitySlice } from '../identity/state/identitySlice'
 import { sessionSlice } from '../identity/state/sessionSlice'
+import type { TeamDeps } from '../team/application/ports'
+import { createHttpTeamGateway } from '../team/infrastructure/httpTeamGateway'
+import { teamSlice } from '../team/state/teamSlice'
 
 export const rootReducer = combineSlices(
   sessionSlice,
@@ -37,6 +40,7 @@ export const rootReducer = combineSlices(
   materialCategoriesSlice,
   materialsSlice,
   materialStockSlice,
+  teamSlice,
 )
 
 export type RootState = ReturnType<typeof rootReducer>
@@ -46,7 +50,8 @@ export type StoreDeps = IdentityDeps &
   CatalogDeps &
   InventoryDeps &
   MaterialsDeps &
-  MaterialStockDeps
+  MaterialStockDeps &
+  TeamDeps
 
 // Cria um store novo por requisição no servidor e por sessão no navegador;
 // nunca compartilhe uma instância global entre usuários.
@@ -79,6 +84,7 @@ export function makeStore(deps: Partial<StoreDeps> = {}) {
       deps.materialCategoryGateway ?? createHttpMaterialCategoryGateway(http),
     materialGateway: deps.materialGateway ?? createHttpMaterialGateway(http),
     materialStockGateway: deps.materialStockGateway ?? createHttpMaterialStockGateway(http),
+    teamGateway: deps.teamGateway ?? createHttpTeamGateway(http),
     newIdempotencyKey: deps.newIdempotencyKey ?? (() => crypto.randomUUID()),
   }
 

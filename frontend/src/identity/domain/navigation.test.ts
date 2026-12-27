@@ -67,13 +67,38 @@ describe('área "Materiais"', () => {
   })
 })
 
+describe('área "Equipe"', () => {
+  it('leva a /equipe, exige team.read e é a última', () => {
+    expect(area('team')).toEqual({
+      id: 'team',
+      label: 'Equipe',
+      href: '/equipe',
+      requiredPermission: 'team.read',
+    })
+    expect(ADMIN_AREAS.at(-1)?.id).toBe('team')
+  })
+
+  it('aparece só com team.read', () => {
+    expect(navigationAreas(membership(['team.manage'])).map((item) => item.id)).not.toContain(
+      'team',
+    )
+    expect(navigationAreas(membership(['team.read'])).map((item) => item.id)).toContain('team')
+  })
+
+  it('fica ativa em /equipe', () => {
+    expect(isAreaActive(area('team'), '/equipe')).toBe(true)
+    expect(isAreaActive(area('team'), '/equipex')).toBe(false)
+  })
+})
+
 describe('áreas extintas (ADR-027)', () => {
-  it('o painel só tem visão geral, categorias, produtos e materiais', () => {
+  it('o painel só tem visão geral, categorias, produtos, materiais e equipe', () => {
     expect(ADMIN_AREAS.map((item) => item.id)).toEqual([
       'overview',
       'categories',
       'products',
       'materials',
+      'team',
     ])
   })
 
