@@ -14,6 +14,11 @@ import { createHttpMaterialCategoryGateway } from '../materials/infrastructure/h
 import { createHttpMaterialGateway } from '../materials/infrastructure/httpMaterialGateway'
 import { materialCategoriesSlice } from '../materials/state/materialCategoriesSlice'
 import { materialsSlice } from '../materials/state/materialsSlice'
+import type { EntityPhotoDeps } from '../media/application/ports'
+import {
+  createHttpMaterialPhotoGateway,
+  createHttpProductPhotoGateway,
+} from '../media/infrastructure/httpEntityPhotoGateway'
 import type { MaterialStockDeps } from '../materialStock/application/ports'
 import { createHttpMaterialStockGateway } from '../materialStock/infrastructure/httpMaterialStockGateway'
 import { materialStockSlice } from '../materialStock/state/materialStockSlice'
@@ -51,6 +56,7 @@ export type StoreDeps = IdentityDeps &
   InventoryDeps &
   MaterialsDeps &
   MaterialStockDeps &
+  EntityPhotoDeps &
   TeamDeps
 
 // Cria um store novo por requisição no servidor e por sessão no navegador;
@@ -78,6 +84,10 @@ export function makeStore(deps: Partial<StoreDeps> = {}) {
     objectUrls: deps.objectUrls ?? {
       create: (blob) => URL.createObjectURL(blob),
       revoke: (url) => URL.revokeObjectURL(url),
+    },
+    photoGateways: deps.photoGateways ?? {
+      product: createHttpProductPhotoGateway(http),
+      material: createHttpMaterialPhotoGateway(http),
     },
     stockGateway: deps.stockGateway ?? createHttpStockGateway(http),
     materialCategoryGateway:

@@ -43,6 +43,7 @@ const materialDto = {
   status: 'active',
   unit_cost: null,
   unit_cost_updated_at: null,
+  photo: null,
 }
 const detailsDto = {
   material: materialDto,

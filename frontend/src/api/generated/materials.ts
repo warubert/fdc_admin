@@ -444,6 +444,124 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/materials/{material_id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download the material photo
+         * @description Requires materials.read. Returns the image bytes with the stored
+         *     `Content-Type` and `Cache-Control: private, no-cache`: the URL is the
+         *     same after a replacement, so the browser must not reuse a stale copy.
+         *     Fetch it with the bearer token and display it, for example, through an
+         *     object URL. A material without photo responds 404.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    material_id: components["parameters"]["MaterialId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Image content */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/jpeg": unknown;
+                        "image/png": unknown;
+                        "image/webp": unknown;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                503: components["responses"]["Unavailable"];
+            };
+        };
+        /**
+         * Upload or replace the material photo
+         * @description Requires materials.manage. The photo is optional, and a material has
+         *     at most one. The body is the image file. JPEG, PNG and WebP are
+         *     accepted, up to 5 MiB (5242880 bytes). The format comes from the file
+         *     signature, and the declared `Content-Type` is ignored. A new upload
+         *     replaces the current photo, whose object is then removed from storage.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    material_id: components["parameters"]["MaterialId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "image/jpeg": unknown;
+                    "image/png": unknown;
+                    "image/webp": unknown;
+                };
+            };
+            responses: {
+                /** @description Photo stored */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MaterialPhoto"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["PhotoValidation"];
+                503: components["responses"]["Unavailable"];
+            };
+        };
+        post?: never;
+        /**
+         * Remove the material photo
+         * @description Requires materials.manage. Clears the photo, and the object is then
+         *     removed from storage. A material without photo responds 404.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    material_id: components["parameters"]["MaterialId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Photo removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/materials/{material_id}/conversions": {
         parameters: {
             query?: never;
@@ -761,6 +879,21 @@ export interface components {
              * @description When unit_cost last changed; null when unit_cost is null.
              */
             unit_cost_updated_at: string | null;
+            /** @description Optional photo metadata (ADR-027, cycle R8); null when the material has no photo. The image is served at GET .../photo. */
+            photo: components["schemas"]["MaterialPhoto"] | null;
+        };
+        MaterialPhoto: {
+            /**
+             * @description Format detected from the file signature.
+             * @enum {string}
+             */
+            content_type: "image/jpeg" | "image/png" | "image/webp";
+            size_bytes: number;
+            /**
+             * Format: date-time
+             * @description When the current photo was uploaded (UTC).
+             */
+            updated_at: string;
         };
         /** @description Non-negative BRL amount per base unit with at most six decimal places. */
         MaterialUnitCost: string;
@@ -890,6 +1023,35 @@ export interface components {
                 [name: string]: unknown;
             };
             content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /**
+         * @description The file is not a JPEG, PNG or WebP image (`unsupported_photo_type`),
+         *     exceeds 5 MiB (`photo_too_large`) or is empty (`validation_error`).
+         */
+        PhotoValidation: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Materials storage is temporarily unavailable */
+        Unavailable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "service_unavailable",
+                 *         "message": "This service is temporarily unavailable."
+                 *       }
+                 *     }
+                 */
                 "application/json": components["schemas"]["Error"];
             };
         };

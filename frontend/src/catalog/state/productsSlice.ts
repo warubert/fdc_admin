@@ -6,6 +6,8 @@ import {
   loadProductCategories,
   loadProductPage,
 } from '../application/productThunks'
+import { removeEntityPhoto, uploadEntityPhoto } from '../../media/application/entityPhotoThunks'
+import type { EntityPhoto } from '../../media/domain/entityPhoto'
 import type { CatalogError, Category } from '../domain/category'
 import type { Product, ProductStatus } from '../domain/product'
 
@@ -65,6 +67,13 @@ export const initialProductsState: ProductsState = {
 
 // O domínio usa objetos somente leitura; o draft do Immer os aceita como valor novo.
 const asDraft = <T>(value: T) => value as Draft<T>
+
+/** Aplica a foto nova (ou a remoção) ao produto aberto e ao item da lista. */
+function applyPhoto(state: Draft<ProductsState>, id: string, photo: EntityPhoto | null) {
+  if (state.current.product?.id === id) state.current.product.photo = asDraft(photo)
+  const item = state.list.items.find((product) => product.id === id)
+  if (item) item.photo = asDraft(photo)
+}
 
 export const productsSlice = createSlice({
   name: 'products',
@@ -154,6 +163,14 @@ export const productsSlice = createSlice({
         if (state.categories.requestId !== action.meta.requestId || action.meta.discarded) return
         state.categories.status = 'failed'
         state.categories.error = action.payload ?? { kind: 'unexpected' }
+      })
+      .addCase(uploadEntityPhoto.fulfilled, (state, action) => {
+        const { owner, id } = action.meta.arg
+        if (owner === 'product') applyPhoto(state, id, action.payload)
+      })
+      .addCase(removeEntityPhoto.fulfilled, (state, action) => {
+        const { owner, id } = action.meta.arg
+        if (owner === 'product') applyPhoto(state, id, null)
       })
       .addCase(createProduct.fulfilled, (state, action) => {
         state.notice = { productId: action.payload.id, kind: 'created' }

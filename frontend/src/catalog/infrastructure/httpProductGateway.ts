@@ -17,6 +17,7 @@ import {
   type StatusMap,
 } from './catalogHttp'
 import { isCategoryDto, toCategory } from './categoryDto'
+import { toPhotoField } from '../../media/infrastructure/entityPhotoDto'
 
 export interface HttpProductGatewayOptions {
   baseUrl: string
@@ -54,6 +55,7 @@ interface ProductDto {
   price: string | null
   status: ProductStatus
   variant_count: number
+  photo: unknown
 }
 
 function isProductDto(value: unknown): value is ProductDto {
@@ -66,7 +68,8 @@ function isProductDto(value: unknown): value is ProductDto {
     (value.price === null || isAmount(value.price)) &&
     typeof value.status === 'string' &&
     STATUSES.has(value.status) &&
-    Number.isInteger(value.variant_count)
+    Number.isInteger(value.variant_count) &&
+    toPhotoField(value.photo) !== undefined
   )
 }
 
@@ -78,6 +81,8 @@ const toProduct = (dto: ProductDto): Product => ({
   price: dto.price,
   status: dto.status,
   activeVariantCount: dto.variant_count,
+  // Já validado por `isProductDto`: nunca é `undefined` aqui.
+  photo: toPhotoField(dto.photo) ?? null,
 })
 
 /** Corpo completo: o `PUT` substitui tudo, então `description` e `price` vão sempre. */

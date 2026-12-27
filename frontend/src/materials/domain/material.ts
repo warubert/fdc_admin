@@ -1,4 +1,5 @@
 // Material e rascunho do formulário. Sem dependência de React, Next, Redux ou HTTP.
+import type { EntityPhoto } from '../../media/domain/entityPhoto'
 import type { Conversion } from './conversion'
 import type { UnitCode } from './unit'
 import type { UnitCost } from './unitCost'
@@ -16,6 +17,8 @@ export interface Material {
   readonly unitCost: UnitCost | null
   /** Instante UTC da última mudança do custo; `null` quando não há custo. */
   readonly unitCostUpdatedAt: string | null
+  /** Foto opcional do material (R8); `null` sem foto. */
+  readonly photo: EntityPhoto | null
 }
 
 export interface MaterialDetails {

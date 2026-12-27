@@ -40,6 +40,7 @@ const productDto = {
   currency: 'BRL',
   status: 'draft',
   variant_count: 0,
+  photo: null,
 }
 const unauthorized = () =>
   Response.json({ error: { code: 'unauthenticated', message: 'x' } }, { status: 401 })

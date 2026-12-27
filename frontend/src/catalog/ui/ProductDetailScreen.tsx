@@ -19,6 +19,7 @@ import {
   selectProductNotice,
   selectProductsBackHref,
 } from '../state/productSelectors'
+import { EntityPhotoSection } from '../../media/ui/EntityPhotoSection'
 import { CATALOG_MESSAGE_CLASS, CATALOG_STATUS_CLASS } from './catalogStyles'
 import { ProductCategoriesDialog } from './ProductCategoriesDialog'
 import { ProductCategoriesSection } from './ProductCategoriesSection'
@@ -181,6 +182,16 @@ function ProductDetailContent() {
           titleRef={titleRef}
         />
         {statusRegion}
+        <EntityPhotoSection
+          owner="product"
+          id={product.id}
+          name={product.name}
+          photo={product.photo}
+          canWrite={canWrite}
+          onStatus={setStatus}
+          onRefresh={reloadProduct}
+          returnFocusFallback={() => titleRef.current}
+        />
         <ProductVariantsSection
           productId={product.id}
           canWrite={canWrite}

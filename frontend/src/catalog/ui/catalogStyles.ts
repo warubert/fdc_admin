@@ -27,6 +27,9 @@ export const TABLE_ROW_CLASS = 'max-sm:block max-sm:border-b max-sm:border-line 
 export const TABLE_CELL_CLASS =
   'border-b border-line px-3 py-2.5 text-left align-middle wrap-anywhere max-sm:flex max-sm:gap-3 max-sm:border-b-0 max-sm:py-1 max-sm:before:flex-[0_0_96px] max-sm:before:text-xs max-sm:before:font-bold max-sm:before:text-ink-soft max-sm:before:content-[attr(data-label)]'
 
+/** Célula estreita da miniatura da foto (produtos e materiais). */
+export const TABLE_PHOTO_CELL_CLASS = `${TABLE_CELL_CLASS} w-16`
+
 export const TABLE_MONO_CELL_CLASS = `${TABLE_CELL_CLASS} font-mono text-[13px]`
 
 export const TABLE_ACTIONS_CELL_CLASS = `${TABLE_CELL_CLASS} whitespace-nowrap max-sm:flex-wrap max-sm:whitespace-normal`

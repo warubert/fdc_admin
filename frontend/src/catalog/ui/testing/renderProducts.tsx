@@ -13,6 +13,10 @@ import {
   createFakeMaterialGateway,
   type FakeMaterialGateway,
 } from '../../../materials/application/testing/fakeMaterialGateway'
+import {
+  createFakePhotoGateways,
+  type FakePhotoGateways,
+} from '../../../media/application/testing/fakeEntityPhotoGateway'
 import { waitFor } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import type { Mock } from 'vitest'
@@ -102,6 +106,7 @@ export async function renderProducts(
     materialGateway = createFakeMaterialGateway(),
     variantPhotoGateway = createFakeVariantPhotoGateway(),
     objectUrls = createFakeObjectUrls(),
+    photoGateways = createFakePhotoGateways(),
   }: {
     permissions?: string[]
     identity?: Identity
@@ -113,6 +118,7 @@ export async function renderProducts(
     materialGateway?: FakeMaterialGateway
     variantPhotoGateway?: FakeVariantPhotoGateway
     objectUrls?: FakeObjectUrls
+    photoGateways?: FakePhotoGateways
   } = {},
 ) {
   const gateway = createFakeIdentityGateway({ getIdentity: ok(identity) })
@@ -126,6 +132,7 @@ export async function renderProducts(
     materialGateway,
     variantPhotoGateway,
     objectUrls,
+    photoGateways,
     newIdempotencyKey: sequentialKeys(),
   })
   await store.dispatch(login({ email: 'pessoa@example.test', password: 'senha-de-teste' }))
@@ -146,5 +153,6 @@ export async function renderProducts(
     materialGateway,
     variantPhotoGateway,
     objectUrls,
+    photoGateways,
   }
 }
