@@ -33,6 +33,13 @@ import { loadIdentity, login } from '../identity/application/thunks'
 import { sessionEnded, tenantContextReset } from '../identity/state/events'
 import { initialMaterialStockState } from '../materialStock/state/materialStockSlice'
 import type { IdentityGateway } from '../identity/application/ports'
+import { loadTeam } from '../team/application/teamThunks'
+import {
+  createFakeTeamGateway,
+  member,
+  okResult as okTeam,
+} from '../team/application/testing/fakeTeamGateway'
+import { initialTeamState } from '../team/state/teamSlice'
 import { useAppStore } from './hooks'
 import { makeStore } from './store'
 import StoreProvider from './StoreProvider'
@@ -76,6 +83,7 @@ describe('Redux store', () => {
       'products',
       'session',
       'stock',
+      'team',
       'variants',
     ])
   })
@@ -113,6 +121,15 @@ describe('Redux store', () => {
     expect(materialCategoryGateway.calls.list).toHaveLength(1)
     expect(store.getState().materials.page.items).toEqual([material()])
     expect(store.getState().materialCategories.page.items).toEqual([materialCategory('mc-1')])
+  })
+
+  it('registra o slice de equipe vazio e usa o gateway injetado', async () => {
+    const teamGateway = createFakeTeamGateway({ list: okTeam([member()]) })
+    const store = makeStore({ teamGateway })
+    expect(store.getState().team).toEqual(initialTeamState)
+    await store.dispatch(loadTeam())
+    expect(teamGateway.calls.list).toHaveLength(1)
+    expect(store.getState().team.list.items).toEqual([member()])
   })
 
   it('gera chaves de idempotência únicas por padrão', () => {
