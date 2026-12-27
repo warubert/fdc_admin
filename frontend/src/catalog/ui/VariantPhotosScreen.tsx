@@ -314,7 +314,7 @@ function VariantPhotosContent({ leftRef }: { leftRef: RefObject<boolean> }) {
               <p className="text-sm text-ink-soft">{photoCount(photos.length)}</p>
               {canWrite &&
                 (canAddPhoto(photos.length) ? (
-                  <div className="flex flex-col gap-1.5">
+                  <div className="flex max-w-full min-w-0 flex-col gap-1.5">
                     <label htmlFor={inputId} className={labelClass}>
                       Enviar foto
                     </label>
@@ -324,7 +324,7 @@ function VariantPhotosContent({ leftRef }: { leftRef: RefObject<boolean> }) {
                       accept={PHOTO_TYPES.join(',')}
                       disabled={busy}
                       aria-describedby={`${inputId}-ajuda`}
-                      className="text-sm"
+                      className="max-w-full text-sm text-ink-soft file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-md file:border file:border-line-strong file:bg-white file:px-4 file:text-sm file:font-bold file:text-brand disabled:cursor-not-allowed disabled:opacity-60"
                       onChange={handleFile}
                     />
                     <p id={`${inputId}-ajuda`} className={fieldHintClass}>
