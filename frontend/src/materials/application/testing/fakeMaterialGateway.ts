@@ -74,6 +74,7 @@ export function material(overrides: Partial<Material> = {}): Material {
     status: 'active',
     unitCost: '24.000000',
     unitCostUpdatedAt: '2026-12-20T13:00:00Z',
+    photo: null,
     ...overrides,
   }
 }

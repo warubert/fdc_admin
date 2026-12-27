@@ -30,6 +30,7 @@ import {
   selectMaterialNotice,
   selectMaterialsBackHref,
 } from '../state/materialSelectors'
+import { EntityPhotoSection } from '../../media/ui/EntityPhotoSection'
 import { EnableConversionDialog } from './EnableConversionDialog'
 import { MaterialConversionsSection } from './MaterialConversionsSection'
 import { MaterialFormDialog } from './MaterialFormDialog'
@@ -261,6 +262,16 @@ function MaterialDetailContent({ leftRef }: { leftRef: RefObject<boolean> }) {
           )}
         </header>
         {statusRegion}
+        <EntityPhotoSection
+          owner="material"
+          id={material.id}
+          name={material.name}
+          photo={material.photo}
+          canWrite={canManage}
+          onStatus={setStatus}
+          onRefresh={reloadMaterial}
+          returnFocusFallback={() => titleRef.current}
+        />
         <MaterialConversionsSection
           details={details}
           canManage={canManage}

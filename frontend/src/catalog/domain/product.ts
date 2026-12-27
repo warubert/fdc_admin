@@ -1,5 +1,6 @@
 // Produto do catálogo. Sem dependência de React, Next, Redux ou HTTP.
 import { parsePriceInput, toPriceInputValue } from './money'
+import type { EntityPhoto } from '../../media/domain/entityPhoto'
 import type { Amount, PriceInputError } from './price'
 
 export type ProductStatus = 'draft' | 'active' | 'archived'
@@ -19,6 +20,8 @@ export interface Product {
   readonly status: ProductStatus
   /** Só variantes ativas (`variant_count` no contrato). */
   readonly activeVariantCount: number
+  /** Foto opcional do produto (R8); `null` sem foto. */
+  readonly photo: EntityPhoto | null
 }
 
 /** Rascunho do formulário de criação ou edição; o preço fica como digitado (formato brasileiro). */

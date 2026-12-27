@@ -21,6 +21,7 @@ const product: Product = {
   price: '89.90',
   status: 'draft',
   activeVariantCount: 0,
+  photo: null,
 }
 
 const draft = (overrides: Partial<ProductDraft> = {}): ProductDraft => ({

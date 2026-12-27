@@ -17,6 +17,7 @@ const materialDto = {
   status: 'active',
   unit_cost: '24.000000',
   unit_cost_updated_at: '2026-12-20T13:00:00Z',
+  photo: null,
 }
 const conversionDto = { unit_code: 'cm', base_unit: 'm', factor_to_base: '0.010000' }
 const detailsDto = {
@@ -32,6 +33,7 @@ const material = {
   status: 'active',
   unitCost: '24.000000',
   unitCostUpdatedAt: '2026-12-20T13:00:00Z',
+  photo: null,
 }
 const details = {
   material,
@@ -132,6 +134,8 @@ describe('list', () => {
     [{ ...materialDto, base_unit: 'mm' }],
     [{ ...materialDto, status: 'archived' }],
     [{ ...materialDto, category_name: 3 }],
+    [{ ...materialDto, photo: undefined }],
+    [{ ...materialDto, photo: { content_type: 'image/png', size_bytes: 0, updated_at: 'x' } }],
   ])('item inválido vira unexpected', async (item) => {
     const { gateway } = setup(() => Response.json([item]))
     expect(await gateway.list({ limit: 1, offset: 0, status: null })).toEqual(unexpected)
@@ -157,6 +161,21 @@ describe('get', () => {
     const { gateway, requests } = setup(() => Response.json(detailsDto))
     expect(await gateway.get(ID)).toEqual({ ok: true, value: details })
     expect(requests[0].url).toBe(`${BASE}/${ID}`)
+  })
+
+  it('traz os metadados da foto', async () => {
+    const photo = { content_type: 'image/webp', size_bytes: 10, updated_at: '2026-12-27T12:00:00Z' }
+    const dto = { ...detailsDto, material: { ...materialDto, photo } }
+    expect(await setup(() => Response.json(dto)).gateway.get(ID)).toEqual({
+      ok: true,
+      value: {
+        ...details,
+        material: {
+          ...material,
+          photo: { contentType: 'image/webp', sizeBytes: 10, updatedAt: '2026-12-27T12:00:00Z' },
+        },
+      },
+    })
   })
 
   it('sem custo: unit_cost e a data nulos', async () => {

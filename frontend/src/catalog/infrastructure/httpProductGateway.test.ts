@@ -18,6 +18,7 @@ const productDto = {
   currency: 'BRL',
   status: 'draft',
   variant_count: 0,
+  photo: null,
 }
 const product = {
   id: PRODUCT_ID,
@@ -27,7 +28,9 @@ const product = {
   price: '89.90',
   status: 'draft',
   activeVariantCount: 0,
+  photo: null,
 }
+const photoDto = { content_type: 'image/png', size_bytes: 2048, updated_at: '2026-12-27T12:00:00Z' }
 const categoryDto = {
   id: '00000000-0000-0000-0000-0000000000c1',
   name: 'Roupas',
@@ -206,10 +209,23 @@ describe('get', () => {
     expect(requests[0].url).toBe(ITEM)
   })
 
+  it('traz os metadados da foto', async () => {
+    const { gateway } = setup(() => Response.json({ ...productDto, photo: photoDto }))
+    expect(await gateway.get(PRODUCT_ID)).toEqual({
+      ok: true,
+      value: {
+        ...product,
+        photo: { contentType: 'image/png', sizeBytes: 2048, updatedAt: '2026-12-27T12:00:00Z' },
+      },
+    })
+  })
+
   it.each([
     ['lista em vez de objeto', [productDto]],
     ['estado fora do enum', { ...productDto, status: 'x' }],
     ['nome ausente', { ...productDto, name: undefined }],
+    ['foto ausente', { ...productDto, photo: undefined }],
+    ['foto com tipo desconhecido', { ...productDto, photo: { ...photoDto, content_type: 'gif' } }],
   ])('corpo inválido (%s) vira unexpected', async (_, body) => {
     const { gateway } = setup(() => Response.json(body))
     expect(await gateway.get(PRODUCT_ID)).toEqual({ ok: false, error: { kind: 'unexpected' } })

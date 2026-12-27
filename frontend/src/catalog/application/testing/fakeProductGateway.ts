@@ -45,6 +45,7 @@ export function product(overrides: Partial<Product> = {}): Product {
     price: '129.90',
     status: 'draft',
     activeVariantCount: 0,
+    photo: null,
     ...overrides,
   }
 }

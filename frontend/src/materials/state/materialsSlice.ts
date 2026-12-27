@@ -1,5 +1,7 @@
 import { createSlice, type Draft } from '@reduxjs/toolkit'
 import type { CatalogError } from '../../catalog/domain/category'
+import { removeEntityPhoto, uploadEntityPhoto } from '../../media/application/entityPhotoThunks'
+import type { EntityPhoto } from '../../media/domain/entityPhoto'
 import { sessionEnded, tenantContextReset } from '../../identity/state/events'
 import {
   changeMaterialStatus,
@@ -73,6 +75,14 @@ function applyDetails(state: Draft<MaterialsState>, details: MaterialDetails) {
   if (index >= 0) state.page.items[index] = asDraft(details.material)
 }
 
+/** Aplica a foto nova (ou a remoção) ao material aberto e ao item da página. */
+function applyPhoto(state: Draft<MaterialsState>, id: string, photo: EntityPhoto | null) {
+  const details = state.current.details
+  if (details?.material.id === id) details.material.photo = asDraft(photo)
+  const item = state.page.items.find((material) => material.id === id)
+  if (item) item.photo = asDraft(photo)
+}
+
 export const materialsSlice = createSlice({
   name: 'materials',
   initialState: initialMaterialsState,
@@ -98,6 +108,14 @@ export const materialsSlice = createSlice({
         }
       })
       .addCase(sessionEnded, () => initialMaterialsState)
+      .addCase(uploadEntityPhoto.fulfilled, (state, action) => {
+        const { owner, id } = action.meta.arg
+        if (owner === 'material') applyPhoto(state, id, action.payload)
+      })
+      .addCase(removeEntityPhoto.fulfilled, (state, action) => {
+        const { owner, id } = action.meta.arg
+        if (owner === 'material') applyPhoto(state, id, null)
+      })
       .addCase(loadMaterialUnits.pending, (state, action) => {
         state.units.status = 'loading'
         state.units.requestId = action.meta.requestId

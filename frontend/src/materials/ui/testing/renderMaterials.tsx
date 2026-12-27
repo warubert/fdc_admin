@@ -15,6 +15,14 @@ import {
   createFakeMaterialStockGateway,
   type FakeMaterialStockGateway,
 } from '../../../materialStock/application/testing/fakeMaterialStockGateway'
+import {
+  createFakeObjectUrls,
+  type FakeObjectUrls,
+} from '../../../catalog/application/testing/fakeVariantPhotoGateway'
+import {
+  createFakePhotoGateways,
+  type FakePhotoGateways,
+} from '../../../media/application/testing/fakeEntityPhotoGateway'
 import { makeStore, type AppStore } from '../../../store/store'
 import { renderWithStore } from '../../../test/renderWithStore'
 import {
@@ -66,6 +74,8 @@ export async function renderMaterials(
     materialGateway = createFakeMaterialGateway(),
     materialCategoryGateway = createFakeMaterialCategoryGateway(),
     materialStockGateway = createFakeMaterialStockGateway(),
+    photoGateways = createFakePhotoGateways(),
+    objectUrls = createFakeObjectUrls(),
     newIdempotencyKey,
     beforeRender,
   }: {
@@ -74,6 +84,8 @@ export async function renderMaterials(
     materialGateway?: FakeMaterialGateway
     materialCategoryGateway?: FakeMaterialCategoryGateway
     materialStockGateway?: FakeMaterialStockGateway
+    photoGateways?: FakePhotoGateways
+    objectUrls?: FakeObjectUrls
     newIdempotencyKey?: () => string
     /** Ajusta o store depois do login e antes de renderizar (ex.: sinal de troca já emitido). */
     beforeRender?: (store: AppStore) => void
@@ -85,6 +97,8 @@ export async function renderMaterials(
     materialGateway,
     materialCategoryGateway,
     materialStockGateway,
+    photoGateways,
+    objectUrls,
     ...(newIdempotencyKey ? { newIdempotencyKey } : {}),
   })
   await store.dispatch(login({ email: 'pessoa@example.test', password: 'senha-de-teste' }))
@@ -95,5 +109,13 @@ export async function renderMaterials(
   const rendered = renderWithStore(<UnsavedChangesProvider>{ui}</UnsavedChangesProvider>, {
     store,
   })
-  return { ...rendered, gateway, materialGateway, materialCategoryGateway, materialStockGateway }
+  return {
+    ...rendered,
+    gateway,
+    materialGateway,
+    materialCategoryGateway,
+    materialStockGateway,
+    photoGateways,
+    objectUrls,
+  }
 }

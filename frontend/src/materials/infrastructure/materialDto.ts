@@ -6,6 +6,7 @@ import type { Material, MaterialDetails, MaterialStatus } from '../domain/materi
 import type { MaterialCategory } from '../domain/materialCategory'
 import { isDimension, isUnitCode, type Unit } from '../domain/unit'
 import { isUnitCost } from '../domain/unitCost'
+import { toPhotoField } from '../../media/infrastructure/entityPhotoDto'
 
 const isText = (value: unknown): value is string => typeof value === 'string'
 const isInstant = (value: unknown): value is string =>
@@ -37,6 +38,8 @@ export function toMaterial(value: unknown): Material | null {
   ) {
     return null
   }
+  const photo = toPhotoField(value.photo)
+  if (photo === undefined) return null
   return {
     id: value.id,
     name: value.name,
@@ -46,6 +49,7 @@ export function toMaterial(value: unknown): Material | null {
     status: value.status,
     unitCost: value.unit_cost,
     unitCostUpdatedAt: value.unit_cost_updated_at,
+    photo,
   }
 }
 

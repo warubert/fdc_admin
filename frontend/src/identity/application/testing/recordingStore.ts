@@ -10,6 +10,7 @@ import {
   createFakeObjectUrls,
   createFakeVariantPhotoGateway,
 } from '../../../catalog/application/testing/fakeVariantPhotoGateway'
+import { createFakePhotoGateways } from '../../../media/application/testing/fakeEntityPhotoGateway'
 import { createFakeStockGateway } from '../../../inventory/application/testing/fakeStockGateway'
 import { createFakeMaterialCategoryGateway } from '../../../materials/application/testing/fakeMaterialCategoryGateway'
 import { createFakeMaterialGateway } from '../../../materials/application/testing/fakeMaterialGateway'
@@ -37,6 +38,7 @@ export function createRecordingStore(overrides: Partial<StoreDeps> = {}) {
     variantCostGateway: createFakeVariantCostGateway(),
     variantPhotoGateway: createFakeVariantPhotoGateway(),
     objectUrls: createFakeObjectUrls(),
+    photoGateways: createFakePhotoGateways(),
     stockGateway: createFakeStockGateway(),
     materialCategoryGateway: createFakeMaterialCategoryGateway(),
     materialGateway: createFakeMaterialGateway(),

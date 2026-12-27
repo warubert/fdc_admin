@@ -20,6 +20,7 @@ const material: Material = {
   unitCostUpdatedAt: null,
   baseUnit: 'm',
   status: 'active',
+  photo: null,
 }
 
 const draft = (patch: Partial<MaterialDraft> = {}): MaterialDraft => ({
