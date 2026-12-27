@@ -59,7 +59,13 @@ const categoriesRejected = (requestId: string, discarded = false, productId = 'p
     { discarded },
   )
 
-const created = (id: string) => createProduct.fulfilled({ id }, 'r', { name: 'X', slug: null })
+const created = (id: string) =>
+  createProduct.fulfilled({ id }, 'r', {
+    name: 'X',
+    slug: null,
+    description: null,
+    price: null,
+  })
 
 describe('estado inicial', () => {
   it('começa vazio', () => {

@@ -5,7 +5,7 @@ import { isUncertain, type CatalogError } from '../domain/category'
 export type ProductOperation = 'query' | 'save' | 'activate' | 'archive' | 'categories'
 
 /** Onde a mensagem aparece. */
-export type ProductMessageField = 'slug' | 'general'
+export type ProductMessageField = 'slug' | 'price' | 'general'
 
 export interface ProductMessage {
   readonly field: ProductMessageField
@@ -95,10 +95,24 @@ export function productErrorMessage(
     )
   }
   if (operation === 'save' && error.kind === 'conflict') {
+    if (error.reason === 'active_variant_needs_price') {
+      return {
+        field: 'price',
+        text: 'O produto está ativo e tem variante ativa sem preço próprio. Defina o preço do produto ou o da variante.',
+        uncertain: false,
+      }
+    }
     return { field: 'slug', text: 'Este slug já está em uso por outro produto.', uncertain: false }
   }
   if (error.kind === 'validation') {
-    if (operation === 'save') return general('Não foi possível salvar. Verifique o nome e o slug.')
+    if (operation === 'save') {
+      return general('Não foi possível salvar. Verifique o nome, a descrição e o preço.')
+    }
+    if (operation === 'activate' && error.reason === 'product_needs_price') {
+      return general(
+        'Para ativar, toda variante ativa precisa de preço. Defina o preço do produto ou o da variante.',
+      )
+    }
     if (operation === 'activate') {
       return {
         ...general('Para ativar, o produto precisa de ao menos uma variante ativa.'),

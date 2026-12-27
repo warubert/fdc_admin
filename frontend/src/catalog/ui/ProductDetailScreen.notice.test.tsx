@@ -27,7 +27,11 @@ describe('ProductDetailScreen — aviso de criação', () => {
   it('mostra "Produto criado." uma única vez', async () => {
     const productGateway = createFakeProductGateway()
     const { store, unmount, rerender } = await renderProducts(<p>lista</p>, { productGateway })
-    await act(() => store.dispatch(createProduct({ name: 'Camiseta básica', slug: null })))
+    await act(() =>
+      store.dispatch(
+        createProduct({ name: 'Camiseta básica', slug: null, description: null, price: null }),
+      ),
+    )
     rerender(
       <UnsavedChangesProvider>
         <ProductDetailScreen />
@@ -49,7 +53,9 @@ describe('ProductDetailScreen — aviso de criação', () => {
       create: { ok: true, value: { id: 'outro' } },
     })
     const { store, rerender } = await renderProducts(<p>lista</p>, { productGateway })
-    await act(() => store.dispatch(createProduct({ name: 'X', slug: null })))
+    await act(() =>
+      store.dispatch(createProduct({ name: 'X', slug: null, description: null, price: null })),
+    )
     rerender(
       <UnsavedChangesProvider>
         <ProductDetailScreen />

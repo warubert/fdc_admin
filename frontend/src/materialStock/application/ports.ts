@@ -1,7 +1,6 @@
 import type { RequestScope } from '../../identity/application/ports'
 import type { PageRequest, Result } from '../../catalog/application/ports'
 import type {
-  MaterialAvailability,
   MaterialBalance,
   MaterialMovement,
   MaterialMovementRequest,
@@ -24,7 +23,6 @@ export interface MaterialStockGateway {
     request: MaterialMovementRequest,
     idempotencyKey: string,
   ): Promise<Result<MaterialMovement>>
-  getAvailability(materialId: string, signal?: AbortSignal): Promise<Result<MaterialAvailability>>
 }
 
 export interface MaterialStockDeps {

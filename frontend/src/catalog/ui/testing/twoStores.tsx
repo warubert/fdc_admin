@@ -18,10 +18,6 @@ import {
   type FakeStockGateway,
 } from '../../../inventory/application/testing/fakeStockGateway'
 import { sequentialKeys } from '../../../identity/application/testing/recordingStore'
-import {
-  createFakePriceGateway,
-  type FakePriceGateway,
-} from '../../../pricing/application/testing/fakePriceGateway'
 import { renderWithStore } from '../../../test/renderWithStore'
 import {
   createFakeProductGateway,
@@ -61,14 +57,12 @@ export async function renderWithTwoStores(
   {
     productGateway = createFakeProductGateway(),
     variantGateway = createFakeVariantGateway(),
-    priceGateway = createFakePriceGateway(),
     stockGateway = createFakeStockGateway(),
     permissions = READ_WRITE,
     betaPermissions = permissions,
   }: {
     productGateway?: FakeProductGateway
     variantGateway?: FakeVariantGateway
-    priceGateway?: FakePriceGateway
     stockGateway?: FakeStockGateway
     permissions?: string[]
     betaPermissions?: string[]
@@ -91,14 +85,13 @@ export async function renderWithTwoStores(
         gateway,
         productGateway,
         variantGateway,
-        priceGateway,
         stockGateway,
         newIdempotencyKey: sequentialKeys(),
       },
     },
   )
   await act(() => rendered.store.dispatch(login({ email: 'a@b.c', password: 'x' })))
-  return { ...rendered, gateway, productGateway, variantGateway, priceGateway, stockGateway }
+  return { ...rendered, gateway, productGateway, variantGateway, stockGateway }
 }
 
 export async function switchToBeta(user: UserEvent) {

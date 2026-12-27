@@ -52,7 +52,7 @@ describe('MaterialMovementsTable', () => {
             inputQuantity: '-2.5',
             quantityDelta: '-2.5',
             balanceAfter: '12',
-            reason: 'production_consumption',
+            reason: 'purchase_receipt',
           }),
         ],
       }),
@@ -82,7 +82,7 @@ describe('MaterialMovementsTable', () => {
     const second = within(rows[2])
     expect(second.getByText('−2,5 m')).toBeTruthy()
     expect(second.queryByText(/^= /)).toBeNull()
-    expect(second.getByText('Consumo da produção')).toBeTruthy()
+    expect(second.getByText('Recebimento de compra')).toBeTruthy()
     expect(second.getByText('—')).toBeTruthy()
     expect(second.getByText('Saída')).toBeTruthy()
   })

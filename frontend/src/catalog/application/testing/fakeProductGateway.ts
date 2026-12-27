@@ -41,6 +41,8 @@ export function product(overrides: Partial<Product> = {}): Product {
     id: PRODUCT_ID,
     name: 'Camiseta básica',
     slug: 'camiseta-basica',
+    description: null,
+    price: '129.90',
     status: 'draft',
     activeVariantCount: 0,
     ...overrides,

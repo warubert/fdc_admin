@@ -13,7 +13,7 @@ import {
 } from '../../materials/domain/conversion'
 import type { Material } from '../../materials/domain/material'
 import { parseMaterialQuantityInput } from '../../materials/domain/materialQuantity'
-import { UNIT_LABELS, UNIT_SYMBOLS, type UnitCode } from '../../materials/domain/unit'
+import { UNIT_LABELS, type UnitCode } from '../../materials/domain/unit'
 import { Dialog } from '../../shared/ui/Dialog'
 import {
   buttonClass,
@@ -30,7 +30,6 @@ import { issueIdempotencyKey } from '../../inventory/application/stockThunks'
 import { recordMaterialMovement } from '../application/materialStockThunks'
 import { nextMaterialIntent, type MaterialMovementIntent } from '../domain/materialIntent'
 import {
-  acceptsUnitCost,
   initialMaterialMovementDraft,
   NOTE_MAX_LENGTH,
   projectedBalance,
@@ -40,17 +39,13 @@ import {
 } from '../domain/materialMovementDraft'
 import { MANUAL_REASONS, MOVEMENT_TYPES, type MaterialBalance } from '../domain/materialStock'
 import { formatMaterialQuantity, materialReasonLabel } from '../domain/materialStockFormat'
-import {
-  selectCanAdjustMaterialStock,
-  selectCanSendMaterialUnitCost,
-} from '../state/materialStockSelectors'
+import { selectCanAdjustMaterialStock } from '../state/materialStockSelectors'
 import {
   materialFieldMessage,
   materialSaveMessage,
   PROJECTED_NEGATIVE,
   PROJECTED_OTHER_UNIT,
   QUANTITY_HINTS,
-  UNIT_COST_HINT,
   type MaterialMovementMessage,
 } from './materialStockMessages'
 
@@ -88,7 +83,6 @@ export function MaterialMovementDialog({
   const store = useAppStore()
   const confirmDiscard = useConfirmDiscard()
   const canAdjust = useAppSelector(selectCanAdjustMaterialStock)
-  const canSendUnitCost = useAppSelector(selectCanSendMaterialUnitCost)
   const initial = useMemo(
     () => initialMaterialMovementDraft(material.baseUnit),
     [material.baseUnit],
@@ -107,7 +101,6 @@ export function MaterialMovementDialog({
   const quantityRef = useRef<HTMLInputElement>(null)
   const reasonRef = useRef<HTMLSelectElement>(null)
   const noteRef = useRef<HTMLTextAreaElement>(null)
-  const unitCostRef = useRef<HTMLInputElement>(null)
   const submitRef = useRef<HTMLButtonElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
   const prefix = useId()
@@ -131,9 +124,7 @@ export function MaterialMovementDialog({
         ? unitRef
         : errors.reason
           ? reasonRef
-          : errors.note
-            ? noteRef
-            : unitCostRef
+          : noteRef
     target.current?.focus()
     // Só reage a uma nova recusa, não a cada alteração dos erros.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -165,7 +156,7 @@ export function MaterialMovementDialog({
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (submittingRef.current || !canAdjust) return
-    const validation = validateMaterialMovementDraft(draft, { unitOptions, canSendUnitCost })
+    const validation = validateMaterialMovementDraft(draft, { unitOptions })
     if (!validation.ok) {
       setErrors(validation.errors)
       setRejections((count) => count + 1)
@@ -227,12 +218,6 @@ export function MaterialMovementDialog({
       : null
   const previewOtherUnit =
     draft.type === 'adjustment' && quantity.ok && draft.unitCode !== material.baseUnit
-  const showUnitCost =
-    canSendUnitCost &&
-    (draft.type === 'inbound' ||
-      (draft.type === 'adjustment' &&
-        quantity.ok &&
-        acceptsUnitCost('adjustment', quantity.quantity)))
   const noteLabel =
     draft.reason === 'other' ? 'Observação (obrigatória para Outro)' : 'Observação (opcional)'
   const quantityHint = draft.type === 'adjustment' ? QUANTITY_HINTS.signed : QUANTITY_HINTS.positive
@@ -245,7 +230,6 @@ export function MaterialMovementDialog({
   const unitError = fieldError('unitCode')
   const reasonError = fieldError('reason')
   const noteError = fieldError('note')
-  const unitCostError = fieldError('unitCost')
   const describedBy = (field: string, error: string | null, hint?: string) =>
     [error ? id(`${field}-erro`) : null, hint].filter(Boolean).join(' ') || undefined
 
@@ -411,35 +395,6 @@ export function MaterialMovementDialog({
             {draft.note.length}/{NOTE_MAX_LENGTH}
           </p>
         </div>
-
-        {showUnitCost && (
-          <div className={fieldClass}>
-            <label htmlFor={id('custo')} className={labelClass}>
-              Custo unitário (R$ por {UNIT_SYMBOLS[draft.unitCode]})
-            </label>
-            <input
-              ref={unitCostRef}
-              id={id('custo')}
-              className={inputClass}
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              value={draft.unitCostText}
-              readOnly={submitting}
-              aria-invalid={unitCostError ? true : undefined}
-              aria-describedby={describedBy('custo', unitCostError, id('custo-ajuda'))}
-              onChange={(event) => update({ unitCostText: event.target.value }, ['unitCost'])}
-            />
-            {unitCostError && (
-              <p id={id('custo-erro')} className={fieldErrorClass}>
-                {unitCostError}
-              </p>
-            )}
-            <p id={id('custo-ajuda')} className={fieldHintClass}>
-              {UNIT_COST_HINT}
-            </p>
-          </div>
-        )}
 
         {message && (
           <p className={formErrorClass} role="alert">

@@ -13,7 +13,7 @@ import {
 } from '../application/testing/fakeMaterialStockGateway'
 import type { MaterialMovement } from '../domain/materialStock'
 import { MaterialMovementDialog } from './MaterialMovementDialog'
-import { STOCK_ADJUST, STOCK_COSTS } from './testing/renderMaterialStock'
+import { STOCK_ADJUST } from './testing/renderMaterialStock'
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -65,8 +65,6 @@ const quantity = () => screen.getByRole('textbox', { name: 'Quantidade' }) as HT
 const unit = () => screen.getByRole('combobox', { name: 'Unidade' }) as HTMLSelectElement
 const reason = () => screen.getByRole('combobox', { name: 'Motivo' }) as HTMLSelectElement
 const note = () => screen.getByRole('textbox', { name: /^Observação/ }) as HTMLTextAreaElement
-const unitCost = () =>
-  screen.queryByRole('textbox', { name: /^Custo unitário/ }) as HTMLInputElement | null
 const submit = () => screen.getByRole('button', { name: 'Registrar' }) as HTMLButtonElement
 
 async function fill(
@@ -77,8 +75,7 @@ async function fill(
     qty,
     why,
     obs,
-    cost,
-  }: { type?: string; unit?: string; qty?: string; why?: string; obs?: string; cost?: string },
+  }: { type?: string; unit?: string; qty?: string; why?: string; obs?: string },
 ) {
   if (type) await user.click(screen.getByRole('radio', { name: type }))
   if (unitCode) await user.selectOptions(unit(), unitCode)
@@ -88,10 +85,6 @@ async function fill(
   }
   if (why) await user.selectOptions(reason(), why)
   if (obs) await user.type(note(), obs)
-  if (cost !== undefined) {
-    await user.clear(unitCost()!)
-    if (cost) await user.type(unitCost()!, cost)
-  }
 }
 
 describe('MaterialMovementDialog — abertura', () => {
@@ -169,40 +162,10 @@ describe('MaterialMovementDialog — abertura', () => {
   })
 })
 
-describe('MaterialMovementDialog — custo unitário', () => {
-  it('sem permissão de custo o campo não existe', async () => {
+describe('MaterialMovementDialog — custo unitário (removido, ADR-027)', () => {
+  it('não há campo de custo, nem com a permissão de ajuste', async () => {
     await setup({ permissions: STOCK_ADJUST })
-    expect(unitCost()).toBeNull()
-  })
-
-  it('com permissão: visível em entrada, com rótulo por unidade escolhida; some em saída', async () => {
-    const { user } = await setup({ permissions: STOCK_COSTS })
-    expect(unitCost()).toBeTruthy()
-    expect(screen.getByRole('textbox', { name: 'Custo unitário (R$ por m)' })).toBeTruthy()
-    expect(screen.getByText('Opcional. Até seis casas decimais. Ex.: 12,345678')).toBeTruthy()
-    await fill(user, { unit: 'cm' })
-    expect(screen.getByRole('textbox', { name: 'Custo unitário (R$ por cm)' })).toBeTruthy()
-    await fill(user, { type: 'Saída' })
-    expect(unitCost()).toBeNull()
-  })
-
-  it('ajuste: só quando positivo', async () => {
-    const { user } = await setup({ permissions: STOCK_COSTS })
-    await fill(user, { type: 'Ajuste', qty: '-1' })
-    expect(unitCost()).toBeNull()
-    await fill(user, { qty: '2' })
-    expect(unitCost()).toBeTruthy()
-  })
-
-  it('envia o custo como texto exato', async () => {
-    const { user, materialStockGateway } = await setup({ permissions: STOCK_COSTS })
-    await fill(user, { qty: '2', why: 'opening_stock', cost: '12,345678' })
-    await user.click(submit())
-    await waitFor(() => expect(materialStockGateway.calls.record).toHaveLength(1))
-    expect(materialStockGateway.calls.record[0].request).toMatchObject({
-      quantity: '2',
-      unitCost: '12.345678',
-    })
+    expect(screen.queryByRole('textbox', { name: /^Custo unitário/ })).toBeNull()
   })
 })
 
@@ -224,17 +187,14 @@ describe('MaterialMovementDialog — validação', () => {
     expect(materialStockGateway.calls.record).toHaveLength(0)
   })
 
-  it('motivo, observação e custo inválidos mostram o erro do campo', async () => {
-    const { user, materialStockGateway } = await setup({ permissions: STOCK_COSTS })
+  it('motivo e observação inválidos mostram o erro do campo', async () => {
+    const { user, materialStockGateway } = await setup()
     await fill(user, { qty: '1' })
     await user.click(submit())
     expect(await screen.findByText('Selecione o motivo.')).toBeTruthy()
     await fill(user, { why: 'other' })
     await user.click(submit())
     expect(await screen.findByText('Descreva o motivo na observação.')).toBeTruthy()
-    await fill(user, { obs: 'x', cost: '1,1234567' })
-    await user.click(submit())
-    expect(await screen.findByText('Use no máximo seis casas decimais.')).toBeTruthy()
     expect(materialStockGateway.calls.record).toHaveLength(0)
   })
 
@@ -266,7 +226,6 @@ describe('MaterialMovementDialog — envio', () => {
           quantity: '150',
           reason: 'opening_stock',
           note: 'Lote 7',
-          unitCost: null,
         },
       },
     ])
@@ -292,7 +251,7 @@ describe('MaterialMovementDialog — envio', () => {
     ],
     [
       'validation',
-      'O servidor recusou os dados do movimento (unidade, quantidade, material inativo ou custo). Revise os campos.',
+      'O servidor recusou os dados do movimento (unidade, quantidade ou material inativo). Revise os campos.',
     ],
     ['forbidden', 'Você não tem permissão para esta ação.'],
     ['unauthorized', 'Não foi possível confirmar sua sessão. Envie novamente.'],

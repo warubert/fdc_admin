@@ -1,7 +1,6 @@
 // Apenas para testes: gateway de estoque de materiais configurável, com registro de chamadas.
 import { okResult } from '../../../catalog/application/testing/fakeCategoryGateway'
 import type {
-  MaterialAvailability,
   MaterialBalance,
   MaterialMovement,
   MaterialMovementRequest,
@@ -15,7 +14,6 @@ export interface FakeMaterialStockResponses {
   getBalance: Responder<[string, AbortSignal | undefined], MaterialBalance>
   listMovements: Responder<[string, PageRequest, AbortSignal | undefined], MaterialMovement[]>
   record: Responder<[string, MaterialMovementRequest, string], MaterialMovement>
-  getAvailability: Responder<[string, AbortSignal | undefined], MaterialAvailability>
 }
 
 export interface FakeMaterialStockGateway extends MaterialStockGateway {
@@ -23,7 +21,6 @@ export interface FakeMaterialStockGateway extends MaterialStockGateway {
     getBalance: { materialId: string; signal: AbortSignal | undefined }[]
     listMovements: { materialId: string; page: PageRequest; signal: AbortSignal | undefined }[]
     record: { materialId: string; request: MaterialMovementRequest; idempotencyKey: string }[]
-    getAvailability: { materialId: string; signal: AbortSignal | undefined }[]
   }
   respond<K extends keyof FakeMaterialStockResponses>(
     method: K,
@@ -50,26 +47,11 @@ export function materialMovement(overrides: Partial<MaterialMovement> = {}): Mat
   }
 }
 
-export function materialAvailability(
-  overrides: Partial<MaterialAvailability> = {},
-): MaterialAvailability {
-  return {
-    materialId: STOCK_MATERIAL_ID,
-    baseUnit: 'm',
-    onHand: '12.5',
-    reserved: '0',
-    available: '12.5',
-    reservations: [],
-    truncated: false,
-    ...overrides,
-  }
-}
-
 function run<A extends unknown[], T>(responder: Responder<A, T>, args: A) {
   return Promise.resolve(typeof responder === 'function' ? responder(...args) : responder)
 }
 
-/** Padrão: saldo 0, histórico vazio, sem reservas e registro que devolve o pedido como movimento
+/** Padrão: saldo 0, histórico vazio e registro que devolve o pedido como movimento
  * (a quantidade informada vale também na unidade-base; testes de outra unidade respondem à mão). */
 export function createFakeMaterialStockGateway(
   responses: Partial<FakeMaterialStockResponses> = {},
@@ -95,14 +77,12 @@ export function createFakeMaterialStockGateway(
         }),
       )
     },
-    getAvailability: (materialId) => okResult(materialAvailability({ materialId })),
     ...responses,
   }
   const calls: FakeMaterialStockGateway['calls'] = {
     getBalance: [],
     listMovements: [],
     record: [],
-    getAvailability: [],
   }
   return {
     calls,
@@ -120,10 +100,6 @@ export function createFakeMaterialStockGateway(
     record(materialId, request, idempotencyKey) {
       calls.record.push({ materialId, request, idempotencyKey })
       return run(current.record, [materialId, request, idempotencyKey])
-    },
-    getAvailability(materialId, signal) {
-      calls.getAvailability.push({ materialId, signal })
-      return run(current.getAvailability, [materialId, signal])
     },
   }
 }

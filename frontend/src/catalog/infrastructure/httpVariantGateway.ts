@@ -1,7 +1,8 @@
 import { createAuthorizedClient } from '../../api/client'
 import type { paths as CatalogPaths } from '../../api/generated/catalog'
 import type { CredentialStore } from '../../identity/application/ports'
-import type { CatalogConflictReason } from '../domain/category'
+import type { CatalogErrorReason } from '../domain/category'
+import { isAmount } from '../domain/money'
 import type { Variant, VariantInput, VariantOption, VariantStatus } from '../domain/variant'
 import type { Result, VariantGateway } from '../application/ports'
 import {
@@ -9,6 +10,7 @@ import {
   COMMON_ERRORS,
   created,
   errorFrom,
+  errorWithCode,
   failure,
   isRecord,
   noContent,
@@ -32,17 +34,22 @@ const ITEM = '/api/v1/admin/catalog/products/{product_id}/variants/{variant_id}'
 const ARCHIVE = '/api/v1/admin/catalog/variants/{variant_id}/archive'
 
 const STATUSES: ReadonlySet<string> = new Set<VariantStatus>(['active', 'archived'])
-const REASONS: ReadonlySet<string> = new Set<CatalogConflictReason>([
+const REASONS: ReadonlySet<CatalogErrorReason> = new Set<CatalogErrorReason>([
   'duplicate_sku',
   'duplicate_variant_combination',
+  'active_variant_needs_price',
 ])
 
 interface VariantDto {
   id: string
   product_id: string
+  name: string
   sku: string
   options: VariantOption[]
   status: VariantStatus
+  price: string | null
+  effective_price: string | null
+  stock_quantity: number
 }
 
 const isOption = (value: unknown): value is VariantOption =>
@@ -53,39 +60,43 @@ function isVariantDto(value: unknown): value is VariantDto {
     isRecord(value) &&
     typeof value.id === 'string' &&
     typeof value.product_id === 'string' &&
+    typeof value.name === 'string' &&
     typeof value.sku === 'string' &&
     Array.isArray(value.options) &&
     value.options.every(isOption) &&
     typeof value.status === 'string' &&
-    STATUSES.has(value.status)
+    STATUSES.has(value.status) &&
+    (value.price === null || isAmount(value.price)) &&
+    (value.effective_price === null || isAmount(value.effective_price)) &&
+    Number.isInteger(value.stock_quantity) &&
+    (value.stock_quantity as number) >= 0
   )
 }
 
 const toVariant = (dto: VariantDto): Variant => ({
   id: dto.id,
   productId: dto.product_id,
+  name: dto.name,
   sku: dto.sku,
   options: dto.options.map(({ name, value }) => ({ name, value })),
   status: dto.status,
+  price: dto.price,
+  effectivePrice: dto.effective_price,
+  stockQuantity: dto.stock_quantity,
 })
 
+/** Corpo completo; `price: null` faz a variante usar o preço do produto. */
 const toBody = (input: VariantInput) => ({
+  name: input.name,
   sku: input.sku,
   options: input.options.map(({ name, value }) => ({ name, value })),
+  price: input.price,
 })
-
-/** Código refinado do conflito; ausente, desconhecido ou corpo inválido → sem `reason`. */
-function conflictReason(body: unknown): CatalogConflictReason | undefined {
-  if (!isRecord(body) || !isRecord(body.error)) return undefined
-  const code = body.error.code
-  return typeof code === 'string' && REASONS.has(code) ? (code as CatalogConflictReason) : undefined
-}
 
 /** Erro de criar/editar: em `409`, só o `error.code` do corpo decide o `reason`. */
 function saveError(response: Response, body: unknown) {
   if (response.status !== 409) return errorFrom(response, SAVE_ERRORS)
-  const reason = conflictReason(body)
-  return failure(reason ? { kind: 'conflict', reason } : { kind: 'conflict' })
+  return errorWithCode(response, body, { 409: 'conflict' }, REASONS)
 }
 
 /**

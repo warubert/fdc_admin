@@ -1,15 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { sessionEnded, tenantContextReset } from '../../identity/state/events'
 import {
-  loadMaterialAvailability,
   loadMaterialBalance,
   loadMaterialMovements,
   recordMaterialMovement,
 } from '../application/materialStockThunks'
-import {
-  materialAvailability,
-  materialMovement,
-} from '../application/testing/fakeMaterialStockGateway'
+import { materialMovement } from '../application/testing/fakeMaterialStockGateway'
 import { initialMaterialStockState, materialStockSlice } from './materialStockSlice'
 
 const reducer = materialStockSlice.reducer
@@ -20,7 +16,6 @@ describe('materialStockSlice — base', () => {
     expect(initialMaterialStockState.materialId).toBeNull()
     expect(initialMaterialStockState.balance.status).toBe('idle')
     expect(initialMaterialStockState.movements.items).toEqual([])
-    expect(initialMaterialStockState.availability.status).toBe('idle')
   })
 
   it.each([
@@ -138,7 +133,6 @@ describe('materialStockSlice — saldo', () => {
     expect(state.materialId).toBe(OTHER)
     expect(state.balance).toMatchObject({ status: 'loading', data: null })
     expect(state.movements.items).toEqual([])
-    expect(state.availability.data).toBeNull()
   })
 })
 
@@ -204,7 +198,6 @@ describe('materialStockSlice — registro', () => {
         quantity: '150',
         reason: 'opening_stock' as const,
         note: null,
-        unitCost: null,
       },
     }
     state = reducer(
@@ -219,49 +212,5 @@ describe('materialStockSlice — registro', () => {
       status: 'ready',
       data: { materialId: ID, quantity: '14', unit: 'm' },
     })
-  })
-})
-
-describe('materialStockSlice — disponibilidade', () => {
-  it('loading, ready e failed, ignorando obsoletos e descartados', () => {
-    let state = reducer(undefined, loadMaterialAvailability.pending('a1', { materialId: ID }))
-    expect(state.availability).toMatchObject({ status: 'loading', requestId: 'a1' })
-    state = reducer(state, loadMaterialAvailability.pending('a2', { materialId: ID }))
-    state = reducer(
-      state,
-      loadMaterialAvailability.fulfilled(materialAvailability(), 'a1', { materialId: ID }),
-    )
-    expect(state.availability.status).toBe('loading')
-    state = reducer(
-      state,
-      loadMaterialAvailability.fulfilled(materialAvailability({ available: '-2.5' }), 'a2', {
-        materialId: ID,
-      }),
-    )
-    expect(state.availability).toMatchObject({ status: 'ready' })
-    expect(state.availability.data?.available).toBe('-2.5')
-    state = reducer(state, loadMaterialAvailability.pending('a3', { materialId: ID }))
-    state = reducer(
-      state,
-      loadMaterialAvailability.rejected(
-        null,
-        'a3',
-        { materialId: ID },
-        { kind: 'unavailable' },
-        { discarded: true },
-      ),
-    )
-    expect(state.availability.status).toBe('loading')
-    state = reducer(
-      state,
-      loadMaterialAvailability.rejected(
-        null,
-        'a3',
-        { materialId: ID },
-        { kind: 'unavailable' },
-        { discarded: false },
-      ),
-    )
-    expect(state.availability).toMatchObject({ status: 'failed', error: { kind: 'unavailable' } })
   })
 })

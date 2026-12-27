@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, screen, within } from '@testing-library/react'
+import { act, cleanup, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderWithStore } from '../../test/renderWithStore'
 import {
@@ -53,36 +53,6 @@ describe('AdminShell', () => {
     expect(Array.from(nav.querySelectorAll('a')).map((link) => link.textContent)).toEqual([
       'Visão geral',
     ])
-  })
-
-  it('a área "Custos" tem ícone próprio e leva a /custos', async () => {
-    await setup(
-      buildIdentity({
-        activeTenantId: 'tenant-a',
-        memberships: [membership({ permissions: ['costing.read'] })],
-      }),
-    )
-    const nav = screen.getByRole('navigation', { name: 'Navegação principal' })
-    const link = within(nav).getByRole('link', { name: 'Custos' })
-    expect(link.getAttribute('href')).toBe('/custos')
-    expect(link.querySelector('svg.lucide-coins')).not.toBeNull()
-    const overview = within(nav).getByRole('link', { name: 'Visão geral' })
-    expect(overview.querySelector('svg.lucide-coins')).toBeNull()
-  })
-
-  it('a área "Produção" tem ícone próprio e leva a /producao', async () => {
-    await setup(
-      buildIdentity({
-        activeTenantId: 'tenant-a',
-        memberships: [membership({ permissions: ['production.read'] })],
-      }),
-    )
-    const nav = screen.getByRole('navigation', { name: 'Navegação principal' })
-    const link = within(nav).getByRole('link', { name: 'Produção' })
-    expect(link.getAttribute('href')).toBe('/producao')
-    expect(link.querySelector('svg.lucide-factory')).not.toBeNull()
-    const overview = within(nav).getByRole('link', { name: 'Visão geral' })
-    expect(overview.querySelector('svg.lucide-factory')).toBeNull()
   })
 
   it('mostra um indicador discreto só durante a recarga da identidade', async () => {

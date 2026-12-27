@@ -1,6 +1,6 @@
 import type { RequestScope } from '../../identity/application/ports'
 import type { PageRequest, Result } from '../../catalog/application/ports'
-import type { MovementRequest, StockBalance, StockMovement } from '../domain/stock'
+import type { StockBalance, StockMovement, StockSetRequest, StockSetResult } from '../domain/stock'
 
 export type { PageRequest, Result } from '../../catalog/application/ports'
 
@@ -13,18 +13,18 @@ export interface StockGateway {
     page: PageRequest,
     signal?: AbortSignal,
   ): Promise<Result<StockMovement[]>>
-  /** Registra o movimento com a chave de idempotência da intenção; nunca é repetido sozinho. */
-  record(
+  /** Define o saldo com a chave de idempotência da intenção; nunca é repetido sozinho. */
+  setStock(
     variantId: string,
-    request: MovementRequest,
+    request: StockSetRequest,
     idempotencyKey: string,
-  ): Promise<Result<StockMovement>>
+  ): Promise<Result<StockSetResult>>
 }
 
 export interface InventoryDeps {
   stockGateway: StockGateway
   /** O mesmo escopo da identidade: abortado na troca de loja e no fim da sessão. */
   requestScope: RequestScope
-  /** Gera a chave de idempotência de uma nova intenção de movimento (UUID). */
+  /** Gera a chave de idempotência de uma nova intenção de mutação de estoque (UUID). */
   newIdempotencyKey: () => string
 }

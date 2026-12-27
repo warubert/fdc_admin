@@ -8,7 +8,6 @@ const request: MaterialMovementRequest = {
   quantity: '150',
   reason: 'opening_stock',
   note: null,
-  unitCost: null,
 }
 
 describe('nextMaterialIntent', () => {
@@ -28,7 +27,6 @@ describe('nextMaterialIntent', () => {
     { quantity: '151' },
     { reason: 'damage' },
     { note: 'x' },
-    { unitCost: '1.5' },
   ] as const)('qualquer mudança (%o) gera chave nova', (change) => {
     const first = nextMaterialIntent(null, request, () => 'k1')
     const next = nextMaterialIntent(first, { ...request, ...change }, () => 'k2')

@@ -9,10 +9,6 @@ import {
   product,
   PRODUCT_ID,
 } from '../application/testing/fakeProductGateway'
-import {
-  createFakePriceGateway,
-  variantPrice,
-} from '../../pricing/application/testing/fakePriceGateway'
 import { createFakeVariantGateway, variant } from '../application/testing/fakeVariantGateway'
 import type { ProductStatus } from '../domain/product'
 import { ProductDetailScreen } from './ProductDetailScreen'
@@ -104,32 +100,15 @@ describe('ProductDetailScreen — somente leitura', () => {
 })
 
 describe('ProductDetailScreen — somente leitura no preço', () => {
-  it('mostra os preços, inclusive o da variante arquivada, sem ações de preço', async () => {
-    const priceGateway = createFakePriceGateway({
-      get: (variantId) =>
-        okResult(variantPrice({ variantId, amount: variantId === 'v-1' ? '129.90' : '5' })),
-    })
+  it('mostra o preço de venda das variantes, inclusive a arquivada, sem consultar outra rota', async () => {
+    const variantGateway = createFakeVariantGateway({ list: variants })
     await renderProducts(<ProductDetailScreen />, {
       permissions: READ,
       productGateway: createFakeProductGateway({ get: okResult(product({ status: 'active' })) }),
-      variantGateway: createFakeVariantGateway({ list: variants }),
-      priceGateway,
+      variantGateway,
     })
-    expect(await screen.findByText('R$ 129,90')).toBeTruthy()
-    expect(await screen.findByText('R$ 5,00')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /(Definir|Alterar) preço/ })).toBeNull()
-  })
-
-  it('com escrita, só a variante ativa tem ação de preço', async () => {
-    const priceGateway = createFakePriceGateway({
-      get: (variantId) => okResult(variantPrice({ variantId, amount: '5' })),
-    })
-    await renderProducts(<ProductDetailScreen />, {
-      variantGateway: createFakeVariantGateway({ list: variants }),
-      priceGateway,
-    })
-    expect(await screen.findByRole('button', { name: 'Alterar preço de CAM-AZUL-M' })).toBeTruthy()
-    await screen.findAllByText('R$ 5,00')
-    expect(screen.queryByRole('button', { name: 'Alterar preço de CAM-OLD' })).toBeNull()
+    expect(await screen.findAllByText('R$ 129,90')).not.toHaveLength(0)
+    expect(screen.queryByRole('button', { name: /preço/i })).toBeNull()
+    expect(variantGateway.calls.list).toHaveLength(1)
   })
 })

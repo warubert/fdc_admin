@@ -57,6 +57,9 @@ async function setup(
 }
 
 const skuInput = () => screen.getByRole('textbox', { name: /SKU/ }) as HTMLInputElement
+const nameInput = () => screen.getByRole('textbox', { name: /^Nome/ }) as HTMLInputElement
+const priceInput = () =>
+  screen.getByRole('textbox', { name: 'Preço próprio (R$)' }) as HTMLInputElement
 const optionName = (n: number) =>
   screen.getByRole('combobox', { name: `Nome da opção ${n}` }) as HTMLInputElement
 const optionValue = (n: number) =>
@@ -64,8 +67,16 @@ const optionValue = (n: number) =>
 const addOption = () => screen.getByRole('button', { name: 'Adicionar opção' })
 const submit = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement
 
-async function fillCreate(user: Awaited<ReturnType<typeof setup>>['user']) {
-  await user.type(skuInput(), 'cam-azul-m')
+type User = Awaited<ReturnType<typeof setup>>['user']
+
+/** Campos obrigatórios da variante: nome e SKU. */
+async function fillRequired(user: User, sku = 'x') {
+  await user.type(nameInput(), 'Azul M')
+  await user.type(skuInput(), sku)
+}
+
+async function fillCreate(user: User) {
+  await fillRequired(user, 'cam-azul-m')
   await user.click(addOption())
   await user.type(optionName(1), 'Tamanho')
   await user.type(optionValue(1), 'M')
@@ -75,10 +86,15 @@ async function fillCreate(user: Awaited<ReturnType<typeof setup>>['user']) {
 }
 
 describe('VariantFormDialog — criação', () => {
-  it('abre com foco no SKU, ajuda e zero linhas de opção', async () => {
+  it('abre com foco no nome, ajudas e zero linhas de opção', async () => {
     await setup('create')
     expect(screen.getByRole('dialog', { name: 'Nova variante' })).toBeTruthy()
-    expect(document.activeElement).toBe(skuInput())
+    expect(document.activeElement).toBe(nameInput())
+    expect(
+      screen.getByText(
+        'Opcional. Em branco, a variante usa o preço do produto. Use vírgula para os centavos. Ex.: 129,90',
+      ),
+    ).toBeTruthy()
     expect(screen.getByText('Obrigatório. Será salvo em maiúsculas.')).toBeTruthy()
     expect(
       screen.getByText(
@@ -97,7 +113,9 @@ describe('VariantFormDialog — criação', () => {
       {
         productId: 'p1',
         input: {
+          name: 'Azul M',
           sku: 'cam-azul-m',
+          price: null,
           options: [
             { name: 'Tamanho', value: 'M' },
             { name: 'Cor', value: 'Azul' },
@@ -110,9 +128,46 @@ describe('VariantFormDialog — criação', () => {
 
   it('cria sem opções', async () => {
     const { user, variantGateway } = await setup('create')
-    await user.type(skuInput(), 'cam-unica')
+    await fillRequired(user, 'cam-unica')
     await user.click(submit('Criar variante'))
-    expect(variantGateway.calls.create[0].input).toEqual({ sku: 'cam-unica', options: [] })
+    expect(variantGateway.calls.create[0].input).toEqual({
+      name: 'Azul M',
+      sku: 'cam-unica',
+      options: [],
+      price: null,
+    })
+  })
+
+  it('envia o preço próprio no formato do contrato', async () => {
+    const { user, variantGateway } = await setup('create')
+    await fillRequired(user)
+    await user.type(priceInput(), '99,9')
+    await user.click(submit('Criar variante'))
+    expect(variantGateway.calls.create[0].input.price).toBe('99.9')
+  })
+
+  it('preço inválido bloqueia o envio com erro no campo', async () => {
+    const { user, variantGateway } = await setup('create')
+    await fillRequired(user)
+    await user.type(priceInput(), '-1')
+    await user.click(submit('Criar variante'))
+    expect(variantGateway.calls.create).toHaveLength(0)
+    expect(priceInput().getAttribute('aria-invalid')).toBe('true')
+    expect(screen.getByText('O preço não pode ser negativo.')).toBeTruthy()
+    expect(document.activeElement).toBe(priceInput())
+  })
+
+  it('409 active_variant_needs_price aponta o campo de preço', async () => {
+    const { user } = await setup('create', {
+      create: { ok: false, error: { kind: 'conflict', reason: 'active_variant_needs_price' } },
+    })
+    await fillRequired(user)
+    await user.click(submit('Criar variante'))
+    const message = await screen.findByText(
+      'O produto está ativo e não tem preço. Defina o preço desta variante ou o do produto.',
+    )
+    expect(priceInput().getAttribute('aria-describedby')).toContain(message.id)
+    await waitFor(() => expect(document.activeElement).toBe(priceInput()))
   })
 
   it('remove uma linha pelo botão rotulado', async () => {
@@ -124,7 +179,7 @@ describe('VariantFormDialog — criação', () => {
     expect(variantGateway.calls.create[0].input.options).toEqual([{ name: 'Cor', value: 'Azul' }])
   })
 
-  it('valida SKU e linhas antes do envio', async () => {
+  it('valida nome, SKU e linhas antes do envio, com foco no primeiro campo inválido', async () => {
     const { user, variantGateway } = await setup('create')
     await user.click(addOption())
     await user.click(addOption())
@@ -143,12 +198,14 @@ describe('VariantFormDialog — criação', () => {
     expect(screen.getAllByText('Nome de opção repetido.')).toHaveLength(2)
     expect(optionValue(2).getAttribute('aria-invalid')).toBe('true')
     expect(screen.getByText('Informe o valor da opção.')).toBeTruthy()
-    expect(document.activeElement).toBe(skuInput())
+    expect(nameInput().getAttribute('aria-invalid')).toBe('true')
+    expect(screen.getByText('Informe o nome.')).toBeTruthy()
+    expect(document.activeElement).toBe(nameInput())
   })
 
   it('nome vazio na linha é obrigatório', async () => {
     const { user } = await setup('create')
-    await user.type(skuInput(), 'x')
+    await fillRequired(user)
     await user.click(addOption())
     await user.type(optionValue(1), 'M')
     await user.click(submit('Criar variante'))
@@ -169,7 +226,7 @@ describe('VariantFormDialog — criação', () => {
   it('envia uma única vez enquanto aguarda a resposta', async () => {
     const pending = deferred<Result<{ id: string }>>()
     const { user, variantGateway } = await setup('create', { create: () => pending.promise })
-    await user.type(skuInput(), 'x')
+    await fillRequired(user)
     await user.click(submit('Criar variante'))
     expect(submit('Criar variante').disabled).toBe(true)
     await user.click(submit('Criar variante'))
@@ -207,7 +264,7 @@ describe('VariantFormDialog — criação', () => {
 
   it('conflito sem reason vira erro geral', async () => {
     const { user } = await setup('create', { create: conflict() })
-    await user.type(skuInput(), 'x')
+    await fillRequired(user)
     await user.click(submit('Criar variante'))
     const message = await screen.findByText(
       'Não foi possível salvar: a variante conflita com outra existente.',
@@ -249,7 +306,7 @@ describe('VariantFormDialog — criação', () => {
       },
     })
     end = () => store.dispatch(sessionEnded({ reason: 'expired' }))
-    await user.type(skuInput(), 'x')
+    await fillRequired(user)
     await user.click(submit('Criar variante'))
     await waitFor(() => expect(store.getState().session.status).toBe('anonymous'))
     expect(screen.queryByRole('alert')).toBeNull()
@@ -266,7 +323,7 @@ describe('VariantFormDialog — criação', () => {
         }),
       ),
     )
-    await user.type(skuInput(), 'x')
+    await fillRequired(user)
     await user.click(submit('Criar variante'))
     expect(await screen.findByText('Você não tem permissão para esta ação.')).toBeTruthy()
     await waitFor(() => expect(submit('Criar variante').disabled).toBe(true))
@@ -275,7 +332,7 @@ describe('VariantFormDialog — criação', () => {
 
   it('com alterações, fechar pede confirmação de descarte', async () => {
     const { user, onClose } = await setup('create')
-    await user.type(skuInput(), 'x')
+    await fillRequired(user)
     await user.click(screen.getByRole('button', { name: 'Cancelar' }))
     expect(await screen.findByRole('dialog', { name: 'Descartar alterações?' })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Descartar alterações' }))
@@ -284,10 +341,12 @@ describe('VariantFormDialog — criação', () => {
 })
 
 describe('VariantFormDialog — edição', () => {
-  it('abre com todas as opções da variante', async () => {
+  it('abre com nome, SKU, preço próprio e todas as opções da variante', async () => {
     await setup('edit')
     expect(screen.getByRole('dialog', { name: 'Editar variante' })).toBeTruthy()
+    expect(nameInput().value).toBe('Camiseta azul M')
     expect(skuInput().value).toBe('CAM-AZUL-M')
+    expect(priceInput().value).toBe('')
     expect(optionName(1).value).toBe('Tamanho')
     expect(optionValue(1).value).toBe('M')
     expect(optionName(2).value).toBe('Cor')
@@ -304,7 +363,9 @@ describe('VariantFormDialog — edição', () => {
         productId: 'p1',
         variantId: 'v1',
         input: {
+          name: 'Camiseta azul M',
           sku: 'CAM-AZUL-M',
+          price: null,
           options: [
             { name: 'Tamanho', value: 'G' },
             { name: 'Cor', value: 'Azul' },

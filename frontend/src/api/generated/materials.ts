@@ -397,6 +397,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/materials/{material_id}/unit-cost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set or clear the material unit cost by hand
+         * @description Requires materials.manage. The value is BRL per base unit with at most six decimal places and non-negative; null clears the cost. The key is mandatory: an empty body is rejected. The next purchase receipt of the material replaces a manual value.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    material_id: components["parameters"]["MaterialId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MaterialUnitCostRequest"];
+                };
+            };
+            responses: {
+                /** @description Unit cost stored (or cleared) */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["Validation"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/materials/{material_id}/conversions": {
         parameters: {
             query?: never;
@@ -707,6 +754,18 @@ export interface components {
             base_unit: "unit" | "g" | "kg" | "cm" | "m" | "ml" | "l";
             /** @enum {string} */
             status: "active" | "inactive";
+            /** @description BRL per base unit, always with six decimal places; null when the material has no cost yet (ADR-027). */
+            unit_cost: components["schemas"]["MaterialUnitCost"] | null;
+            /**
+             * Format: date-time
+             * @description When unit_cost last changed; null when unit_cost is null.
+             */
+            unit_cost_updated_at: string | null;
+        };
+        /** @description Non-negative BRL amount per base unit with at most six decimal places. */
+        MaterialUnitCost: string;
+        MaterialUnitCostRequest: {
+            unit_cost: components["schemas"]["MaterialUnitCost"] | null;
         };
         MaterialDetails: {
             material: components["schemas"]["Material"];
@@ -729,8 +788,6 @@ export interface components {
             reason: components["schemas"]["UserMovementReason"];
             /** @description Required when reason is `other`. */
             note?: string | null;
-            /** @description Optional BRL cost per `unit_code` for inbound movements and positive adjustments (ADR-018); stored per base unit. Requires inventory.costs.read in addition to inventory.stock.adjust. Omitted on an entry into a valued material means the current average cost. Rejected (422) on outbound movements and negative adjustments. Not echoed in the response. */
-            unit_cost?: string;
         };
         MaterialStockBalance: {
             /** Format: uuid */
@@ -769,10 +826,10 @@ export interface components {
             occurred_at: string;
         };
         /**
-         * @description purchase_receipt comes from Procurement; production_consumption, production_loss and production_return are recorded only by Production entries and their reversals (Cycle 21). None of them is accepted by the manual movement route (see UserMovementReason).
+         * @description purchase_receipt comes from Procurement and is not accepted by the manual movement route (see UserMovementReason). The production reasons were removed in version 2.0.0 (ADR-027).
          * @enum {string}
          */
-        MovementReason: "opening_stock" | "inventory_count" | "damage" | "loss" | "internal_use" | "return" | "other" | "purchase_receipt" | "production_consumption" | "production_loss" | "production_return";
+        MovementReason: "opening_stock" | "inventory_count" | "damage" | "loss" | "internal_use" | "return" | "other" | "purchase_receipt";
         /** @enum {string} */
         UserMovementReason: "opening_stock" | "inventory_count" | "damage" | "loss" | "internal_use" | "return" | "other";
         /**

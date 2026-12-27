@@ -1,4 +1,4 @@
-// Estoque de material: saldo, movimentos e disponibilidade. Quantidades são sempre texto decimal
+// Estoque de material: saldo e movimentos. Quantidades são sempre texto decimal
 // exato (Princípio V). Sem dependência de React, Next, Redux ou HTTP.
 import type { MovementType, ManualReason } from '../../inventory/domain/stock'
 import type { UnitCode } from '../../materials/domain/unit'
@@ -43,26 +43,4 @@ export interface MaterialMovementRequest {
   readonly quantity: string
   readonly reason: ManualReason
   readonly note: string | null
-  readonly unitCost: string | null
-}
-
-export interface MaterialReservation {
-  readonly id: string
-  /** `production_order` no contrato; outro valor é exibido como "Outra origem". */
-  readonly originKind: string
-  readonly originId: string
-  readonly quantity: string
-  readonly consumedQuantity: string
-  readonly createdAt: string
-}
-
-export interface MaterialAvailability {
-  readonly materialId: string
-  readonly baseUnit: UnitCode
-  readonly onHand: string
-  readonly reserved: string
-  /** Pode ser negativo (falta). */
-  readonly available: string
-  readonly reservations: MaterialReservation[]
-  readonly truncated: boolean
 }

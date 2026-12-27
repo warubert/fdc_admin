@@ -15,7 +15,6 @@ import {
   createFakeMaterialStockGateway,
   type FakeMaterialStockGateway,
 } from '../../../materialStock/application/testing/fakeMaterialStockGateway'
-import { createFakeValuationGateway } from '../../../valuation/application/testing/fakeValuationGateway'
 import { makeStore, type AppStore } from '../../../store/store'
 import { renderWithStore } from '../../../test/renderWithStore'
 import {
@@ -87,7 +86,6 @@ export async function renderMaterials(
     materialCategoryGateway,
     materialStockGateway,
     // Nenhuma tela de materiais pode chamar a API real de valorização (D20 da etapa 11).
-    valuationGateway: createFakeValuationGateway(),
     ...(newIdempotencyKey ? { newIdempotencyKey } : {}),
   })
   await store.dispatch(login({ email: 'pessoa@example.test', password: 'senha-de-teste' }))

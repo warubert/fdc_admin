@@ -45,7 +45,6 @@ describe('materialFieldMessage', () => {
     ['reason', 'required', 'Selecione o motivo.'],
     ['note', 'required_for_other', 'Descreva o motivo na observação.'],
     ['note', 'too_long', 'Use no máximo 500 caracteres.'],
-    ['unitCost', 'negative', 'O custo não pode ser negativo.'],
   ] as const)('%s / %s', (field, error, text) => {
     expect(materialFieldMessage(field, error as never)).toBe(text)
   })
@@ -64,7 +63,7 @@ describe('materialSaveMessage', () => {
     ],
     [
       'validation',
-      'O servidor recusou os dados do movimento (unidade, quantidade, material inativo ou custo). Revise os campos.',
+      'O servidor recusou os dados do movimento (unidade, quantidade ou material inativo). Revise os campos.',
       false,
     ],
     ['not_found', 'Este material não está mais disponível.', false],

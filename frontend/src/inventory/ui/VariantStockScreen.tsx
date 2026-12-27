@@ -31,8 +31,8 @@ import { selectIsSwitchingTenant } from '../../identity/state/selectors'
 import { AccessDenied } from '../../identity/ui/Notices'
 import { buttonClass, eyebrowClass, pageTitleClass, textLinkClass } from '../../shared/ui/styles'
 import { useAppDispatch, useAppSelector } from '../../store/hooks'
-import { ItemValuationSection } from '../../valuation/ui/ItemValuationSection'
 import { loadStockMovements, loadVariantStock } from '../application/stockThunks'
+import type { StockSetResult } from '../domain/stock'
 import { formatQuantity } from '../domain/stockFormat'
 import {
   selectCanAdjustStock,
@@ -40,12 +40,12 @@ import {
   selectStockEntry,
   selectStockMovements,
 } from '../state/stockSelectors'
-import { MovementFormDialog } from './MovementFormDialog'
 import { StockMovementsTable } from './StockMovementsTable'
+import { StockQuantityDialog } from './StockQuantityDialog'
 import {
   STOCK_FAILED,
   STOCK_LOADING,
-  STOCK_SUCCESS,
+  stockSetSuccess,
   VARIANT_UNAVAILABLE_TITLE,
 } from './stockMessages'
 import { STOCK_FAILED_CLASS, STOCK_RETRY_BUTTON_CLASS } from './stockStyles'
@@ -99,10 +99,9 @@ function VariantStockContent({ leftRef }: { leftRef: RefObject<boolean> }) {
   const [balanceReloads, setBalanceReloads] = useState(0)
   const [historyReloads, setHistoryReloads] = useState(0)
   const [relocations, setRelocations] = useState(0)
-  const [valuationReloads, setValuationReloads] = useState(0)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [status, setStatus] = useState('')
-  const registerRef = useRef<HTMLButtonElement>(null)
+  const editRef = useRef<HTMLButtonElement>(null)
   const unavailableTitleRef = useRef<HTMLHeadingElement>(null)
 
   const blocked = !validIds || switching || listRequired
@@ -155,23 +154,27 @@ function VariantStockContent({ leftRef }: { leftRef: RefObject<boolean> }) {
   const [knownBalance, setKnownBalance] = useState<number | null>(null)
   if (entry?.status === 'ready' && entry.quantity !== knownBalance) setKnownBalance(entry.quantity)
   const balanceReady = entry?.status === 'ready'
-  const canRegister = canAdjust && variant?.status === 'active' && balanceReady
+  // O backend aceita definir o estoque de qualquer variante; a permissão decide (ADR-027).
+  const canEdit = canAdjust && balanceReady
 
   // Sucesso: o saldo já veio do servidor; só o histórico é recarregado, a partir da página 1.
-  const handleRecorded = () => {
+  const handleSaved = (result: StockSetResult) => {
     setDialogOpen(false)
-    setStatus(STOCK_SUCCESS)
+    setStatus(
+      stockSetSuccess({
+        previousQuantity: result.previousQuantity,
+        quantity: result.quantity,
+        changed: result.movement !== null,
+      }),
+    )
     setPage(1)
     setHistoryReloads((count) => count + 1)
-    // O movimento muda valor e custo médio: a seção de valorização consulta de novo.
-    setValuationReloads((count) => count + 1)
   }
   // Resultado incerto: confere saldo e histórico sem fechar o diálogo.
   const handleUncertain = () => {
     setPage(1)
     setBalanceReloads((count) => count + 1)
     setHistoryReloads((count) => count + 1)
-    setValuationReloads((count) => count + 1)
   }
   const handleUnavailable = (message: string) => {
     setDialogOpen(false)
@@ -228,9 +231,9 @@ function VariantStockContent({ leftRef }: { leftRef: RefObject<boolean> }) {
             quantity={entry?.status === 'ready' ? entry.quantity : null}
             onRetry={() => void dispatch(loadVariantStock({ variantId }))}
           />
-          {canRegister && (
+          {canEdit && (
             <button
-              ref={registerRef}
+              ref={editRef}
               type="button"
               className={buttonClass({ variant: 'primary' })}
               onClick={() => {
@@ -238,7 +241,7 @@ function VariantStockContent({ leftRef }: { leftRef: RefObject<boolean> }) {
                 setDialogOpen(true)
               }}
             >
-              Registrar movimento
+              Definir quantidade
             </button>
           )}
         </div>
@@ -247,20 +250,15 @@ function VariantStockContent({ leftRef }: { leftRef: RefObject<boolean> }) {
           onNavigate={setPage}
           onRetry={() => setHistoryReloads((count) => count + 1)}
         />
-        <ItemValuationSection
-          itemKind="variant"
-          itemId={variantId}
-          reloadToken={valuationReloads}
-        />
         {dialogOpen && knownBalance !== null && (
-          <MovementFormDialog
+          <StockQuantityDialog
             variant={variant}
             balance={knownBalance}
             onClose={() => setDialogOpen(false)}
-            onRecorded={handleRecorded}
+            onSaved={handleSaved}
             onUncertain={handleUncertain}
             onUnavailable={handleUnavailable}
-            returnFocusFallback={() => registerRef.current}
+            returnFocusFallback={() => editRef.current}
           />
         )}
       </>

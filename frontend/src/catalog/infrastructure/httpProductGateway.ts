@@ -1,7 +1,8 @@
 import { createAuthorizedClient } from '../../api/client'
 import type { paths as CatalogPaths } from '../../api/generated/catalog'
 import type { CredentialStore } from '../../identity/application/ports'
-import type { Category } from '../domain/category'
+import type { CatalogErrorReason, Category } from '../domain/category'
+import { isAmount } from '../domain/money'
 import type { Product, ProductInput, ProductStatus } from '../domain/product'
 import type { ProductGateway, Result } from '../application/ports'
 import {
@@ -9,6 +10,7 @@ import {
   COMMON_ERRORS,
   created,
   errorFrom,
+  errorWithCode,
   failure,
   isRecord,
   noContent,
@@ -39,11 +41,17 @@ const ARCHIVE = '/api/v1/admin/catalog/products/{product_id}/archive'
 const CATEGORIES = '/api/v1/admin/catalog/products/{product_id}/categories'
 
 const STATUSES: ReadonlySet<string> = new Set<ProductStatus>(['draft', 'active', 'archived'])
+/** `409` de criar/editar: o preço que falta numa variante ativa; o resto é slug (`conflict`). */
+const SAVE_REASONS: ReadonlySet<CatalogErrorReason> = new Set(['active_variant_needs_price'])
+/** `422` da ativação: falta preço; o resto é falta de variante ativa. */
+const ACTIVATE_REASONS: ReadonlySet<CatalogErrorReason> = new Set(['product_needs_price'])
 
 interface ProductDto {
   id: string
   name: string
   slug: string
+  description: string | null
+  price: string | null
   status: ProductStatus
   variant_count: number
 }
@@ -54,6 +62,8 @@ function isProductDto(value: unknown): value is ProductDto {
     typeof value.id === 'string' &&
     typeof value.name === 'string' &&
     typeof value.slug === 'string' &&
+    (value.description === null || typeof value.description === 'string') &&
+    (value.price === null || isAmount(value.price)) &&
     typeof value.status === 'string' &&
     STATUSES.has(value.status) &&
     Number.isInteger(value.variant_count)
@@ -64,11 +74,19 @@ const toProduct = (dto: ProductDto): Product => ({
   id: dto.id,
   name: dto.name,
   slug: dto.slug,
+  description: dto.description,
+  price: dto.price,
   status: dto.status,
   activeVariantCount: dto.variant_count,
 })
 
-const toBody = (input: ProductInput) => ({ name: input.name, slug: input.slug })
+/** Corpo completo: o `PUT` substitui tudo, então `description` e `price` vão sempre. */
+const toBody = (input: ProductInput) => ({
+  name: input.name,
+  slug: input.slug,
+  description: input.description,
+  price: input.price,
+})
 
 const unexpected = () => failure({ kind: 'unexpected' })
 
@@ -104,20 +122,23 @@ export function createHttpProductGateway(options: HttpProductGatewayOptions): Pr
 
     create: (input) =>
       attempt(async () => {
-        const { data, response } = await client.POST(COLLECTION, { body: toBody(input) })
-        return created(data, response, CREATE_ERRORS)
+        const { data, error, response } = await client.POST(COLLECTION, { body: toBody(input) })
+        if (response.status === 201) return created(data, response, CREATE_ERRORS)
+        return errorWithCode(response, error, CREATE_ERRORS, SAVE_REASONS)
       }),
 
     update: (id, input) =>
       attempt(async () => {
-        const { response } = await client.PUT(ITEM, { ...path(id), body: toBody(input) })
-        return noContent(response, UPDATE_ERRORS)
+        const { error, response } = await client.PUT(ITEM, { ...path(id), body: toBody(input) })
+        if (response.status === 204) return noContent(response, UPDATE_ERRORS)
+        return errorWithCode(response, error, UPDATE_ERRORS, SAVE_REASONS)
       }),
 
     activate: (id) =>
       attempt(async () => {
-        const { response } = await client.POST(ACTIVATE, path(id))
-        return noContent(response, ACTIVATE_ERRORS)
+        const { error, response } = await client.POST(ACTIVATE, path(id))
+        if (response.status === 204) return noContent(response, ACTIVATE_ERRORS)
+        return errorWithCode(response, error, ACTIVATE_ERRORS, ACTIVATE_REASONS)
       }),
 
     archive: (id) =>

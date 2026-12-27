@@ -18,16 +18,8 @@ import {
 } from '../../catalog/ui/testing/renderProducts'
 import { navigationAreas } from '../../identity/domain/navigation'
 import type { Membership } from '../../identity/domain/types'
-import {
-  createFakePriceGateway,
-  variantPrice,
-} from '../../pricing/application/testing/fakePriceGateway'
 import { createFakeStockGateway } from '../application/testing/fakeStockGateway'
-import {
-  selectCanAdjustStock,
-  selectCanReadStock,
-  selectCanSendUnitCost,
-} from '../state/stockSelectors'
+import { selectCanAdjustStock, selectCanReadStock } from '../state/stockSelectors'
 import { SKU, stockVariant, VARIANT_ID } from './testing/renderStockScreen'
 import { VariantStockScreen } from './VariantStockScreen'
 
@@ -36,7 +28,6 @@ const INVENTORY_MANAGER = [
   'materials.read',
   'inventory.stock.read',
   'inventory.stock.adjust',
-  'inventory.costs.read',
   'notifications.read',
   'catalog.products.read',
 ]
@@ -45,7 +36,6 @@ const INVENTORY_MANAGER = [
 const PROCUREMENT_MANAGER = [
   'materials.read',
   'inventory.stock.adjust',
-  'inventory.costs.read',
   'procurement.orders.read',
   'procurement.orders.manage',
   'notifications.read',
@@ -77,8 +67,9 @@ const membership = (role: Membership['role'], permissions: string[]): Membership
 
 const gateways = () => ({
   productGateway: createFakeProductGateway(),
-  variantGateway: createFakeVariantGateway({ list: okResult([stockVariant()]) }),
-  priceGateway: createFakePriceGateway({ get: okResult(variantPrice({ variantId: VARIANT_ID })) }),
+  variantGateway: createFakeVariantGateway({
+    list: okResult([stockVariant({ stockQuantity: 12 })]),
+  }),
   stockGateway: createFakeStockGateway({
     getBalance: okResult({ variantId: VARIANT_ID, quantity: 12 }),
   }),
@@ -104,11 +95,10 @@ describe('navegação por perfil', () => {
 describe('permissões de estoque por perfil', () => {
   beforeEach(() => resetNavigation(navigation, { produtoId: PRODUCT_ID, varianteId: VARIANT_ID }))
 
-  it('inventory_manager lê, ajusta e informa custo', async () => {
+  it('inventory_manager lê e ajusta', async () => {
     const { store } = await renderProducts(<p>painel</p>, { permissions: INVENTORY_MANAGER })
     expect(selectCanReadStock(store.getState())).toBe(true)
     expect(selectCanAdjustStock(store.getState())).toBe(true)
-    expect(selectCanSendUnitCost(store.getState())).toBe(true)
   })
 
   it('procurement_manager: o ajuste de recebimentos não dá leitura de estoque', async () => {
@@ -138,15 +128,16 @@ describe('inventory_manager', () => {
     expect(deps.productGateway.calls.update).toHaveLength(0)
   })
 
-  it('registra movimento na página de estoque, com custo unitário', async () => {
+  it('define a quantidade na página de estoque, sem campo de custo', async () => {
     const deps = gateways()
     const { user } = await renderProducts(<VariantStockScreen />, {
       permissions: INVENTORY_MANAGER,
       ...deps,
     })
     await screen.findByRole('heading', { level: 1, name: SKU })
-    await user.click(await screen.findByRole('button', { name: 'Registrar movimento' }))
-    expect(screen.getByRole('textbox', { name: 'Custo unitário (R$)' })).toBeTruthy()
+    await user.click(await screen.findByRole('button', { name: 'Definir quantidade' }))
+    expect(screen.getByRole('textbox', { name: 'Quantidade' })).toBeTruthy()
+    expect(screen.queryByRole('textbox', { name: /Custo/ })).toBeNull()
   })
 })
 
@@ -164,7 +155,7 @@ describe('procurement_manager', () => {
     expect(deps.variantGateway.calls.list).toHaveLength(0)
     expect(deps.stockGateway.calls.getBalance).toHaveLength(0)
     expect(deps.stockGateway.calls.listMovements).toHaveLength(0)
-    expect(screen.queryByRole('button', { name: 'Registrar movimento' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Definir quantidade' })).toBeNull()
   })
 
   it('não acessa a página do produto (sem a coluna nem o link de estoque)', async () => {

@@ -7,9 +7,13 @@ import { createFakeVariantGateway } from '../../catalog/application/testing/fake
 import { resetNavigation, type ProductsNavigation } from '../../catalog/ui/testing/renderProducts'
 import { renderWithTwoStores, switchToBeta, twoStores } from '../../catalog/ui/testing/twoStores'
 import { deferred, ok } from '../../identity/application/testing/fakeIdentityGateway'
-import type { StockBalance, StockMovement } from '../domain/stock'
+import type { StockBalance, StockMovement, StockSetResult } from '../domain/stock'
 import type { Result } from '../application/ports'
-import { createFakeStockGateway, stockMovement } from '../application/testing/fakeStockGateway'
+import {
+  createFakeStockGateway,
+  stockMovement,
+  stockSetResult,
+} from '../application/testing/fakeStockGateway'
 import { READ } from '../../catalog/ui/testing/renderProducts'
 import { stockVariant, STOCK_ADJUST, VARIANT_ID } from './testing/renderStockScreen'
 import { VariantStockScreen } from './VariantStockScreen'
@@ -90,27 +94,28 @@ describe('VariantStockScreen — troca de loja', () => {
     expect(screen.queryByText('SKU-DA-ALFA')).toBeNull()
   })
 
-  it('registro em andamento durante a troca não exibe o resultado da loja anterior', async () => {
-    const record = deferred<Result<StockMovement>>()
+  it('definição em andamento durante a troca não exibe o resultado da loja anterior', async () => {
+    const pending = deferred<Result<StockSetResult>>()
     const stockGateway = createFakeStockGateway({
       getBalance: okResult({ variantId: VARIANT_ID, quantity: 5 }),
-      record: () => record.promise,
+      setStock: () => pending.promise,
     })
     const { user, store } = await render(stockGateway)
-    await user.click(await screen.findByRole('button', { name: 'Registrar movimento' }))
-    await user.type(screen.getByRole('textbox', { name: 'Quantidade' }), '3')
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Motivo' }), 'opening_stock')
-    await user.click(screen.getByRole('button', { name: 'Registrar' }))
-    await waitFor(() => expect(stockGateway.calls.record).toHaveLength(1))
+    await user.click(await screen.findByRole('button', { name: 'Definir quantidade' }))
+    const field = screen.getByRole('textbox', { name: 'Quantidade' })
+    await user.clear(field)
+    await user.type(field, '3')
+    await user.click(screen.getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(stockGateway.calls.setStock).toHaveLength(1))
 
     await switchToBeta(user)
     // O diálogo tem dados digitados: a saída da página pede confirmação de descarte.
     await user.click(await screen.findByRole('button', { name: 'Descartar alterações' }))
     await act(async () =>
-      record.resolve(okResult(stockMovement({ variantId: VARIANT_ID, balanceAfter: 8 }))),
+      pending.resolve(okResult(stockSetResult(VARIANT_ID, { quantity: 3, note: null }))),
     )
     await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith('/produtos'))
-    expect(screen.queryByText('Movimento registrado.')).toBeNull()
+    expect(screen.queryByText(/Estoque atualizado/)).toBeNull()
     expect(store.getState().stock.balances).toEqual({})
   })
 })

@@ -67,123 +67,26 @@ describe('área "Materiais"', () => {
   })
 })
 
-describe('área "Recursos"', () => {
-  it('leva a /recursos, aceita qualquer das duas leituras e vem depois de "Materiais"', () => {
-    expect(area('resources')).toEqual({
-      id: 'resources',
-      label: 'Recursos',
-      href: '/recursos',
-      anyOfPermissions: ['resources.read', 'resources.employees.read'],
-    })
-    const ids = ADMIN_AREAS.map((item) => item.id)
-    expect(ids.indexOf('resources')).toBe(ids.indexOf('materials') + 1)
-  })
-
-  it.each([['resources.read'], ['resources.employees.read'], ['resources.read', 'materials.read']])(
-    'aparece com %s',
-    (...permissions) => {
-      expect(navigationAreas(membership(permissions)).map((item) => item.id)).toContain('resources')
-    },
-  )
-
-  it('some sem nenhuma das duas permissões', () => {
-    expect(
-      navigationAreas(membership(['materials.read', 'resources.manage'])).map((item) => item.id),
-    ).not.toContain('resources')
-  })
-
-  it('fica ativa em /recursos e nas sub-rotas, sem confundir prefixos', () => {
-    const resources = area('resources')
-    for (const path of ['/recursos', '/recursos/centros', '/recursos/centros/x']) {
-      expect(isAreaActive(resources, path)).toBe(true)
-    }
-    expect(isAreaActive(resources, '/recursosx')).toBe(false)
-  })
-
-  it('as áreas existentes seguem exigindo a permissão única', () => {
-    const only = navigationAreas(membership(['resources.read'])).map((item) => item.id)
-    expect(only).toEqual(['overview', 'resources'])
-  })
-})
-
-describe('área "Custos" (anyOfPermissionSets, research R8)', () => {
-  const ids = (permissions: string[]) =>
-    navigationAreas(membership(permissions)).map((item) => item.id)
-
-  it('leva a /custos e vem depois de "Recursos"', () => {
-    expect(area('costs')).toEqual({
-      id: 'costs',
-      label: 'Custos',
-      href: '/custos',
-      anyOfPermissionSets: [['costing.read'], ['inventory.costs.read', 'inventory.stock.read']],
-    })
-    const order = ADMIN_AREAS.map((item) => item.id)
-    expect(order.indexOf('costs')).toBe(order.indexOf('resources') + 1)
-  })
-
-  it('aparece com costing.read', () => {
-    expect(ids(['costing.read'])).toContain('costs')
-  })
-
-  it('aparece com inventory.costs.read e inventory.stock.read juntas', () => {
-    expect(ids(['inventory.costs.read', 'inventory.stock.read'])).toContain('costs')
-  })
-
-  it('some só com inventory.costs.read, só com inventory.stock.read ou sem permissões', () => {
-    expect(ids(['inventory.costs.read'])).not.toContain('costs')
-    expect(ids(['inventory.stock.read'])).not.toContain('costs')
-    expect(ids([])).not.toContain('costs')
-  })
-
-  it('as outras áreas não mudam', () => {
-    const fixed = ADMIN_AREAS.filter((item) => item.id !== 'costs' && item.id !== 'production')
-    expect(fixed.map((item) => item.id)).toEqual([
+describe('áreas extintas (ADR-027)', () => {
+  it('o painel só tem visão geral, categorias, produtos e materiais', () => {
+    expect(ADMIN_AREAS.map((item) => item.id)).toEqual([
       'overview',
       'categories',
       'products',
       'materials',
-      'resources',
     ])
-    expect(fixed.every((item) => item.anyOfPermissionSets === undefined)).toBe(true)
-    expect(ids(['costing.read'])).toEqual(['overview', 'costs'])
   })
 
-  it('fica ativa em /custos e nas sub-rotas, sem confundir prefixos', () => {
-    const costs = area('costs')
-    for (const path of ['/custos', '/custos/overhead', '/custos/estoque']) {
-      expect(isAreaActive(costs, path)).toBe(true)
-    }
-    expect(isAreaActive(costs, '/custosx')).toBe(false)
-  })
-})
-
-describe('área "Produção"', () => {
-  const ids = (permissions: string[]) =>
-    navigationAreas(membership(permissions)).map((item) => item.id)
-
-  it('leva a /producao, exige production.read e vem depois de "Custos"', () => {
-    expect(area('production')).toEqual({
-      id: 'production',
-      label: 'Produção',
-      href: '/producao',
-      requiredPermission: 'production.read',
-    })
-    const order = ADMIN_AREAS.map((item) => item.id)
-    expect(order.indexOf('production')).toBe(order.indexOf('costs') + 1)
-  })
-
-  it('aparece só com production.read', () => {
-    expect(ids(['production.read'])).toEqual(['overview', 'production'])
-    expect(ids(['production.manage'])).not.toContain('production')
-    expect(ids([])).not.toContain('production')
-  })
-
-  it('fica ativa em /producao e nas sub-rotas, sem confundir prefixos', () => {
-    const production = area('production')
-    for (const path of ['/producao', '/producao/abc', '/producao/abc/entregas']) {
-      expect(isAreaActive(production, path)).toBe(true)
-    }
-    expect(isAreaActive(production, '/producaox')).toBe(false)
+  it('permissões das áreas removidas não abrem nenhuma área', () => {
+    const permissions = [
+      'resources.read',
+      'resources.employees.read',
+      'costing.read',
+      'inventory.costs.read',
+      'inventory.stock.read',
+      'production.read',
+    ]
+    expect(navigationAreas(membership(permissions)).map((item) => item.id)).toEqual(['overview'])
   })
 })
 

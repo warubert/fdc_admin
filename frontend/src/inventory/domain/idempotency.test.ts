@@ -1,13 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { nextIntent, sameRequest } from './idempotency'
-import type { MovementRequest } from './stock'
+import type { StockSetRequest } from './stock'
 
-const request = (overrides: Partial<MovementRequest> = {}): MovementRequest => ({
-  type: 'inbound',
+const request = (overrides: Partial<StockSetRequest> = {}): StockSetRequest => ({
   quantity: 10,
-  reason: 'opening_stock',
   note: null,
-  unitCost: null,
   ...overrides,
 })
 
@@ -26,11 +23,8 @@ describe('nextIntent', () => {
   })
 
   it.each([
-    ['tipo', { type: 'outbound' as const }],
     ['quantidade', { quantity: 11 }],
-    ['motivo', { reason: 'damage' as const }],
     ['observação', { note: 'x' }],
-    ['custo', { unitCost: '1.5' }],
   ])('mudança de %s gera chave nova', (_name, change) => {
     const previous = { key: 'k1', request: request() }
     const next = nextIntent(previous, request(change), () => 'k2')
@@ -43,5 +37,6 @@ describe('sameRequest', () => {
   it('compara todos os campos', () => {
     expect(sameRequest(request(), request())).toBe(true)
     expect(sameRequest(request(), request({ quantity: 9 }))).toBe(false)
+    expect(sameRequest(request(), request({ note: 'Contagem' }))).toBe(false)
   })
 })

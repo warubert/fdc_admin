@@ -52,7 +52,7 @@ const stockGateway = () =>
         variantId: VARIANT_ID,
         type: 'inbound',
         delta: 2,
-        reason: 'production_output',
+        reason: 'inventory_count',
         balanceAfter: 12,
       }),
     ]),
@@ -75,7 +75,7 @@ describe('VariantStockScreen', () => {
         within(screen.getByText('Saldo atual').parentElement!).getByText('12 un.'),
       ).toBeTruthy(),
     )
-    await screen.findByText('Entrada da produção')
+    await screen.findByText('Contagem de inventário')
     expect(screen.getAllByRole('row')).toHaveLength(3)
     expect(gateway.calls.getBalance.map((call) => call.variantId)).toEqual([VARIANT_ID])
     expect(gateway.calls.listMovements.map((call) => call.page)).toEqual([{ limit: 25, offset: 0 }])

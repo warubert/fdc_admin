@@ -1,6 +1,11 @@
 // Apenas para testes: gateway de estoque configurável por resposta, com registro de chamadas.
 import { okResult } from '../../../catalog/application/testing/fakeCategoryGateway'
-import type { MovementRequest, StockBalance, StockMovement } from '../../domain/stock'
+import type {
+  StockBalance,
+  StockMovement,
+  StockSetRequest,
+  StockSetResult,
+} from '../../domain/stock'
 import type { PageRequest, Result, StockGateway } from '../ports'
 
 type Responder<A extends unknown[], T> =
@@ -9,14 +14,14 @@ type Responder<A extends unknown[], T> =
 export interface FakeStockResponses {
   getBalance: Responder<[string, AbortSignal | undefined], StockBalance>
   listMovements: Responder<[string, PageRequest, AbortSignal | undefined], StockMovement[]>
-  record: Responder<[string, MovementRequest, string], StockMovement>
+  setStock: Responder<[string, StockSetRequest, string], StockSetResult>
 }
 
 export interface FakeStockGateway extends StockGateway {
   calls: {
     getBalance: { variantId: string; signal: AbortSignal | undefined }[]
     listMovements: { variantId: string; page: PageRequest; signal: AbortSignal | undefined }[]
-    record: { variantId: string; request: MovementRequest; idempotencyKey: string }[]
+    setStock: { variantId: string; request: StockSetRequest; idempotencyKey: string }[]
   }
   respond<K extends keyof FakeStockResponses>(method: K, responder: FakeStockResponses[K]): void
 }
@@ -39,29 +44,44 @@ function run<A extends unknown[], T>(responder: Responder<A, T>, args: A) {
   return Promise.resolve(typeof responder === 'function' ? responder(...args) : responder)
 }
 
-function movementFor(variantId: string, request: MovementRequest): StockMovement {
-  const delta = request.type === 'outbound' ? -request.quantity : request.quantity
-  return stockMovement({
+/** Resultado coerente com o pedido, partindo de saldo 0. */
+export function stockSetResult(
+  variantId: string,
+  request: StockSetRequest,
+  overrides: Partial<StockSetResult> = {},
+): StockSetResult {
+  const movement =
+    request.quantity === 0
+      ? null
+      : stockMovement({
+          variantId,
+          type: 'adjustment',
+          delta: request.quantity,
+          reason: 'inventory_count',
+          note: request.note,
+          balanceAfter: request.quantity,
+        })
+  return {
     variantId,
-    type: request.type,
-    delta,
-    reason: request.reason,
-    note: request.note,
-    balanceAfter: Math.max(0, delta),
-  })
+    previousQuantity: 0,
+    quantity: request.quantity,
+    movement,
+    replayed: false,
+    ...overrides,
+  }
 }
 
-/** Padrão: saldo 0, histórico vazio e registro coerente com o pedido. */
+/** Padrão: saldo 0, histórico vazio e definição coerente com o pedido. */
 export function createFakeStockGateway(
   responses: Partial<FakeStockResponses> = {},
 ): FakeStockGateway {
   const current: FakeStockResponses = {
     getBalance: (variantId) => okResult({ variantId, quantity: 0 }),
     listMovements: okResult([]),
-    record: (variantId, request) => okResult(movementFor(variantId, request)),
+    setStock: (variantId, request) => okResult(stockSetResult(variantId, request)),
     ...responses,
   }
-  const calls: FakeStockGateway['calls'] = { getBalance: [], listMovements: [], record: [] }
+  const calls: FakeStockGateway['calls'] = { getBalance: [], listMovements: [], setStock: [] }
 
   return {
     calls,
@@ -76,9 +96,9 @@ export function createFakeStockGateway(
       calls.listMovements.push({ variantId, page, signal })
       return run(current.listMovements, [variantId, page, signal])
     },
-    record(variantId, request, idempotencyKey) {
-      calls.record.push({ variantId, request, idempotencyKey })
-      return run(current.record, [variantId, request, idempotencyKey])
+    setStock(variantId, request, idempotencyKey) {
+      calls.setStock.push({ variantId, request, idempotencyKey })
+      return run(current.setStock, [variantId, request, idempotencyKey])
     },
   }
 }

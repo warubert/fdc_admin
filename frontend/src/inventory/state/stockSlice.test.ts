@@ -2,12 +2,8 @@ import type { UnknownAction } from '@reduxjs/toolkit'
 import { describe, expect, it } from 'vitest'
 import { loadVariantPage } from '../../catalog/application/variantThunks'
 import { sessionEnded, tenantContextReset } from '../../identity/state/events'
-import { stockMovement } from '../application/testing/fakeStockGateway'
-import {
-  loadStockMovements,
-  loadVariantStock,
-  recordStockMovement,
-} from '../application/stockThunks'
+import { stockMovement, stockSetResult } from '../application/testing/fakeStockGateway'
+import { loadStockMovements, loadVariantStock, setVariantStock } from '../application/stockThunks'
 import { initialStockState, stockSlice, type StockState } from './stockSlice'
 
 const reducer = stockSlice.reducer
@@ -77,23 +73,25 @@ describe('saldos', () => {
     expect(reduce([balanceFulfilled('r1')]).balances).toEqual({})
   })
 
-  it('recordStockMovement.fulfilled grava o saldo após o movimento', () => {
+  it('setVariantStock.fulfilled grava a quantidade confirmada pelo servidor', () => {
+    const request = { quantity: 33, note: null }
     const state = reduce([
-      recordStockMovement.fulfilled(stockMovement({ balanceAfter: 33 }), 'r9', {
+      setVariantStock.fulfilled(stockSetResult('v1', request), 'r9', {
         variantId: 'v1',
-        request: { type: 'inbound', quantity: 1, reason: 'other', note: 'x', unitCost: null },
+        request,
         idempotencyKey: 'k',
       }),
     ])
     expect(state.balances.v1).toEqual({ status: 'ready', quantity: 33, requestId: 'r9' })
   })
 
-  it('consulta anterior ao registro não sobrescreve o saldo confirmado', () => {
+  it('consulta anterior à definição não sobrescreve o saldo confirmado', () => {
+    const request = { quantity: 33, note: null }
     const state = reduce([
       balancePending('r1'),
-      recordStockMovement.fulfilled(stockMovement({ balanceAfter: 33 }), 'r9', {
+      setVariantStock.fulfilled(stockSetResult('v1', request), 'r9', {
         variantId: 'v1',
-        request: { type: 'inbound', quantity: 1, reason: 'other', note: 'x', unitCost: null },
+        request,
         idempotencyKey: 'k',
       }),
       balanceFulfilled('r1', 1),

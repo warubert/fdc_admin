@@ -197,11 +197,10 @@ const request = {
   quantity: '150',
   reason: 'opening_stock',
   note: null,
-  unitCost: null,
 } as const
 
 describe('record', () => {
-  it('envia a chave e o corpo exato, sem note nem unit_cost quando nulos', async () => {
+  it('envia a chave e o corpo exato, sem note quando nulo e nunca com unit_cost', async () => {
     const { gateway, requests } = setup(() => Response.json(movementDto, { status: 201 }))
     expect(await gateway.record(MATERIAL_ID, request, KEY)).toEqual({ ok: true, value: movement })
     expect(requests[0].method).toBe('POST')
@@ -215,16 +214,15 @@ describe('record', () => {
     })
   })
 
-  it('inclui note e unit_cost como texto exato quando presentes', async () => {
+  it('inclui a note quando presente', async () => {
     const { gateway, requests } = setup(() => Response.json(movementDto, { status: 201 }))
-    await gateway.record(MATERIAL_ID, { ...request, note: 'Lote 7', unitCost: '12.345678' }, KEY)
+    await gateway.record(MATERIAL_ID, { ...request, note: 'Lote 7' }, KEY)
     expect(await requests[0].json()).toEqual({
       movement_type: 'inbound',
       quantity: '150',
       unit_code: 'cm',
       reason: 'opening_stock',
       note: 'Lote 7',
-      unit_cost: '12.345678',
     })
   })
 
@@ -273,101 +271,5 @@ describe('record', () => {
       error: { kind: 'network' },
     })
     expect(requests).toHaveLength(1)
-  })
-})
-
-const availabilityDto = {
-  material_id: MATERIAL_ID,
-  base_unit: 'm',
-  on_hand: '12.5',
-  reserved: '15',
-  available: '-2.5',
-  reservations: [
-    {
-      id: '66666666-6666-4666-8666-666666666666',
-      origin_kind: 'production_order',
-      origin_id: '77777777-7777-4777-8777-777777777777',
-      quantity: '15.123456789',
-      consumed_quantity: '5',
-      created_at: '2026-12-18T17:05:00Z',
-    },
-  ],
-  reservations_truncated: false,
-}
-
-describe('getAvailability', () => {
-  it('consulta o contrato de estoque e mapeia totais negativos e casas livres', async () => {
-    const { gateway, requests } = setup(() => Response.json(availabilityDto))
-    expect(await gateway.getAvailability(MATERIAL_ID)).toEqual({
-      ok: true,
-      value: {
-        materialId: MATERIAL_ID,
-        baseUnit: 'm',
-        onHand: '12.5',
-        reserved: '15',
-        available: '-2.5',
-        reservations: [
-          {
-            id: '66666666-6666-4666-8666-666666666666',
-            originKind: 'production_order',
-            originId: '77777777-7777-4777-8777-777777777777',
-            quantity: '15.123456789',
-            consumedQuantity: '5',
-            createdAt: '2026-12-18T17:05:00Z',
-          },
-        ],
-        truncated: false,
-      },
-    })
-    expect(requests[0].method).toBe('GET')
-    expect(requests[0].url).toBe(`${BASE}/availability`)
-  })
-
-  const MAP: Partial<Record<number, CatalogErrorKind>> = {
-    401: 'unauthorized',
-    403: 'forbidden',
-    404: 'not_found',
-    422: 'validation',
-    503: 'unavailable',
-  }
-  it.each(CODES.map((code) => [code, MAP[code] ?? 'unexpected'] as const))(
-    '%i → %s',
-    async (code, kind) => {
-      const { gateway } = setup(status(code))
-      expect(await gateway.getAvailability(MATERIAL_ID)).toEqual({ ok: false, error: { kind } })
-    },
-  )
-
-  it.each([
-    ['material diferente', { ...availabilityDto, material_id: 'outro' }],
-    ['unidade fora do catálogo', { ...availabilityDto, base_unit: 'km' }],
-    ['total numérico', { ...availabilityDto, available: -2.5 }],
-    ['total com vírgula', { ...availabilityDto, on_hand: '1,5' }],
-    ['reservas que não são lista', { ...availabilityDto, reservations: {} }],
-    ['sem indicador de truncamento', { ...availabilityDto, reservations_truncated: undefined }],
-    [
-      'reserva com quantidade inválida',
-      {
-        ...availabilityDto,
-        reservations: [{ ...availabilityDto.reservations[0], quantity: 'abc' }],
-      },
-    ],
-  ])('200 fora do formato (%s) → unexpected', async (_name, body) => {
-    const { gateway } = setup(() => Response.json(body))
-    expect(await gateway.getAvailability(MATERIAL_ID)).toEqual(unexpected)
-  })
-
-  it('reservas truncadas e outra origem são preservadas', async () => {
-    const { gateway } = setup(() =>
-      Response.json({
-        ...availabilityDto,
-        reservations_truncated: true,
-        reservations: [{ ...availabilityDto.reservations[0], origin_kind: 'outro' }],
-      }),
-    )
-    expect(await gateway.getAvailability(MATERIAL_ID)).toMatchObject({
-      ok: true,
-      value: { truncated: true, reservations: [{ originKind: 'outro' }] },
-    })
   })
 })

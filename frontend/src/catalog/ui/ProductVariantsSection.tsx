@@ -1,22 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { selectCanSeeVariantCost } from '../../costing/state/costingSelectors'
-import { VariantCostCell } from '../../costing/ui/VariantCostCell'
-import { selectCanReadSpecifications } from '../../engineering/state/specificationSelectors'
-import { VariantSpecificationCell } from '../../engineering/ui/VariantSpecificationCell'
-import { loadVariantStock } from '../../inventory/application/stockThunks'
 import { selectCanReadStock } from '../../inventory/state/stockSelectors'
 import { VariantStockCell } from '../../inventory/ui/VariantStockCell'
-import { selectCanReadProduction } from '../../production/state/productionSelectors'
-import { VariantProductionCell } from '../../production/ui/VariantProductionCell'
 import { buttonClass } from '../../shared/ui/styles'
-import { loadVariantPrice } from '../../pricing/application/priceThunks'
-import type { Amount } from '../../pricing/domain/price'
-import { selectPriceEntries } from '../../pricing/state/priceSelectors'
-import { PRICE_SUCCESS } from '../../pricing/ui/priceMessages'
-import { PriceFormDialog } from '../../pricing/ui/PriceFormDialog'
-import { VariantPriceCell } from '../../pricing/ui/VariantPriceCell'
 import { useAppDispatch, useAppSelector } from '../../store/hooks'
 import { loadVariantPage } from '../application/variantThunks'
 import { VARIANT_PAGE_SIZE } from '../domain/productPagination'
@@ -27,7 +14,7 @@ import { ArchiveVariantDialog } from './ArchiveVariantDialog'
 import { ListPagination } from './ListPagination'
 import { VariantFormDialog, type VariantSaved } from './VariantFormDialog'
 import { VARIANT_SUCCESS, variantErrorMessage } from './variantMessages'
-import { VariantTable, type PriceAction } from './VariantTable'
+import { VariantTable } from './VariantTable'
 
 export interface ProductVariantsSectionProps {
   productId: string
@@ -44,7 +31,6 @@ type DialogState =
   | { kind: 'create' }
   | { kind: 'edit'; variant: Variant }
   | { kind: 'archive'; variant: Variant }
-  | { kind: 'price'; variant: Variant; amount: Amount | null }
   | null
 
 /** Variantes do produto aberto, paginadas (contracts/ui-routes.md → seção Variantes). */
@@ -57,11 +43,7 @@ export function ProductVariantsSection({
 }: ProductVariantsSectionProps) {
   const dispatch = useAppDispatch()
   const variants = useAppSelector(selectVariantPage)
-  const priceEntries = useAppSelector(selectPriceEntries)
   const canReadStock = useAppSelector(selectCanReadStock)
-  const canReadSpecifications = useAppSelector(selectCanReadSpecifications)
-  const canReadProduction = useAppSelector(selectCanReadProduction)
-  const canSeeCost = useAppSelector(selectCanSeeVariantCost)
   // Página pedida é estado local; o slice guarda a página carregada (research R12).
   const [page, setPage] = useState(1)
   const [reloads, setReloads] = useState(0)
@@ -85,20 +67,6 @@ export function ProductVariantsSection({
   useEffect(() => {
     void dispatch(loadVariantPage({ productId, page }))
   }, [dispatch, productId, page, reloads])
-
-  // Cada variante da página carregada tem o preço consultado em paralelo (research R7); uma falha
-  // fica isolada na própria linha.
-  const pageReady = variants.productId === productId && variants.status === 'ready'
-  useEffect(() => {
-    if (!pageReady) return
-    for (const { id } of variants.items) void dispatch(loadVariantPrice({ variantId: id }))
-  }, [dispatch, pageReady, variants.items])
-
-  // Com permissão de leitura de estoque, o saldo de cada variante é consultado do mesmo modo.
-  useEffect(() => {
-    if (!pageReady || !canReadStock) return
-    for (const { id } of variants.items) void dispatch(loadVariantStock({ variantId: id }))
-  }, [dispatch, pageReady, canReadStock, variants.items])
 
   const reloadVariants = useCallback(() => setReloads((count) => count + 1), [])
 
@@ -133,30 +101,6 @@ export function ProductVariantsSection({
     setDialog(null)
     onStatus(VARIANT_SUCCESS.archived)
     refreshAll()
-  }
-
-  const handlePriceSaved = () => {
-    setDialog(null)
-    onStatus(PRICE_SUCCESS)
-  }
-
-  // Só variante ativa, com escrita e com a situação do preço conhecida (com ou sem preço).
-  const priceAction = (variant: Variant): PriceAction | null => {
-    const entry = priceEntries[variant.id]
-    if (!canWrite || variant.status !== 'active') return null
-    if (entry?.status === 'priced') {
-      return {
-        label: 'Alterar preço',
-        onClick: () => openDialog({ kind: 'price', variant, amount: entry.amount }),
-      }
-    }
-    if (entry?.status === 'missing') {
-      return {
-        label: 'Definir preço',
-        onClick: () => openDialog({ kind: 'price', variant, amount: null }),
-      }
-    }
-    return null
   }
 
   const mine = variants.productId === productId
@@ -194,52 +138,11 @@ export function ProductVariantsSection({
           <VariantTable
             items={variants.items}
             canWrite={canWrite}
-            renderPrice={(variant) => <VariantPriceCell variantId={variant.id} sku={variant.sku} />}
             renderStock={
               canReadStock
-                ? (variant) => (
-                    <VariantStockCell
-                      productId={productId}
-                      variantId={variant.id}
-                      sku={variant.sku}
-                    />
-                  )
+                ? (variant) => <VariantStockCell productId={productId} variant={variant} />
                 : undefined
             }
-            renderSpecification={
-              canReadSpecifications
-                ? (variant) => (
-                    <VariantSpecificationCell
-                      productId={productId}
-                      variantId={variant.id}
-                      sku={variant.sku}
-                    />
-                  )
-                : undefined
-            }
-            renderCost={
-              canSeeCost
-                ? (variant) => (
-                    <VariantCostCell
-                      productId={productId}
-                      variantId={variant.id}
-                      sku={variant.sku}
-                    />
-                  )
-                : undefined
-            }
-            renderProduction={
-              canReadProduction
-                ? (variant) => (
-                    <VariantProductionCell
-                      productId={productId}
-                      variantId={variant.id}
-                      sku={variant.sku}
-                    />
-                  )
-                : undefined
-            }
-            priceAction={priceAction}
             onEdit={(variant) => openDialog({ kind: 'edit', variant })}
             onArchive={(variant) => openDialog({ kind: 'archive', variant })}
           />
@@ -279,16 +182,6 @@ export function ProductVariantsSection({
           onClose={() => setDialog(null)}
           onArchived={handleArchived}
           onRefresh={refreshAll}
-          onUnavailable={handleUnavailable}
-          returnFocusFallback={() => titleRef.current}
-        />
-      )}
-      {dialog?.kind === 'price' && (
-        <PriceFormDialog
-          variant={dialog.variant}
-          amount={dialog.amount}
-          onClose={() => setDialog(null)}
-          onSaved={handlePriceSaved}
           onUnavailable={handleUnavailable}
           returnFocusFallback={() => titleRef.current}
         />

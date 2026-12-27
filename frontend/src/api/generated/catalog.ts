@@ -51,7 +51,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["NamedCatalogItem"];
+                    "application/json": components["schemas"]["ProductInput"];
                 };
             };
             responses: {
@@ -104,6 +104,9 @@ export interface paths {
                          *       "id": "3f0c9a4e-8a52-4f63-9a4d-1f2b3c4d5e6f",
                          *       "name": "Camiseta básica",
                          *       "slug": "camiseta-basica",
+                         *       "description": "Algodão orgânico.",
+                         *       "price": "89.90",
+                         *       "currency": "BRL",
                          *       "status": "active",
                          *       "variant_count": 3
                          *     }
@@ -117,7 +120,13 @@ export interface paths {
                 503: components["responses"]["Unavailable"];
             };
         };
-        /** Update product name and optional explicit slug */
+        /**
+         * Replace product name, description and price
+         * @description Full replacement: an absent or null `description` or `price` clears it.
+         *     The slug changes only when informed. On an active product, clearing
+         *     the price is refused with 409 `active_variant_needs_price` while an
+         *     active variant has no own price.
+         */
         put: {
             parameters: {
                 query?: never;
@@ -129,7 +138,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["NamedCatalogItem"];
+                    "application/json": components["schemas"]["ProductInput"];
                 };
             };
             responses: {
@@ -143,7 +152,7 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
-                409: components["responses"]["Conflict"];
+                409: components["responses"]["PriceConflict"];
                 422: components["responses"]["Validation"];
             };
         };
@@ -163,7 +172,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Activate a product with at least one active variant */
+        /**
+         * Activate a product with at least one active, priced variant
+         * @description Requires at least one active variant (422 `validation_error`) and an
+         *     effective price on every active variant (422 `product_needs_price`).
+         */
         post: {
             parameters: {
                 query?: never;
@@ -185,7 +198,23 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
-                422: components["responses"]["Validation"];
+                /** @description Product without active variant or without price */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": {
+                         *         "code": "product_needs_price",
+                         *         "message": "Every active variant needs a price, or the product needs a price, before activation."
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -564,7 +593,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Update variant SKU and configurable options */
+        /** Replace variant name, SKU, options and own price */
         put: {
             parameters: {
                 query?: never;
@@ -642,14 +671,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/catalog/variants/{variant_id}/price": {
+    "/api/v1/admin/catalog/variants/{variant_id}/costs": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Read the current BRL price */
+        /**
+         * Read the variant cost sheet with the calculated cost and margin
+         * @description Each material line costs `quantity × unit_cost`, rounded to two
+         *     places. `materials_cost` is the rounded exact sum of the lines.
+         *     `loss_cost` is `loss_percent` of that exact sum, rounded.
+         *     `total_cost` is the sum of the rounded materials, loss, labor and
+         *     machine costs. `margin` is `effective_price − total_cost`.
+         *     `margin_percent` is `margin / effective_price × 100`, and is null when
+         *     the price is zero or absent. Rounding is half away from zero.
+         *     When any material has no unit cost, it is listed in
+         *     `materials_without_cost`, and `materials_cost`, `loss_cost`,
+         *     `total_cost`, `margin` and `margin_percent` are null.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -661,13 +702,13 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Current variant price */
+                /** @description Cost sheet and calculated cost */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["Price"];
+                        "application/json": components["schemas"]["VariantCosts"];
                     };
                 };
                 401: components["responses"]["Unauthorized"];
@@ -675,7 +716,12 @@ export interface paths {
                 404: components["responses"]["NotFound"];
             };
         };
-        /** Set the current BRL price without rounding */
+        /**
+         * Replace the variant material list and costs
+         * @description Replaces the whole sheet. The order of `materials` is kept. Every
+         *     material must belong to the tenant, otherwise the response is 404.
+         *     A variant starts with an empty list and zero costs.
+         */
         put: {
             parameters: {
                 query?: never;
@@ -687,14 +733,11 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": {
-                        /** @example 129.90 */
-                        amount: string;
-                    };
+                    "application/json": components["schemas"]["VariantCostInput"];
                 };
             };
             responses: {
-                /** @description Price saved */
+                /** @description Cost sheet replaced */
                 204: {
                     headers: {
                         [name: string]: unknown;
@@ -714,13 +757,215 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/catalog/variants/{variant_id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the variant photos in order */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    variant_id: components["parameters"]["VariantId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Photos ordered by position; the first one is the main photo */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VariantPhoto"][];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        /**
+         * Set the order of the variant photos
+         * @description `photo_ids` must list every current photo of the variant exactly
+         *     once. The first one becomes the main photo.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    variant_id: components["parameters"]["VariantId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        photo_ids: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Order saved */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["Validation"];
+            };
+        };
+        /**
+         * Upload a photo to the end of the variant list
+         * @description The body is the image file. JPEG, PNG and WebP are accepted, up to
+         *     5 MiB (5242880 bytes). The format comes from the file signature, and
+         *     the declared `Content-Type` is ignored. A variant holds at most 20
+         *     photos.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    variant_id: components["parameters"]["VariantId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "image/jpeg": unknown;
+                    "image/png": unknown;
+                    "image/webp": unknown;
+                };
+            };
+            responses: {
+                /** @description Photo stored */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VariantPhoto"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["PhotoLimitReached"];
+                422: components["responses"]["PhotoValidation"];
+                503: components["responses"]["Unavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/variants/{variant_id}/photos/{photo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download the photo content
+         * @description Returns the image bytes with the stored `Content-Type` and
+         *     `Cache-Control: private, max-age=3600`. Fetch it with the bearer token
+         *     and display it, for example, through an object URL.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    variant_id: components["parameters"]["VariantId"];
+                    photo_id: components["parameters"]["PhotoId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Image content */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/jpeg": unknown;
+                        "image/png": unknown;
+                        "image/webp": unknown;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                503: components["responses"]["Unavailable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /**
+         * Delete a photo
+         * @description Removes the photo and closes the gap in the order. The object is then
+         *     removed from storage.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    variant_id: components["parameters"]["VariantId"];
+                    photo_id: components["parameters"]["PhotoId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Photo deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        NamedCatalogItem: {
-            name: string;
-            slug?: string | null;
+        VariantPhoto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            variant_id: string;
+            /** @enum {string} */
+            content_type: "image/jpeg" | "image/png" | "image/webp";
+            size_bytes: number;
+            /** @description Position in the list; 0 is the main photo. */
+            position: number;
+            /** Format: date-time */
+            created_at: string;
         };
         CategoryInput: {
             name: string;
@@ -738,7 +983,90 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        /**
+         * @description Non-negative BRL amount; two decimal places in responses.
+         * @example 89.90
+         */
+        CatalogPrice: string;
+        /**
+         * @description Quantity of the material base unit per piece; greater than zero, at most six places and at most 1000000000.
+         * @example 1.5
+         */
+        MaterialQuantity: string;
+        /**
+         * @description Loss percentage applied to the materials, from 0 to 100 with at most two places; two places in responses.
+         * @example 10.00
+         */
+        LossPercent: string;
+        VariantCostInput: {
+            /** @description Materials used, without repetition. */
+            materials: {
+                /** Format: uuid */
+                material_id: string;
+                quantity: components["schemas"]["MaterialQuantity"];
+            }[];
+            labor_cost: components["schemas"]["CatalogPrice"];
+            machine_cost: components["schemas"]["CatalogPrice"];
+            loss_percent: components["schemas"]["LossPercent"];
+        };
+        VariantCostLine: {
+            /** Format: uuid */
+            material_id: string;
+            material_name: string | null;
+            /** @example m */
+            base_unit: string | null;
+            quantity: components["schemas"]["MaterialQuantity"];
+            /**
+             * @description Current material unit cost in BRL per base unit, six places; null when not known.
+             * @example 20.000000
+             */
+            unit_cost: string | null;
+            /**
+             * @description Line cost, two places; null when the unit cost is not known.
+             * @example 30.00
+             */
+            cost: string | null;
+        };
+        VariantCosts: {
+            /** Format: uuid */
+            variant_id: string;
+            /** @enum {string} */
+            currency: "BRL";
+            materials: components["schemas"]["VariantCostLine"][];
+            labor_cost: components["schemas"]["CatalogPrice"];
+            machine_cost: components["schemas"]["CatalogPrice"];
+            loss_percent: components["schemas"]["LossPercent"];
+            /** @example 30.70 */
+            materials_cost: string | null;
+            /** @example 3.07 */
+            loss_cost: string | null;
+            /** @example 49.27 */
+            total_cost: string | null;
+            /** @example 89.90 */
+            effective_price: string | null;
+            /**
+             * @description May be negative.
+             * @example 40.63
+             */
+            margin: string | null;
+            /** @example 45.19 */
+            margin_percent: string | null;
+            materials_without_cost: string[];
+        };
+        ProductInput: {
+            name: string;
+            /** @description Generated from the name on creation; kept on update when absent. */
+            slug?: string | null;
+            /** @description Trimmed; blank clears it. */
+            description?: string | null;
+            /** @description Product price, used by variants without own price. */
+            price?: components["schemas"]["CatalogPrice"] | null;
+        };
         VariantInput: {
+            /** @description Trimmed; required. */
+            name: string;
+            /** @description Own price that overrides the product price; absent or null uses the product price. */
+            price?: components["schemas"]["CatalogPrice"] | null;
             sku: string;
             options: {
                 name: string;
@@ -752,21 +1080,28 @@ export interface components {
             product_id: string;
             /** @enum {string} */
             status: "active" | "archived";
+            /** @description Own price, else the product price; null when neither exists. */
+            effective_price: components["schemas"]["CatalogPrice"] | null;
+            /** @constant */
+            currency: "BRL";
+            /**
+             * Format: int64
+             * @description Current balance in Inventory; 0 without movements.
+             */
+            stock_quantity: number;
         };
-        Product: components["schemas"]["NamedCatalogItem"] & {
+        Product: {
             /** Format: uuid */
             id: string;
+            name: string;
+            slug: string;
+            description: string | null;
+            price: components["schemas"]["CatalogPrice"] | null;
+            /** @constant */
+            currency: "BRL";
             /** @enum {string} */
             status: "draft" | "active" | "archived";
             variant_count: number;
-        };
-        Price: {
-            /** Format: uuid */
-            variant_id: string;
-            /** @example 129.90 */
-            amount: string;
-            /** @constant */
-            currency: "BRL";
         };
         IdResponse: {
             /** Format: uuid */
@@ -874,9 +1209,61 @@ export interface components {
          *     - `duplicate_variant_combination`: another variant of the same product
          *       has the same option combination (names and values compared
          *       case-insensitively);
+         *     - `active_variant_needs_price`: the product is active and the variant
+         *       would be active without own price while the product has no price;
          *     - `conflict`: any other conflict with the current state.
          */
         VariantConflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /**
+         * @description The change would leave an active variant of an active product without
+         *     effective price (`active_variant_needs_price`), or another conflict
+         *     with the current state (`conflict`).
+         */
+        PriceConflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "active_variant_needs_price",
+                 *         "message": "An active product cannot have an active variant without a price."
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description The variant already has 20 photos */
+        PhotoLimitReached: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "photo_limit_reached",
+                 *         "message": "The variant already has the maximum number of photos."
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /**
+         * @description The file is not a JPEG, PNG or WebP image (`unsupported_photo_type`),
+         *     exceeds 5 MiB (`photo_too_large`) or is empty (`validation_error`).
+         */
+        PhotoValidation: {
             headers: {
                 [name: string]: unknown;
             };
@@ -917,6 +1304,7 @@ export interface components {
         ProductId: string;
         CategoryId: string;
         VariantId: string;
+        PhotoId: string;
     };
     requestBodies: never;
     headers: never;

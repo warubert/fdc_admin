@@ -5,8 +5,6 @@ import {
   formatMaterialQuantity,
   formatMovementQuantity,
   materialReasonLabel,
-  reservationOriginLabel,
-  reservationRemaining,
 } from './materialStockFormat'
 
 describe('formatMaterialQuantity', () => {
@@ -47,7 +45,7 @@ describe('baseEquivalent', () => {
 })
 
 describe('materialReasonLabel', () => {
-  it('motivos manuais, de compra, da produção e desconhecido', () => {
+  it('motivos manuais, de compra e desconhecido', () => {
     expect(materialReasonLabel('opening_stock')).toBe('Estoque inicial')
     expect(materialReasonLabel('inventory_count')).toBe('Contagem de inventário')
     expect(materialReasonLabel('damage')).toBe('Avaria')
@@ -56,25 +54,7 @@ describe('materialReasonLabel', () => {
     expect(materialReasonLabel('return')).toBe('Devolução')
     expect(materialReasonLabel('other')).toBe('Outro')
     expect(materialReasonLabel('purchase_receipt')).toBe('Recebimento de compra')
-    expect(materialReasonLabel('production_consumption')).toBe('Consumo da produção')
-    expect(materialReasonLabel('production_loss')).toBe('Perda da produção')
-    expect(materialReasonLabel('production_return')).toBe('Devolução da produção')
+    expect(materialReasonLabel('production_consumption')).toBe('Outro motivo')
     expect(materialReasonLabel('algo_novo')).toBe('Outro motivo')
-  })
-})
-
-describe('reservationRemaining', () => {
-  it('quantidade menos consumida, exata', () => {
-    expect(reservationRemaining({ quantity: '15', consumedQuantity: '5' })).toBe('10')
-    expect(reservationRemaining({ quantity: '1', consumedQuantity: '0.000001' })).toBe('0.999999')
-    expect(reservationRemaining({ quantity: '1.5', consumedQuantity: '1.5' })).toBe('0')
-    expect(reservationRemaining({ quantity: '1', consumedQuantity: '2.5' })).toBe('-1.5')
-  })
-})
-
-describe('reservationOriginLabel', () => {
-  it('ordem de produção e outra origem', () => {
-    expect(reservationOriginLabel('production_order')).toBe('Ordem de produção')
-    expect(reservationOriginLabel('algo')).toBe('Outra origem')
   })
 })

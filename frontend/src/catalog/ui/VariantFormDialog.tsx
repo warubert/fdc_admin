@@ -27,12 +27,20 @@ import {
   type Variant,
   type VariantDraft,
   type VariantDraftErrors,
+  VARIANT_NAME_MAX_LENGTH,
 } from '../domain/variant'
 import { selectCanWriteProducts } from '../state/productSelectors'
 import { selectOptionNameSuggestions } from '../state/variantSelectors'
+import { PRICE_INPUT_ERRORS } from './priceMessages'
 import { variantErrorMessage, type VariantMessage } from './variantMessages'
 
+const NAME_ERRORS = {
+  required: 'Informe o nome.',
+  too_long: `Use no máximo ${VARIANT_NAME_MAX_LENGTH} caracteres.`,
+} as const
 const SKU_HINT = 'Obrigatório. Será salvo em maiúsculas.'
+const PRICE_HINT_VARIANT =
+  'Opcional. Em branco, a variante usa o preço do produto. Use vírgula para os centavos. Ex.: 129,90'
 const OPTIONS_HINT = 'Opcional. Ex.: Tamanho = M, Cor = Azul. Deixe sem opções para um item único.'
 const SKU_REQUIRED = 'Informe o SKU.'
 const ROW_ERRORS = {
@@ -42,7 +50,7 @@ const ROW_ERRORS = {
 } as const
 
 const NO_ERRORS: VariantDraftErrors = { rows: {} }
-const EMPTY_DRAFT: VariantDraft = { sku: '', options: [] }
+const EMPTY_DRAFT: VariantDraft = { name: '', sku: '', options: [], price: '' }
 
 let rowSequence = 0
 /** Chave estável de cada linha de opção; só identifica a linha na interface. */
@@ -85,7 +93,9 @@ export function VariantFormDialog(props: VariantFormDialogProps) {
   // Incrementado a cada validação recusada; o foco vai ao primeiro campo inválido após o render.
   const [rejections, setRejections] = useState(0)
   const submittingRef = useRef(false)
+  const nameRef = useRef<HTMLInputElement>(null)
   const skuRef = useRef<HTMLInputElement>(null)
+  const priceRef = useRef<HTMLInputElement>(null)
   const submitRef = useRef<HTMLButtonElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
   const formRef = useRef<HTMLFormElement>(null)
@@ -93,6 +103,11 @@ export function VariantFormDialog(props: VariantFormDialogProps) {
   const suggestions = useAppSelector(selectOptionNameSuggestions)
   const prefix = useId()
   const ids = {
+    name: `${prefix}-nome`,
+    nameError: `${prefix}-nome-erro`,
+    price: `${prefix}-preco`,
+    priceHint: `${prefix}-preco-ajuda`,
+    priceError: `${prefix}-preco-erro`,
     sku: `${prefix}-sku`,
     skuHint: `${prefix}-sku-ajuda`,
     skuError: `${prefix}-sku-erro`,
@@ -108,7 +123,11 @@ export function VariantFormDialog(props: VariantFormDialogProps) {
       ? cancelRef.current
       : message.field === 'sku'
         ? skuRef.current
-        : submitRef.current
+        : message.field === 'price'
+          ? priceRef.current
+          : message.field === 'name'
+            ? nameRef.current
+            : submitRef.current
     target?.focus()
   }, [message, canWrite])
 
@@ -194,6 +213,9 @@ export function VariantFormDialog(props: VariantFormDialogProps) {
   }
 
   const skuMessage = message?.field === 'sku' ? message : null
+  const priceMessage = message?.field === 'price' ? message : null
+  const nameError = errors.name ? NAME_ERRORS[errors.name] : null
+  const priceError = errors.price ? PRICE_INPUT_ERRORS[errors.price] : (priceMessage?.text ?? null)
   const optionsMessage = message?.field === 'options' ? message : null
   const generalMessage = message?.field === 'general' ? message : null
   const skuInvalid = errors.sku !== undefined || skuMessage !== null
@@ -205,7 +227,7 @@ export function VariantFormDialog(props: VariantFormDialogProps) {
     <Dialog
       title={editing ? 'Editar variante' : 'Nova variante'}
       onRequestClose={() => void requestClose()}
-      initialFocusRef={skuRef}
+      initialFocusRef={nameRef}
       returnFocusFallback={returnFocusFallback}
       size="lg"
     >
@@ -216,6 +238,27 @@ export function VariantFormDialog(props: VariantFormDialogProps) {
         aria-busy={submitting}
         noValidate
       >
+        <div className={fieldClass}>
+          <label htmlFor={ids.name} className={labelClass}>
+            Nome (obrigatório)
+          </label>
+          <input
+            ref={nameRef}
+            id={ids.name}
+            className={inputClass}
+            type="text"
+            autoComplete="off"
+            value={draft.name}
+            aria-invalid={nameError ? true : undefined}
+            aria-describedby={describedBy(nameError && ids.nameError)}
+            onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))}
+          />
+          {nameError && (
+            <p id={ids.nameError} className={fieldErrorClass}>
+              {nameError}
+            </p>
+          )}
+        </div>
         <div className={fieldClass}>
           <label htmlFor={ids.sku} className={labelClass}>
             SKU
@@ -238,6 +281,31 @@ export function VariantFormDialog(props: VariantFormDialogProps) {
           )}
           <p id={ids.skuHint} className={fieldHintClass}>
             {SKU_HINT}
+          </p>
+        </div>
+        <div className={fieldClass}>
+          <label htmlFor={ids.price} className={labelClass}>
+            Preço próprio (R$)
+          </label>
+          <input
+            ref={priceRef}
+            id={ids.price}
+            className={inputClass}
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            value={draft.price}
+            aria-invalid={priceError ? true : undefined}
+            aria-describedby={describedBy(priceError && ids.priceError, ids.priceHint)}
+            onChange={(event) => setDraft((current) => ({ ...current, price: event.target.value }))}
+          />
+          {priceError && (
+            <p id={ids.priceError} className={fieldErrorClass}>
+              {priceError}
+            </p>
+          )}
+          <p id={ids.priceHint} className={fieldHintClass}>
+            {PRICE_HINT_VARIANT}
           </p>
         </div>
         <fieldset

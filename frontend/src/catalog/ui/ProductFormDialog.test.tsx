@@ -29,7 +29,13 @@ vi.mock('next/navigation', () => ({
 
 afterEach(cleanup)
 
-const editing = product({ id: 'p1', name: 'Camiseta básica', slug: 'camiseta-basica' })
+const editing = product({
+  id: 'p1',
+  name: 'Camiseta básica',
+  slug: 'camiseta-basica',
+  description: 'Algodão orgânico.',
+  price: '89.90',
+})
 
 async function setup(
   mode: 'create' | 'edit',
@@ -54,6 +60,9 @@ async function setup(
 
 const nameInput = () => screen.getByRole('textbox', { name: /Nome/ }) as HTMLInputElement
 const slugInput = () => screen.getByRole('textbox', { name: /Slug/ }) as HTMLInputElement
+const descriptionInput = () =>
+  screen.getByRole('textbox', { name: /Descrição/ }) as HTMLTextAreaElement
+const priceInput = () => screen.getByRole('textbox', { name: /Preço/ }) as HTMLInputElement
 const createButton = () =>
   screen.getByRole('button', { name: 'Criar produto' }) as HTMLButtonElement
 const saveButton = () =>
@@ -83,8 +92,43 @@ describe('ProductFormDialog — criação', () => {
     })
     await user.type(nameInput(), 'Camiseta básica')
     await user.click(createButton())
-    expect(productGateway.calls.create).toEqual([{ name: 'Camiseta básica', slug: null }])
+    expect(productGateway.calls.create).toEqual([
+      { name: 'Camiseta básica', slug: null, description: null, price: null },
+    ])
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith({ kind: 'created', id: 'novo' }))
+  })
+
+  it('envia descrição e preço no formato do contrato', async () => {
+    const { user, productGateway } = await setup('create', { create: okResult({ id: 'novo' }) })
+    await user.type(nameInput(), 'Camiseta')
+    await user.type(descriptionInput(), 'Algodão')
+    await user.type(priceInput(), '1.234,5')
+    await user.click(createButton())
+    expect(productGateway.calls.create).toEqual([
+      { name: 'Camiseta', slug: null, description: 'Algodão', price: '1234.5' },
+    ])
+  })
+
+  it('preço inválido bloqueia o envio com erro no campo', async () => {
+    const { user, productGateway } = await setup('create')
+    await user.type(nameInput(), 'Camiseta')
+    await user.type(priceInput(), '10,999')
+    await user.click(createButton())
+    expect(priceInput().getAttribute('aria-invalid')).toBe('true')
+    expect(screen.getByText('Use no máximo duas casas decimais.')).toBeTruthy()
+    await waitFor(() => expect(document.activeElement).toBe(priceInput()))
+    expect(productGateway.calls.create).toHaveLength(0)
+  })
+
+  it('descrição acima de 2000 caracteres bloqueia o envio', async () => {
+    const { user, productGateway } = await setup('create')
+    await user.type(nameInput(), 'Camiseta')
+    await user.click(descriptionInput())
+    await user.paste('a'.repeat(2001))
+    await user.click(createButton())
+    expect(descriptionInput().getAttribute('aria-invalid')).toBe('true')
+    expect(screen.getByText('Use no máximo 2000 caracteres.')).toBeTruthy()
+    expect(productGateway.calls.create).toHaveLength(0)
   })
 
   it('envia uma única vez enquanto aguarda a resposta', async () => {
@@ -100,7 +144,7 @@ describe('ProductFormDialog — criação', () => {
 
   it.each([
     ['conflict', 'slug', 'Este slug já está em uso por outro produto.'],
-    ['validation', 'general', 'Não foi possível salvar. Verifique o nome e o slug.'],
+    ['validation', 'general', 'Não foi possível salvar. Verifique o nome, a descrição e o preço.'],
     [
       'unavailable',
       'general',
@@ -203,25 +247,56 @@ describe('ProductFormDialog — criação', () => {
 })
 
 describe('ProductFormDialog — edição', () => {
-  it('abre preenchido com nome e slug e a ajuda de edição', async () => {
+  it('abre preenchido com nome, slug, descrição e preço e a ajuda de edição', async () => {
     await setup('edit')
     expect(screen.getByRole('dialog', { name: 'Editar produto' })).toBeTruthy()
     expect(nameInput().value).toBe('Camiseta básica')
     expect(slugInput().value).toBe('camiseta-basica')
+    expect(descriptionInput().value).toBe('Algodão orgânico.')
+    expect(priceInput().value).toBe('89,90')
     expect(
       screen.getByText('Alterar o nome não altera o slug. Em branco, o slug atual é mantido.'),
     ).toBeTruthy()
   })
 
-  it('renomear mantém o slug: envia slug nulo', async () => {
+  it('renomear mantém o slug e reenvia descrição e preço atuais (o PUT substitui tudo)', async () => {
     const { user, productGateway, onSaved } = await setup('edit')
     await user.clear(nameInput())
     await user.type(nameInput(), 'Camiseta básica lisa')
     await user.click(saveButton())
     expect(productGateway.calls.update).toEqual([
-      { id: 'p1', input: { name: 'Camiseta básica lisa', slug: null } },
+      {
+        id: 'p1',
+        input: {
+          name: 'Camiseta básica lisa',
+          slug: null,
+          description: 'Algodão orgânico.',
+          price: '89.90',
+        },
+      },
     ])
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith({ kind: 'updated', id: 'p1' }))
+  })
+
+  it('limpar o preço envia price nulo', async () => {
+    const { user, productGateway } = await setup('edit')
+    await user.clear(priceInput())
+    await user.click(saveButton())
+    expect(productGateway.calls.update[0].input.price).toBeNull()
+  })
+
+  it('409 active_variant_needs_price aponta o campo de preço', async () => {
+    const { user } = await setup('edit', {
+      update: { ok: false, error: { kind: 'conflict', reason: 'active_variant_needs_price' } },
+    })
+    await user.clear(priceInput())
+    await user.click(saveButton())
+    const message = await screen.findByText(
+      'O produto está ativo e tem variante ativa sem preço próprio. Defina o preço do produto ou o da variante.',
+    )
+    expect(priceInput().getAttribute('aria-invalid')).toBe('true')
+    expect(priceInput().getAttribute('aria-describedby')).toContain(message.id)
+    await waitFor(() => expect(document.activeElement).toBe(priceInput()))
   })
 
   it('404 informa que o produto não está disponível', async () => {

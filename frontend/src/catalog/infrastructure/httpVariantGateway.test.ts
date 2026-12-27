@@ -12,24 +12,38 @@ const errorBody = { error: { code: 'code', message: 'mensagem do servidor' } }
 const variantDto = {
   id: VARIANT_ID,
   product_id: PRODUCT_ID,
+  name: 'Camiseta azul M',
   sku: 'CAM-AZUL-M',
   options: [
     { name: 'Tamanho', value: 'M' },
     { name: 'Cor', value: 'Azul' },
   ],
   status: 'active',
+  price: null,
+  effective_price: '89.90',
+  currency: 'BRL',
+  stock_quantity: 7,
 }
 const variant = {
   id: VARIANT_ID,
   productId: PRODUCT_ID,
+  name: 'Camiseta azul M',
   sku: 'CAM-AZUL-M',
   options: [
     { name: 'Tamanho', value: 'M' },
     { name: 'Cor', value: 'Azul' },
   ],
   status: 'active',
+  price: null,
+  effectivePrice: '89.90',
+  stockQuantity: 7,
 }
-const input = { sku: 'cam-azul-m', options: [{ name: 'Tamanho', value: 'M' }] }
+const input = {
+  name: 'Azul M',
+  sku: 'cam-azul-m',
+  options: [{ name: 'Tamanho', value: 'M' }],
+  price: null,
+}
 
 function setup(responder: Responder, onUnauthorized = vi.fn(async () => false)) {
   const requests: Request[] = []
@@ -145,6 +159,11 @@ describe('list', () => {
     ['opções ausentes', [{ ...variantDto, options: undefined }]],
     ['opção sem valor', [{ ...variantDto, options: [{ name: 'Cor' }] }]],
     ['produto ausente', [{ ...variantDto, product_id: undefined }]],
+    ['nome ausente', [{ ...variantDto, name: undefined }]],
+    ['preço numérico', [{ ...variantDto, price: 99.9 }]],
+    ['preço efetivo ausente', [{ ...variantDto, effective_price: undefined }]],
+    ['estoque não inteiro', [{ ...variantDto, stock_quantity: 1.5 }]],
+    ['estoque negativo', [{ ...variantDto, stock_quantity: -1 }]],
   ])('corpo inválido (%s) vira unexpected', async (_, body) => {
     const { gateway } = setup(() => Response.json(body))
     expect(await gateway.list(PRODUCT_ID, { limit: 25, offset: 0 })).toEqual({
@@ -171,7 +190,7 @@ describe('list', () => {
 })
 
 describe('create e update', () => {
-  it('create envia POST com SKU e todas as opções e devolve o id', async () => {
+  it('create envia POST com nome, SKU, opções e preço e devolve o id', async () => {
     const { gateway, requests } = setup(() => Response.json({ id: 'new-id' }, { status: 201 }))
     expect(await gateway.create(PRODUCT_ID, input)).toEqual({ ok: true, value: { id: 'new-id' } })
     expect(requests[0].method).toBe('POST')
@@ -181,6 +200,8 @@ describe('create e update', () => {
 
   it('update envia PUT com o conjunto completo de opções', async () => {
     const full = {
+      name: 'Azul G',
+      price: '99.90',
       sku: 'CAM-AZUL-M',
       options: [
         { name: 'Tamanho', value: 'G' },
@@ -199,8 +220,8 @@ describe('create e update', () => {
 
   it('sem opções envia lista vazia', async () => {
     const { gateway, requests } = setup(() => Response.json({ id: 'x' }, { status: 201 }))
-    await gateway.create(PRODUCT_ID, { sku: 'unica', options: [] })
-    expect(await requests[0].json()).toEqual({ sku: 'unica', options: [] })
+    await gateway.create(PRODUCT_ID, { ...input, sku: 'unica', options: [] })
+    expect(await requests[0].json()).toEqual({ ...input, sku: 'unica', options: [] })
   })
 
   const conflictCases = [
@@ -209,6 +230,7 @@ describe('create e update', () => {
       'duplicate_variant_combination',
       { kind: 'conflict', reason: 'duplicate_variant_combination' },
     ],
+    ['active_variant_needs_price', { kind: 'conflict', reason: 'active_variant_needs_price' }],
     ['conflict', { kind: 'conflict' }],
     ['outro_codigo', { kind: 'conflict' }],
   ] as const

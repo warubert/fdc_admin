@@ -16,6 +16,7 @@ import {
   type MovementType,
   type StockBalance,
   type StockMovement,
+  type StockSetResult,
 } from '../domain/stock'
 
 export interface HttpStockGatewayOptions {
@@ -28,7 +29,7 @@ export interface HttpStockGatewayOptions {
 // contracts/stock-gateway.md. `429` e qualquer status não documentado viram `unexpected`.
 const BALANCE_ERRORS: StatusMap = { ...COMMON_ERRORS, 404: 'not_found' }
 const LIST_ERRORS: StatusMap = { ...BALANCE_ERRORS, 422: 'validation' }
-const RECORD_ERRORS: StatusMap = { ...LIST_ERRORS, 409: 'conflict' }
+const SET_ERRORS: StatusMap = { ...LIST_ERRORS, 409: 'conflict' }
 
 const BALANCE = '/api/v1/admin/inventory/variants/{variant_id}/stock'
 const MOVEMENTS = '/api/v1/admin/inventory/variants/{variant_id}/movements'
@@ -82,9 +83,27 @@ function toMovement(body: unknown, variantId: string): StockMovement | null {
   }
 }
 
+/** Resultado de definir o estoque da variante pedida, ou `null` fora do contrato. */
+function toSetResult(body: unknown, variantId: string): StockSetResult | null {
+  if (!isRecord(body) || body.variant_id !== variantId) return null
+  const { previous_quantity: previous, quantity, replayed } = body
+  if (
+    !isInteger(previous) ||
+    previous < 0 ||
+    !isInteger(quantity) ||
+    quantity < 0 ||
+    typeof replayed !== 'boolean'
+  ) {
+    return null
+  }
+  const movement = body.movement === null ? null : toMovement(body.movement, variantId)
+  if (body.movement !== null && movement === null) return null
+  return { variantId, previousQuantity: previous, quantity, movement, replayed }
+}
+
 /**
  * Gateway de estoque sobre o cliente tipado autenticado. Só as consultas são repetidas após
- * renovar a sessão; o registro nunca é repetido. Nada é registrado em log (nem a chave).
+ * renovar a sessão; a definição do estoque nunca é repetida. Nada é registrado em log (nem a chave).
  */
 export function createHttpStockGateway(options: HttpStockGatewayOptions): StockGateway {
   const client = createAuthorizedClient<InventoryPaths>(options)
@@ -115,26 +134,21 @@ export function createHttpStockGateway(options: HttpStockGatewayOptions): StockG
         return { ok: true, value: items as StockMovement[] }
       }),
 
-    record: (variantId, request, idempotencyKey) =>
-      attempt(async (): Promise<Result<StockMovement>> => {
-        const { data, response } = await client.POST(MOVEMENTS, {
+    setStock: (variantId, request, idempotencyKey) =>
+      attempt(async (): Promise<Result<StockSetResult>> => {
+        const { data, response } = await client.PUT(BALANCE, {
           params: {
             path: { variant_id: variantId },
             header: { 'Idempotency-Key': idempotencyKey },
           },
           body: {
-            movement_type: request.type,
             quantity: request.quantity,
-            reason: request.reason,
             ...(request.note === null ? {} : { note: request.note }),
-            ...(request.unitCost === null ? {} : { unit_cost: request.unitCost }),
           },
         })
-        if (response.status !== 200 && response.status !== 201) {
-          return errorFrom(response, RECORD_ERRORS)
-        }
-        const movement = toMovement(data as unknown, variantId)
-        return movement ? { ok: true, value: movement } : failure({ kind: 'unexpected' })
+        if (response.status !== 200) return errorFrom(response, SET_ERRORS)
+        const result = toSetResult(data as unknown, variantId)
+        return result ? { ok: true, value: result } : failure({ kind: 'unexpected' })
       }),
   }
 }

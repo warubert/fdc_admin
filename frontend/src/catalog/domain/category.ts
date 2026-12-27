@@ -34,12 +34,18 @@ export type CatalogErrorKind =
   | 'network'
   | 'unexpected'
 
-/** Código refinado de conflito de variante (ADR-016); só aparece com `kind = 'conflict'`. */
-export type CatalogConflictReason = 'duplicate_sku' | 'duplicate_variant_combination'
+/**
+ * Código refinado do erro (`error.code`, ADR-016). Os de conflito aparecem com
+ * `kind = 'conflict'`; `product_needs_price` aparece com `kind = 'validation'` na ativação.
+ */
+export type CatalogConflictReason =
+  'duplicate_sku' | 'duplicate_variant_combination' | 'active_variant_needs_price'
+
+export type CatalogErrorReason = CatalogConflictReason | 'product_needs_price'
 
 export interface CatalogError {
   readonly kind: CatalogErrorKind
-  readonly reason?: CatalogConflictReason
+  readonly reason?: CatalogErrorReason
 }
 
 export interface CategoryDraftErrors {

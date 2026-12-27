@@ -2,17 +2,12 @@ import { createSlice, type Draft } from '@reduxjs/toolkit'
 import type { CatalogError } from '../../catalog/domain/category'
 import { sessionEnded, tenantContextReset } from '../../identity/state/events'
 import {
-  loadMaterialAvailability,
   loadMaterialBalance,
   loadMaterialMovements,
   MOVEMENTS_PAGE_SIZE,
   recordMaterialMovement,
 } from '../application/materialStockThunks'
-import type {
-  MaterialAvailability,
-  MaterialBalance,
-  MaterialMovement,
-} from '../domain/materialStock'
+import type { MaterialBalance, MaterialMovement } from '../domain/materialStock'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'failed'
 
@@ -38,7 +33,6 @@ export interface MaterialStockState {
   materialId: string | null
   balance: Loadable<MaterialBalance>
   movements: MovementsState
-  availability: Loadable<MaterialAvailability>
 }
 
 const emptyLoadable = <T>(): Loadable<T> => ({
@@ -59,7 +53,6 @@ export const initialMaterialStockState: MaterialStockState = {
     error: null,
     requestId: null,
   },
-  availability: emptyLoadable(),
 }
 
 /** Material novo na página: os dados do anterior não valem mais. */
@@ -69,7 +62,6 @@ function adopt(state: Draft<MaterialStockState>, materialId: string) {
   state.materialId = materialId
   state.balance = { ...next.balance }
   state.movements = { ...next.movements, items: [] }
-  state.availability = { ...next.availability }
 }
 
 export const materialStockSlice = createSlice({
@@ -136,25 +128,6 @@ export const materialStockSlice = createSlice({
         if (state.movements.requestId !== action.meta.requestId || action.meta.discarded) return
         state.movements.status = 'failed'
         state.movements.error = action.payload ?? { kind: 'unexpected' }
-      })
-      .addCase(loadMaterialAvailability.pending, (state, action) => {
-        adopt(state, action.meta.arg.materialId)
-        state.availability.status = 'loading'
-        state.availability.requestId = action.meta.requestId
-      })
-      .addCase(loadMaterialAvailability.fulfilled, (state, action) => {
-        if (state.availability.requestId !== action.meta.requestId) return
-        state.availability = {
-          status: 'ready',
-          data: action.payload,
-          error: null,
-          requestId: action.meta.requestId,
-        }
-      })
-      .addCase(loadMaterialAvailability.rejected, (state, action) => {
-        if (state.availability.requestId !== action.meta.requestId || action.meta.discarded) return
-        state.availability.status = 'failed'
-        state.availability.error = action.payload ?? { kind: 'unexpected' }
       })
   },
 })

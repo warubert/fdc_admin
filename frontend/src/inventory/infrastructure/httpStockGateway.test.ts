@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createCredentialStore } from '../../identity/application/credentials'
 import type { CatalogErrorKind } from '../../catalog/domain/category'
-import type { MovementRequest } from '../domain/stock'
+import type { StockSetRequest } from '../domain/stock'
 import { createHttpStockGateway } from './httpStockGateway'
 
 type Responder = (request: Request) => Response | Promise<Response>
@@ -138,7 +138,7 @@ describe('listMovements', () => {
     })
   })
 
-  it('preserva motivo desconhecido e de produção', async () => {
+  it('preserva motivo desconhecido como texto', async () => {
     const { gateway } = setup(() =>
       Response.json([
         { ...movementDto, reason: 'production_output' },
@@ -195,66 +195,86 @@ describe('listMovements', () => {
   })
 })
 
-describe('record', () => {
-  const request: MovementRequest = {
-    type: 'inbound',
-    quantity: 10,
-    reason: 'opening_stock',
-    note: null,
-    unitCost: null,
+describe('setStock', () => {
+  const request: StockSetRequest = { quantity: 25, note: null }
+  const adjustmentDto = {
+    ...movementDto,
+    movement_type: 'adjustment',
+    quantity_delta: 13,
+    reason: 'inventory_count',
+    balance_after: 25,
+  }
+  const resultDto = {
+    variant_id: VARIANT_ID,
+    previous_quantity: 12,
+    quantity: 25,
+    movement: adjustmentDto,
+    replayed: false,
   }
 
-  it('envia a chave e o corpo mínimo', async () => {
-    const { gateway, requests } = setup(() => Response.json(movementDto, { status: 201 }))
-    const result = await gateway.record(VARIANT_ID, request, KEY)
-    expect(result).toMatchObject({ ok: true, value: { id: movementDto.id, balanceAfter: 10 } })
-    expect(requests[0].method).toBe('POST')
-    expect(requests[0].url).toBe(`${BASE}/movements`)
+  it('envia PUT com a chave e o corpo mínimo e devolve o resultado', async () => {
+    const { gateway, requests } = setup(() => Response.json(resultDto))
+    const result = await gateway.setStock(VARIANT_ID, request, KEY)
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        variantId: VARIANT_ID,
+        previousQuantity: 12,
+        quantity: 25,
+        movement: expect.objectContaining({ type: 'adjustment', delta: 13, balanceAfter: 25 }),
+        replayed: false,
+      },
+    })
+    expect(requests[0].method).toBe('PUT')
+    expect(requests[0].url).toBe(`${BASE}/stock`)
     expect(requests[0].headers.get('Idempotency-Key')).toBe(KEY)
-    expect(await requests[0].json()).toEqual({
-      movement_type: 'inbound',
-      quantity: 10,
-      reason: 'opening_stock',
-    })
+    expect(await requests[0].json()).toEqual({ quantity: 25 })
   })
 
-  it('inclui observação e custo (texto exato) quando presentes', async () => {
-    const { gateway, requests } = setup(() => Response.json(movementDto, { status: 201 }))
-    await gateway.record(
-      VARIANT_ID,
-      { type: 'adjustment', quantity: -2, reason: 'other', note: 'conferi', unitCost: '12.345678' },
-      KEY,
+  it('inclui a observação quando presente e nunca envia custo', async () => {
+    const { gateway, requests } = setup(() => Response.json(resultDto))
+    await gateway.setStock(VARIANT_ID, { quantity: 25, note: 'Contagem' }, KEY)
+    expect(await requests[0].json()).toEqual({ quantity: 25, note: 'Contagem' })
+  })
+
+  it('movimento nulo: o saldo já era o informado', async () => {
+    const { gateway } = setup(() =>
+      Response.json({ ...resultDto, previous_quantity: 25, movement: null }),
     )
-    const text = await requests[0].text()
-    expect(JSON.parse(text)).toEqual({
-      movement_type: 'adjustment',
-      quantity: -2,
-      reason: 'other',
-      note: 'conferi',
-      unit_cost: '12.345678',
+    expect(await gateway.setStock(VARIANT_ID, request, KEY)).toMatchObject({
+      ok: true,
+      value: { previousQuantity: 25, quantity: 25, movement: null },
     })
-    expect(text).toContain('"unit_cost":"12.345678"')
   })
 
-  it('aceita 200 (repetição idempotente)', async () => {
-    const { gateway } = setup(() => Response.json(movementDto, { status: 200 }))
-    expect(await gateway.record(VARIANT_ID, request, KEY)).toMatchObject({ ok: true })
+  it('repetição idempotente devolve replayed', async () => {
+    const { gateway } = setup(() => Response.json({ ...resultDto, replayed: true }))
+    expect(await gateway.setStock(VARIANT_ID, request, KEY)).toMatchObject({
+      ok: true,
+      value: { replayed: true },
+    })
   })
 
   it.each([
-    ['variante diferente', { ...movementDto, variant_id: 'outra' }],
-    ['delta zero', { ...movementDto, quantity_delta: 0 }],
-    ['saldo negativo', { ...movementDto, balance_after: -3 }],
+    ['variante diferente', { ...resultDto, variant_id: 'outra' }],
+    ['quantidade negativa', { ...resultDto, quantity: -1 }],
+    ['saldo anterior não inteiro', { ...resultDto, previous_quantity: 1.5 }],
+    [
+      'movimento fora do formato',
+      { ...resultDto, movement: { ...adjustmentDto, quantity_delta: 0 } },
+    ],
+    ['sem replayed', { ...resultDto, replayed: undefined }],
     ['sem corpo', null],
-  ])('201 fora do formato (%s) → unexpected', async (_name, body) => {
-    const { gateway } = setup(() => Response.json(body, { status: 201 }))
-    expect(await gateway.record(VARIANT_ID, request, KEY)).toEqual({
+  ])('200 fora do formato (%s) → unexpected', async (_name, body) => {
+    const { gateway } = setup(() => Response.json(body))
+    expect(await gateway.setStock(VARIANT_ID, request, KEY)).toEqual({
       ok: false,
       error: { kind: 'unexpected' },
     })
   })
 
   it.each([
+    [201, 'unexpected'],
     [401, 'unauthorized'],
     [403, 'forbidden'],
     [404, 'not_found'],
@@ -265,7 +285,7 @@ describe('record', () => {
     [503, 'unavailable'],
   ])('%i → %s', async (code, kind) => {
     const { gateway } = setup(status(code))
-    expect(await gateway.record(VARIANT_ID, request, KEY)).toEqual({
+    expect(await gateway.setStock(VARIANT_ID, request, KEY)).toEqual({
       ok: false,
       error: { kind },
     })
@@ -275,16 +295,16 @@ describe('record', () => {
     const { gateway } = setup(() => {
       throw new TypeError('Failed to fetch')
     })
-    expect(await gateway.record(VARIANT_ID, request, KEY)).toEqual({
+    expect(await gateway.setStock(VARIANT_ID, request, KEY)).toEqual({
       ok: false,
       error: { kind: 'network' },
     })
   })
 
-  it('401 não gera segunda requisição do POST', async () => {
+  it('401 não gera segunda requisição do PUT', async () => {
     const onUnauthorized = vi.fn(async () => true)
     const { gateway, requests } = setup(status(401), onUnauthorized)
-    expect(await gateway.record(VARIANT_ID, request, KEY)).toEqual({
+    expect(await gateway.setStock(VARIANT_ID, request, KEY)).toEqual({
       ok: false,
       error: { kind: 'unauthorized' },
     })

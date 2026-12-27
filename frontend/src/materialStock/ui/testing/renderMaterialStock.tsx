@@ -9,7 +9,6 @@ import { MaterialStockScreen } from '../MaterialStockScreen'
 
 export const STOCK_READ = ['materials.read', 'inventory.stock.read']
 export const STOCK_ADJUST = [...STOCK_READ, 'inventory.stock.adjust']
-export const STOCK_COSTS = [...STOCK_ADJUST, 'inventory.costs.read']
 
 /** Material "Tecido algodão" em metros, com a conversão para centímetros habilitada. */
 export const withCm = () =>

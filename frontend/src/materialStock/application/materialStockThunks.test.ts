@@ -10,7 +10,6 @@ import { setupMaterialsStore } from '../../materials/application/testing/materia
 import type { MaterialMovementRequest } from '../domain/materialStock'
 import type { Result } from './ports'
 import {
-  loadMaterialAvailability,
   loadMaterialBalance,
   loadMaterialMovements,
   MOVEMENTS_PAGE_SIZE,
@@ -18,7 +17,6 @@ import {
 } from './materialStockThunks'
 import {
   createFakeMaterialStockGateway,
-  materialAvailability,
   materialMovement,
   STOCK_MATERIAL_ID as ID,
 } from './testing/fakeMaterialStockGateway'
@@ -30,7 +28,6 @@ const request: MaterialMovementRequest = {
   quantity: '150',
   reason: 'opening_stock',
   note: null,
-  unitCost: null,
 }
 
 async function switchTenantDuring<T>(
@@ -158,43 +155,6 @@ describe('recordMaterialMovement', () => {
       ),
     )
     pending.resolve(okResult(materialMovement()))
-    expect((await running).meta).toMatchObject({ requestStatus: 'rejected', discarded: true })
-  })
-})
-
-describe('loadMaterialAvailability', () => {
-  it('devolve a disponibilidade e usa o sinal do escopo', async () => {
-    const availability = materialAvailability({ available: '-2.5' })
-    const materialStockGateway = createFakeMaterialStockGateway({
-      getAvailability: okResult(availability),
-    })
-    const { store, requestScope } = await setupMaterialsStore({ materialStockGateway })
-    const result = await store.dispatch(loadMaterialAvailability({ materialId: ID }))
-    expect(result.payload).toEqual(availability)
-    expect(materialStockGateway.calls.getAvailability).toEqual([
-      { materialId: ID, signal: requestScope.signal() },
-    ])
-  })
-
-  it('503 rejeita como unavailable', async () => {
-    const materialStockGateway = createFakeMaterialStockGateway({
-      getAvailability: failResult('unavailable'),
-    })
-    const { store } = await setupMaterialsStore({ materialStockGateway })
-    const result = await store.dispatch(loadMaterialAvailability({ materialId: ID }))
-    expect(result.payload).toEqual({ kind: 'unavailable' })
-  })
-
-  it('descarta o resultado depois da troca de loja', async () => {
-    const pending = deferred<Result<ReturnType<typeof materialAvailability>>>()
-    const materialStockGateway = createFakeMaterialStockGateway({
-      getAvailability: () => pending.promise,
-    })
-    const context = await setupMaterialsStore({ materialStockGateway })
-    const running = switchTenantDuring(context, async () =>
-      context.store.dispatch(loadMaterialAvailability({ materialId: ID })),
-    )
-    pending.resolve(okResult(materialAvailability()))
     expect((await running).meta).toMatchObject({ requestStatus: 'rejected', discarded: true })
   })
 })

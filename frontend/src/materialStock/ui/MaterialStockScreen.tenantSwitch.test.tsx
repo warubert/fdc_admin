@@ -12,7 +12,6 @@ import { renderWithTwoStores, switchToBeta, twoStores } from '../../materials/ui
 import type { Result } from '../application/ports'
 import {
   createFakeMaterialStockGateway,
-  materialAvailability,
   materialMovement,
 } from '../application/testing/fakeMaterialStockGateway'
 import type { MaterialBalance, MaterialMovement } from '../domain/materialStock'
@@ -105,7 +104,6 @@ describe('MaterialStockScreen — troca de loja', () => {
     const record = deferred<Result<MaterialMovement>>()
     const stock = createFakeMaterialStockGateway({
       getBalance: okResult({ materialId: MATERIAL_ID, quantity: '5', unit: 'm' as const }),
-      getAvailability: okResult(materialAvailability()),
       record: () => record.promise,
     })
     const { user, store } = await render(stock)

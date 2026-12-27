@@ -11,11 +11,6 @@ import {
   product,
   PRODUCT_ID,
 } from '../application/testing/fakeProductGateway'
-import {
-  createFakePriceGateway,
-  variantPrice,
-} from '../../pricing/application/testing/fakePriceGateway'
-import type { VariantPrice } from '../../pricing/domain/price'
 import { createFakeVariantGateway, variant } from '../application/testing/fakeVariantGateway'
 import type { Product } from '../domain/product'
 import type { Variant } from '../domain/variant'
@@ -113,41 +108,21 @@ describe('ProductDetailScreen — troca de loja', () => {
     await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith('/produtos'))
   })
 
-  it('preço pendente da loja anterior não aparece na nova loja', async () => {
-    const pending = deferred<Result<VariantPrice>>()
+  it('formulário de variante com preço alterado pede descarte antes da troca', async () => {
     const productGateway = createFakeProductGateway({ get: okResult(alfa) })
     const variantGateway = createFakeVariantGateway({ list: okResult([variant()]) })
-    const priceGateway = createFakePriceGateway({ get: () => pending.promise })
-    const { user, store } = await renderWithTwoStores(<ProductDetailScreen />, {
-      productGateway,
-      variantGateway,
-      priceGateway,
-    })
-    await screen.findByText('CAM-AZUL-M')
-    await waitFor(() => expect(priceGateway.calls.get).toHaveLength(1))
-
-    await switchToBeta(user)
-    await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith('/produtos'))
-    await act(async () => pending.resolve(okResult(variantPrice({ amount: '99.00' }))))
-    expect(screen.queryByText('R$ 99,00')).toBeNull()
-    expect(store.getState().prices.entries).toEqual({})
-  })
-
-  it('diálogo de preço com valor alterado pede descarte antes da troca', async () => {
-    const productGateway = createFakeProductGateway({ get: okResult(alfa) })
-    const variantGateway = createFakeVariantGateway({ list: okResult([variant()]) })
-    const { user, priceGateway } = await renderWithTwoStores(<ProductDetailScreen />, {
+    const { user } = await renderWithTwoStores(<ProductDetailScreen />, {
       productGateway,
       variantGateway,
     })
-    await user.click(await screen.findByRole('button', { name: 'Definir preço de CAM-AZUL-M' }))
-    await user.type(screen.getByRole('textbox', { name: 'Preço (R$)' }), '12')
+    await user.click(await screen.findByRole('button', { name: 'Editar CAM-AZUL-M' }))
+    await user.type(screen.getByRole('textbox', { name: 'Preço próprio (R$)' }), '12')
 
     await switchToBeta(user)
     expect(await screen.findByRole('dialog', { name: 'Descartar alterações?' })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Descartar alterações' }))
     await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith('/produtos'))
     expect(screen.queryByDisplayValue('12')).toBeNull()
-    expect(priceGateway.calls.set).toHaveLength(0)
+    expect(variantGateway.calls.update).toHaveLength(0)
   })
 })

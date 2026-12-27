@@ -39,6 +39,11 @@ describe('criar e editar variante', () => {
       text: 'Outra variante deste produto já tem essas opções.',
       uncertain: false,
     })
+    expect(conflict('active_variant_needs_price')).toEqual({
+      field: 'price',
+      text: 'O produto está ativo e não tem preço. Defina o preço desta variante ou o do produto.',
+      uncertain: false,
+    })
     expect(conflict()).toEqual(
       general('Não foi possível salvar: a variante conflita com outra existente.'),
     )
@@ -46,7 +51,7 @@ describe('criar e editar variante', () => {
 
   it.each(['create', 'update'] as const)('%s: demais erros', (operation) => {
     expect(msg(operation, 'validation')).toEqual(
-      general('Não foi possível salvar. Verifique o SKU e as opções.'),
+      general('Não foi possível salvar. Verifique o nome, o SKU, o preço e as opções.'),
     )
     expect(msg(operation, 'forbidden')).toEqual(general(FORBIDDEN))
     expect(msg(operation, 'unauthorized')).toEqual(general(SESSION))
