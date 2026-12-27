@@ -5,6 +5,7 @@ import { createHttpCategoryGateway } from '../catalog/infrastructure/httpCategor
 import { createHttpProductGateway } from '../catalog/infrastructure/httpProductGateway'
 import { createHttpVariantGateway } from '../catalog/infrastructure/httpVariantGateway'
 import { createHttpVariantCostGateway } from '../catalog/infrastructure/httpVariantCostGateway'
+import { createHttpVariantPhotoGateway } from '../catalog/infrastructure/httpVariantPhotoGateway'
 import { categoriesSlice } from '../catalog/state/categoriesSlice'
 import { productsSlice } from '../catalog/state/productsSlice'
 import { variantsSlice } from '../catalog/state/variantsSlice'
@@ -68,6 +69,11 @@ export function makeStore(deps: Partial<StoreDeps> = {}) {
     productGateway: deps.productGateway ?? createHttpProductGateway(http),
     variantGateway: deps.variantGateway ?? createHttpVariantGateway(http),
     variantCostGateway: deps.variantCostGateway ?? createHttpVariantCostGateway(http),
+    variantPhotoGateway: deps.variantPhotoGateway ?? createHttpVariantPhotoGateway(http),
+    objectUrls: deps.objectUrls ?? {
+      create: (blob) => URL.createObjectURL(blob),
+      revoke: (url) => URL.revokeObjectURL(url),
+    },
     stockGateway: deps.stockGateway ?? createHttpStockGateway(http),
     materialCategoryGateway:
       deps.materialCategoryGateway ?? createHttpMaterialCategoryGateway(http),

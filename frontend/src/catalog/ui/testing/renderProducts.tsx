@@ -1,5 +1,11 @@
 // Apenas para testes: renderiza telas de produtos com loja ativa e gateways falsos.
 import {
+  createFakeObjectUrls,
+  createFakeVariantPhotoGateway,
+  type FakeObjectUrls,
+  type FakeVariantPhotoGateway,
+} from '../../application/testing/fakeVariantPhotoGateway'
+import {
   createFakeVariantCostGateway,
   type FakeVariantCostGateway,
 } from '../../application/testing/fakeVariantCostGateway'
@@ -94,6 +100,8 @@ export async function renderProducts(
     stockGateway = createFakeStockGateway(),
     variantCostGateway = createFakeVariantCostGateway(),
     materialGateway = createFakeMaterialGateway(),
+    variantPhotoGateway = createFakeVariantPhotoGateway(),
+    objectUrls = createFakeObjectUrls(),
   }: {
     permissions?: string[]
     identity?: Identity
@@ -103,6 +111,8 @@ export async function renderProducts(
     stockGateway?: FakeStockGateway
     variantCostGateway?: FakeVariantCostGateway
     materialGateway?: FakeMaterialGateway
+    variantPhotoGateway?: FakeVariantPhotoGateway
+    objectUrls?: FakeObjectUrls
   } = {},
 ) {
   const gateway = createFakeIdentityGateway({ getIdentity: ok(identity) })
@@ -114,6 +124,8 @@ export async function renderProducts(
     stockGateway,
     variantCostGateway,
     materialGateway,
+    variantPhotoGateway,
+    objectUrls,
     newIdempotencyKey: sequentialKeys(),
   })
   await store.dispatch(login({ email: 'pessoa@example.test', password: 'senha-de-teste' }))
@@ -132,5 +144,7 @@ export async function renderProducts(
     stockGateway,
     variantCostGateway,
     materialGateway,
+    variantPhotoGateway,
+    objectUrls,
   }
 }

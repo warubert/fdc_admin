@@ -19,7 +19,7 @@ import {
   TABLE_MONO_CELL_CLASS,
   TABLE_ROW_CLASS,
 } from './catalogStyles'
-import { variantCostHref } from './variantCostRoute'
+import { variantCostHref, variantPhotosHref } from './variantRoutes'
 import { VariantPriceCell } from './VariantPriceCell'
 
 export interface VariantTableProps {
@@ -61,7 +61,7 @@ export function VariantTable({
             </th>
           )}
           <th scope="col" className={TABLE_HEADER_NOWRAP_CLASS}>
-            Custos
+            Detalhes
           </th>
           <th scope="col" className={TABLE_HEADER_NOWRAP_CLASS}>
             Estado
@@ -88,14 +88,23 @@ export function VariantTable({
               </td>
               <VariantPriceCell variant={item} />
               {renderStock?.(item)}
-              <td data-label="Custos" className={TABLE_CELL_CLASS}>
-                <Link
-                  href={variantCostHref(item.productId, item.id)}
-                  className={MESSAGE_LINK_CLASS}
-                  aria-label={`Custos de ${item.sku}`}
-                >
-                  Ver custos
-                </Link>
+              <td data-label="Detalhes" className={TABLE_CELL_CLASS}>
+                <span className="flex flex-wrap gap-x-3 gap-y-1">
+                  <Link
+                    href={variantCostHref(item.productId, item.id)}
+                    className={MESSAGE_LINK_CLASS}
+                    aria-label={`Custos de ${item.sku}`}
+                  >
+                    Custos
+                  </Link>
+                  <Link
+                    href={variantPhotosHref(item.productId, item.id)}
+                    className={MESSAGE_LINK_CLASS}
+                    aria-label={`Fotos de ${item.sku}`}
+                  >
+                    Fotos
+                  </Link>
+                </span>
               </td>
               <td data-label="Estado" className={TABLE_CELL_CLASS}>
                 {variantStatusLabel(item.status)}

@@ -6,6 +6,10 @@ import { createFakeCategoryGateway } from '../../../catalog/application/testing/
 import { createFakeProductGateway } from '../../../catalog/application/testing/fakeProductGateway'
 import { createFakeVariantGateway } from '../../../catalog/application/testing/fakeVariantGateway'
 import { createFakeVariantCostGateway } from '../../../catalog/application/testing/fakeVariantCostGateway'
+import {
+  createFakeObjectUrls,
+  createFakeVariantPhotoGateway,
+} from '../../../catalog/application/testing/fakeVariantPhotoGateway'
 import { createFakeStockGateway } from '../../../inventory/application/testing/fakeStockGateway'
 import { createFakeMaterialCategoryGateway } from '../../../materials/application/testing/fakeMaterialCategoryGateway'
 import { createFakeMaterialGateway } from '../../../materials/application/testing/fakeMaterialGateway'
@@ -30,6 +34,8 @@ export function createRecordingStore(overrides: Partial<StoreDeps> = {}) {
     productGateway: createFakeProductGateway(),
     variantGateway: createFakeVariantGateway(),
     variantCostGateway: createFakeVariantCostGateway(),
+    variantPhotoGateway: createFakeVariantPhotoGateway(),
+    objectUrls: createFakeObjectUrls(),
     stockGateway: createFakeStockGateway(),
     materialCategoryGateway: createFakeMaterialCategoryGateway(),
     materialGateway: createFakeMaterialGateway(),

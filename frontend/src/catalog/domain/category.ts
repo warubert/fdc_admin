@@ -41,7 +41,10 @@ export type CatalogErrorKind =
 export type CatalogConflictReason =
   'duplicate_sku' | 'duplicate_variant_combination' | 'active_variant_needs_price'
 
-export type CatalogErrorReason = CatalogConflictReason | 'product_needs_price'
+/** Motivos das recusas de foto (`409` e `422` do envio). */
+export type PhotoErrorReason = 'photo_limit_reached' | 'unsupported_photo_type' | 'photo_too_large'
+
+export type CatalogErrorReason = CatalogConflictReason | 'product_needs_price' | PhotoErrorReason
 
 export interface CatalogError {
   readonly kind: CatalogErrorKind

@@ -1,5 +1,9 @@
 // Apenas para testes: sessão com duas lojas, dentro do shell, para a troca de loja.
 import { createFakeVariantCostGateway } from '../../application/testing/fakeVariantCostGateway'
+import {
+  createFakeObjectUrls,
+  createFakeVariantPhotoGateway,
+} from '../../application/testing/fakeVariantPhotoGateway'
 import { act, screen } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import type { ReactElement } from 'react'
@@ -88,6 +92,8 @@ export async function renderWithTwoStores(
         variantGateway,
         stockGateway,
         variantCostGateway: createFakeVariantCostGateway(),
+        variantPhotoGateway: createFakeVariantPhotoGateway(),
+        objectUrls: createFakeObjectUrls(),
         newIdempotencyKey: sequentialKeys(),
       },
     },
