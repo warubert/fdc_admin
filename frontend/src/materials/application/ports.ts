@@ -10,6 +10,7 @@ import type {
   MaterialUpdateInput,
 } from '../domain/material'
 import type { Unit, UnitCode } from '../domain/unit'
+import type { UnitCost } from '../domain/unitCost'
 
 export type { PageRequest, Result } from '../../catalog/application/ports'
 export type { MaterialCategoryInput } from '../domain/materialCategory'
@@ -36,6 +37,8 @@ export interface MaterialGateway {
   create(input: MaterialCreateInput): Promise<Result<MaterialDetails>>
   update(id: string, input: MaterialUpdateInput): Promise<Result<MaterialDetails>>
   setStatus(id: string, status: MaterialStatus): Promise<Result<MaterialDetails>>
+  /** Grava (texto exato) ou limpa (`null`) o custo unitário; o servidor responde sem corpo. */
+  setUnitCost(id: string, unitCost: UnitCost | null): Promise<Result<void>>
   /** Envia só o código da unidade; o fator é do servidor. */
   addConversion(id: string, unitCode: UnitCode): Promise<Result<Conversion>>
   removeConversion(id: string, unitCode: UnitCode): Promise<Result<void>>

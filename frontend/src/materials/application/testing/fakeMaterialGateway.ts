@@ -9,6 +9,7 @@ import type {
   MaterialUpdateInput,
 } from '../../domain/material'
 import type { Unit, UnitCode } from '../../domain/unit'
+import type { UnitCost } from '../../domain/unitCost'
 import type { MaterialGateway, MaterialPageRequest, Result } from '../ports'
 
 export { failResult, okResult }
@@ -23,6 +24,7 @@ export interface FakeMaterialResponses {
   create: Responder<[MaterialCreateInput], MaterialDetails>
   update: Responder<[string, MaterialUpdateInput], MaterialDetails>
   setStatus: Responder<[string, MaterialStatus], MaterialDetails>
+  setUnitCost: Responder<[string, UnitCost | null], void>
   addConversion: Responder<[string, UnitCode], Conversion>
   removeConversion: Responder<[string, UnitCode], void>
 }
@@ -40,6 +42,7 @@ export interface FakeMaterialGateway extends MaterialGateway {
     create: MaterialCreateInput[]
     update: { id: string; input: MaterialUpdateInput }[]
     setStatus: { id: string; status: MaterialStatus }[]
+    setUnitCost: { id: string; unitCost: UnitCost | null }[]
     addConversion: { id: string; unitCode: UnitCode }[]
     removeConversion: { id: string; unitCode: UnitCode }[]
   }
@@ -69,6 +72,8 @@ export function material(overrides: Partial<Material> = {}): Material {
     categoryName: 'Tecidos',
     baseUnit: 'm',
     status: 'active',
+    unitCost: '24.000000',
+    unitCostUpdatedAt: '2026-12-20T13:00:00Z',
     ...overrides,
   }
 }
@@ -125,6 +130,7 @@ export function createFakeMaterialGateway(
     update: (id, input) =>
       okResult(materialDetails({ id, name: input.name, categoryId: input.categoryId })),
     setStatus: (id, status) => okResult(materialDetails({ id, status })),
+    setUnitCost: okResult(undefined),
     addConversion: (_id, unitCode) => okResult(conversion({ unitCode, factorToBase: '0.010000' })),
     removeConversion: okResult(undefined),
     ...responses,
@@ -136,6 +142,7 @@ export function createFakeMaterialGateway(
     create: [],
     update: [],
     setStatus: [],
+    setUnitCost: [],
     addConversion: [],
     removeConversion: [],
   }
@@ -167,6 +174,10 @@ export function createFakeMaterialGateway(
     setStatus(id, status) {
       calls.setStatus.push({ id, status })
       return run(current.setStatus, [id, status])
+    },
+    setUnitCost(id, unitCost) {
+      calls.setUnitCost.push({ id, unitCost })
+      return run(current.setUnitCost, [id, unitCost])
     },
     addConversion(id, unitCode) {
       calls.addConversion.push({ id, unitCode })

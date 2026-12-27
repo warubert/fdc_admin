@@ -13,6 +13,7 @@ import {
   loadMaterialPage,
   loadMaterialUnits,
   removeConversion,
+  setMaterialUnitCost,
   updateMaterial,
 } from './materialThunks'
 import type { Result } from './ports'
@@ -79,12 +80,18 @@ describe('mutações', () => {
     await store.dispatch(changeMaterialStatus({ id: MATERIAL_ID, status: 'inactive' }))
     const enabled = await store.dispatch(enableConversion({ id: MATERIAL_ID, unitCode: 'cm' }))
     await store.dispatch(removeConversion({ id: MATERIAL_ID, unitCode: 'cm' }))
+    await store.dispatch(setMaterialUnitCost({ id: MATERIAL_ID, unitCost: '12.5' }))
+    await store.dispatch(setMaterialUnitCost({ id: MATERIAL_ID, unitCost: null }))
     expect(enabled.payload).toEqual(conversion({ unitCode: 'cm', factorToBase: '0.010000' }))
     expect(materialGateway.calls.create).toEqual([createInput])
     expect(materialGateway.calls.update).toEqual([{ id: MATERIAL_ID, input: updateInput }])
     expect(materialGateway.calls.setStatus).toEqual([{ id: MATERIAL_ID, status: 'inactive' }])
     expect(materialGateway.calls.addConversion).toEqual([{ id: MATERIAL_ID, unitCode: 'cm' }])
     expect(materialGateway.calls.removeConversion).toEqual([{ id: MATERIAL_ID, unitCode: 'cm' }])
+    expect(materialGateway.calls.setUnitCost).toEqual([
+      { id: MATERIAL_ID, unitCost: '12.5' },
+      { id: MATERIAL_ID, unitCost: null },
+    ])
   })
 
   it.each([
@@ -101,6 +108,10 @@ describe('mutações', () => {
     [
       'removeConversion',
       (s: Store) => s.dispatch(removeConversion({ id: MATERIAL_ID, unitCode: 'cm' })),
+    ],
+    [
+      'setUnitCost',
+      (s: Store) => s.dispatch(setMaterialUnitCost({ id: MATERIAL_ID, unitCost: '1' })),
     ],
   ] as const)('%s não repete depois de falha de rede', async (method, run) => {
     const gw = createFakeMaterialGateway({ [method]: failResult('network') })
@@ -134,6 +145,10 @@ const RUNS: Record<string, [string, Run]> = {
   removeConversion: [
     'removeConversion',
     (s) => s.dispatch(removeConversion({ id: MATERIAL_ID, unitCode: 'cm' })),
+  ],
+  setMaterialUnitCost: [
+    'setUnitCost',
+    (s) => s.dispatch(setMaterialUnitCost({ id: MATERIAL_ID, unitCost: '1' })),
   ],
 }
 

@@ -85,7 +85,6 @@ export async function renderMaterials(
     materialGateway,
     materialCategoryGateway,
     materialStockGateway,
-    // Nenhuma tela de materiais pode chamar a API real de valorização (D20 da etapa 11).
     ...(newIdempotencyKey ? { newIdempotencyKey } : {}),
   })
   await store.dispatch(login({ email: 'pessoa@example.test', password: 'senha-de-teste' }))

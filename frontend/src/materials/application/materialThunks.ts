@@ -8,6 +8,7 @@ import type {
 } from '../domain/material'
 import { MATERIAL_PAGE_SIZE, materialPageOffset } from '../domain/materialsPagination'
 import type { Unit, UnitCode } from '../domain/unit'
+import type { UnitCost } from '../domain/unitCost'
 import { createMaterialThunk, DISCARDED, settle } from './materialsThunk'
 
 // Consultas usam o sinal do escopo de requisições; mutações não recebem sinal e nunca são
@@ -111,3 +112,15 @@ export const removeConversion = createMaterialThunk<void, { id: string; unitCode
     return fulfillWithValue(undefined)
   },
 )
+
+/** Grava ou limpa o custo unitário; a resposta não tem corpo, a página recarrega o material. */
+export const setMaterialUnitCost = createMaterialThunk<
+  void,
+  { id: string; unitCost: UnitCost | null }
+>('materials/setUnitCost', async ({ id, unitCost }, tools) => {
+  const { extra, rejectWithValue, fulfillWithValue } = tools
+  const outcome = await settle(tools, () => extra.materialGateway.setUnitCost(id, unitCost))
+  if (outcome.discarded) return rejectWithValue(DISCARDED, { discarded: true })
+  if (!outcome.result.ok) return rejectWithValue(outcome.result.error, { discarded: false })
+  return fulfillWithValue(undefined)
+})

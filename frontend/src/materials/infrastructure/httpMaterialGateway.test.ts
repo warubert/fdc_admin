@@ -15,6 +15,8 @@ const materialDto = {
   category_name: 'Tecidos',
   base_unit: 'm',
   status: 'active',
+  unit_cost: '24.000000',
+  unit_cost_updated_at: '2026-12-20T13:00:00Z',
 }
 const conversionDto = { unit_code: 'cm', base_unit: 'm', factor_to_base: '0.010000' }
 const detailsDto = {
@@ -28,6 +30,8 @@ const material = {
   categoryName: 'Tecidos',
   baseUnit: 'm',
   status: 'active',
+  unitCost: '24.000000',
+  unitCostUpdatedAt: '2026-12-20T13:00:00Z',
 }
 const details = {
   material,
@@ -155,6 +159,29 @@ describe('get', () => {
     expect(requests[0].url).toBe(`${BASE}/${ID}`)
   })
 
+  it('sem custo: unit_cost e a data nulos', async () => {
+    const dto = {
+      ...detailsDto,
+      material: { ...materialDto, unit_cost: null, unit_cost_updated_at: null },
+    }
+    const result = await setup(() => Response.json(dto)).gateway.get(ID)
+    expect(result).toMatchObject({
+      ok: true,
+      value: { material: { unitCost: null, unitCostUpdatedAt: null } },
+    })
+  })
+
+  it.each([
+    ['custo numérico', { unit_cost: 24 }],
+    ['custo com vírgula', { unit_cost: '24,00' }],
+    ['custo ausente', { unit_cost: undefined }],
+    ['data inválida', { unit_cost_updated_at: 'ontem' }],
+    ['data ausente', { unit_cost_updated_at: undefined }],
+  ])('%s vira unexpected', async (_name, change) => {
+    const dto = { ...detailsDto, material: { ...materialDto, ...change } }
+    expect(await setup(() => Response.json(dto)).gateway.get(ID)).toEqual(unexpected)
+  })
+
   it('id diferente do pedido vira unexpected', async () => {
     const other = {
       ...detailsDto,
@@ -262,6 +289,39 @@ describe('setStatus', () => {
     [422, 'unexpected'],
   ])('mapeia %i', async (code, kind) => {
     expect(await setup(status(code)).gateway.setStatus(ID, 'active')).toEqual({
+      ok: false,
+      error: { kind },
+    })
+  })
+})
+
+describe('setUnitCost', () => {
+  it('PUT unit-cost com o texto exato e 204', async () => {
+    const { gateway, requests } = setup(status(204))
+    expect(await gateway.setUnitCost(ID, '12.345678')).toEqual({ ok: true, value: undefined })
+    expect(requests[0].method).toBe('PUT')
+    expect(requests[0].url).toBe(`${BASE}/${ID}/unit-cost`)
+    const text = await requests[0].text()
+    expect(JSON.parse(text)).toEqual({ unit_cost: '12.345678' })
+    expect(text).toContain('"unit_cost":"12.345678"')
+  })
+
+  it('null limpa o custo, sempre com a chave no corpo', async () => {
+    const { gateway, requests } = setup(status(204))
+    await gateway.setUnitCost(ID, null)
+    expect(await requests[0].text()).toBe('{"unit_cost":null}')
+  })
+
+  it.each([
+    [200, 'unexpected'],
+    [401, 'unauthorized'],
+    [403, 'forbidden'],
+    [404, 'not_found'],
+    [422, 'validation'],
+    [503, 'unavailable'],
+    [500, 'unexpected'],
+  ])('mapeia %i', async (code, kind) => {
+    expect(await setup(status(code)).gateway.setUnitCost(ID, '1')).toEqual({
       ok: false,
       error: { kind },
     })

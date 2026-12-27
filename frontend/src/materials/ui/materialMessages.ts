@@ -1,6 +1,7 @@
 // Textos da área de materiais por operação e erro (contracts/ui-materials.md). Sem React.
 import type { CatalogError } from '../../catalog/domain/category'
 import { commonMutationMessage, general, queryMessage } from '../../catalog/ui/productMessages'
+import type { UnitCostInputError } from '../domain/unitCost'
 
 /** Onde a mensagem aparece no formulário. */
 export type MaterialMessageField = 'name' | 'category' | 'general'
@@ -21,6 +22,7 @@ export type MaterialOperation =
   | 'status'
   | 'enable'
   | 'remove'
+  | 'unit_cost'
 
 export const MATERIAL_GONE = 'Este material não está disponível.'
 export const CATEGORY_GONE = 'Esta categoria não está mais disponível.'
@@ -43,7 +45,30 @@ export const MATERIAL_SUCCESS = {
   reactivated: 'Material reativado.',
   enabled: 'Unidade habilitada.',
   removed: 'Unidade removida.',
+  unitCostSaved: 'Custo unitário atualizado.',
+  unitCostCleared: 'Custo unitário removido.',
 } as const
+
+/** Custo nulo nunca aparece como zero. */
+export const UNIT_COST_EMPTY = 'Sem custo'
+export const UNIT_COST_REPLACED_HINT =
+  'O próximo recebimento de compra deste material substitui o valor informado aqui.'
+export const UNIT_COST_HINT =
+  'Até seis casas decimais. Ex.: 12,345678. Deixe em branco para remover o custo.'
+
+const INVALID_COST = 'Valor inválido. Ex.: 12,50 ou 0,125.'
+const UNIT_COST_FIELD_ERRORS: Record<Exclude<UnitCostInputError, 'required'>, string> = {
+  invalid: INVALID_COST,
+  negative: 'O custo não pode ser negativo.',
+  too_many_decimals: 'Use no máximo seis casas decimais.',
+  too_large: 'Valor acima do permitido (até 12 dígitos antes da vírgula).',
+  ambiguous_dot: 'Use vírgula para separar as casas decimais.',
+}
+
+/** Texto do erro do campo de custo (em branco não é erro: remove o custo). */
+export function unitCostFieldMessage(error: UnitCostInputError): string {
+  return error === 'required' ? INVALID_COST : UNIT_COST_FIELD_ERRORS[error]
+}
 
 const withField = (field: MaterialMessageField, text: string): MaterialMessage => ({
   field,
@@ -113,6 +138,19 @@ function remove(error: CatalogError): MaterialMessage {
   )
 }
 
+function unitCost(error: CatalogError): MaterialMessage {
+  if (error.kind === 'validation') {
+    return general(
+      'O servidor recusou o custo. Use um valor igual ou maior que zero, com até seis casas decimais.',
+    )
+  }
+  if (error.kind === 'not_found') return general(MATERIAL_GONE)
+  return commonMutationMessage(
+    error,
+    'Não foi possível confirmar se o custo foi salvo. Confira antes de tentar de novo.',
+  )
+}
+
 function query(error: CatalogError): MaterialMessage {
   if (error.kind === 'forbidden') return general(QUERY_FORBIDDEN)
   return queryMessage(error, MATERIAL_GONE)
@@ -141,5 +179,7 @@ export function materialErrorMessage(
       return enable(error)
     case 'remove':
       return remove(error)
+    case 'unit_cost':
+      return unitCost(error)
   }
 }
