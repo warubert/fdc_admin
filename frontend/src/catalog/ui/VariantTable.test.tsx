@@ -42,13 +42,14 @@ describe('VariantTable', () => {
   it('mostra nome, SKU, opções, preço de venda e estado', () => {
     table()
     const headers = screen.getAllByRole('columnheader').map((header) => header.textContent)
-    expect(headers).toEqual(['Nome', 'SKU', 'Opções', 'Preço', 'Estado'])
+    expect(headers).toEqual(['Nome', 'SKU', 'Opções', 'Preço', 'Custos', 'Estado'])
     const [first, second, third] = screen.getAllByRole('row').slice(1)
     expect(cells(first)).toEqual([
       'Azul M',
       'CAM-AZUL-M',
       'Tamanho: M · Cor: Azul',
       'R$ 99,90',
+      'Ver custos',
       'Ativa',
     ])
     expect(cells(second)).toEqual([
@@ -56,6 +57,7 @@ describe('VariantTable', () => {
       'CAM-UNICA',
       'Sem opções',
       'R$ 129,90preço do produto',
+      'Ver custos',
       'Arquivada',
     ])
     expect(cells(third)[3]).toBe('Sem preço')
@@ -76,6 +78,14 @@ describe('VariantTable', () => {
     expect(onArchive).toHaveBeenCalledWith(items[0])
     expect(screen.queryByRole('button', { name: 'Editar CAM-UNICA' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Arquivar CAM-UNICA' })).toBeNull()
+  })
+
+  it('cada variante tem o link para a ficha de custos, com o SKU no rótulo', () => {
+    table()
+    const link = screen.getByRole('link', { name: 'Custos de CAM-AZUL-M' })
+    expect(link.getAttribute('href')).toBe(`/produtos/${items[0].productId}/variantes/v1/custo`)
+    expect(link.closest('td')?.getAttribute('data-label')).toBe('Custos')
+    expect(screen.getByRole('link', { name: 'Custos de CAM-UNICA' })).toBeTruthy()
   })
 
   it('sem escrita não há ações', () => {
@@ -103,13 +113,14 @@ describe('VariantTable — coluna Estoque', () => {
   it('com renderStock mostra a coluna entre Preço e Estado', () => {
     table({ renderStock })
     const headers = screen.getAllByRole('columnheader').map((header) => header.textContent)
-    expect(headers).toEqual(['Nome', 'SKU', 'Opções', 'Preço', 'Estoque', 'Estado'])
+    expect(headers).toEqual(['Nome', 'SKU', 'Opções', 'Preço', 'Estoque', 'Custos', 'Estado'])
     expect(cells(screen.getAllByRole('row')[1])).toEqual([
       'Azul M',
       'CAM-AZUL-M',
       'Tamanho: M · Cor: Azul',
       'R$ 99,90',
       '12',
+      'Ver custos',
       'Ativa',
     ])
   })

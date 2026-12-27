@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import type { ReactNode } from 'react'
 import {
   canArchiveVariant,
@@ -8,6 +9,7 @@ import {
 } from '../domain/variant'
 import {
   TABLE_ACTION_BUTTON_CLASS,
+  MESSAGE_LINK_CLASS,
   TABLE_ACTIONS_CELL_CLASS,
   TABLE_CELL_CLASS,
   TABLE_CLASS,
@@ -17,6 +19,7 @@ import {
   TABLE_MONO_CELL_CLASS,
   TABLE_ROW_CLASS,
 } from './catalogStyles'
+import { variantCostHref } from './variantCostRoute'
 import { VariantPriceCell } from './VariantPriceCell'
 
 export interface VariantTableProps {
@@ -58,6 +61,9 @@ export function VariantTable({
             </th>
           )}
           <th scope="col" className={TABLE_HEADER_NOWRAP_CLASS}>
+            Custos
+          </th>
+          <th scope="col" className={TABLE_HEADER_NOWRAP_CLASS}>
             Estado
           </th>
           {canWrite && (
@@ -82,6 +88,15 @@ export function VariantTable({
               </td>
               <VariantPriceCell variant={item} />
               {renderStock?.(item)}
+              <td data-label="Custos" className={TABLE_CELL_CLASS}>
+                <Link
+                  href={variantCostHref(item.productId, item.id)}
+                  className={MESSAGE_LINK_CLASS}
+                  aria-label={`Custos de ${item.sku}`}
+                >
+                  Ver custos
+                </Link>
+              </td>
               <td data-label="Estado" className={TABLE_CELL_CLASS}>
                 {variantStatusLabel(item.status)}
               </td>

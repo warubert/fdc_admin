@@ -5,6 +5,7 @@ import { createCredentialStore, createRequestScope } from '../credentials'
 import { createFakeCategoryGateway } from '../../../catalog/application/testing/fakeCategoryGateway'
 import { createFakeProductGateway } from '../../../catalog/application/testing/fakeProductGateway'
 import { createFakeVariantGateway } from '../../../catalog/application/testing/fakeVariantGateway'
+import { createFakeVariantCostGateway } from '../../../catalog/application/testing/fakeVariantCostGateway'
 import { createFakeStockGateway } from '../../../inventory/application/testing/fakeStockGateway'
 import { createFakeMaterialCategoryGateway } from '../../../materials/application/testing/fakeMaterialCategoryGateway'
 import { createFakeMaterialGateway } from '../../../materials/application/testing/fakeMaterialGateway'
@@ -28,6 +29,7 @@ export function createRecordingStore(overrides: Partial<StoreDeps> = {}) {
     categoryGateway: createFakeCategoryGateway(),
     productGateway: createFakeProductGateway(),
     variantGateway: createFakeVariantGateway(),
+    variantCostGateway: createFakeVariantCostGateway(),
     stockGateway: createFakeStockGateway(),
     materialCategoryGateway: createFakeMaterialCategoryGateway(),
     materialGateway: createFakeMaterialGateway(),

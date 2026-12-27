@@ -1,4 +1,12 @@
 // Apenas para testes: renderiza telas de produtos com loja ativa e gateways falsos.
+import {
+  createFakeVariantCostGateway,
+  type FakeVariantCostGateway,
+} from '../../application/testing/fakeVariantCostGateway'
+import {
+  createFakeMaterialGateway,
+  type FakeMaterialGateway,
+} from '../../../materials/application/testing/fakeMaterialGateway'
 import { waitFor } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import type { Mock } from 'vitest'
@@ -84,6 +92,8 @@ export async function renderProducts(
     variantGateway = createFakeVariantGateway(),
     categoryGateway = createFakeCategoryGateway(),
     stockGateway = createFakeStockGateway(),
+    variantCostGateway = createFakeVariantCostGateway(),
+    materialGateway = createFakeMaterialGateway(),
   }: {
     permissions?: string[]
     identity?: Identity
@@ -91,6 +101,8 @@ export async function renderProducts(
     variantGateway?: FakeVariantGateway
     categoryGateway?: FakeCategoryGateway
     stockGateway?: FakeStockGateway
+    variantCostGateway?: FakeVariantCostGateway
+    materialGateway?: FakeMaterialGateway
   } = {},
 ) {
   const gateway = createFakeIdentityGateway({ getIdentity: ok(identity) })
@@ -100,6 +112,8 @@ export async function renderProducts(
     variantGateway,
     categoryGateway,
     stockGateway,
+    variantCostGateway,
+    materialGateway,
     newIdempotencyKey: sequentialKeys(),
   })
   await store.dispatch(login({ email: 'pessoa@example.test', password: 'senha-de-teste' }))
@@ -116,5 +130,7 @@ export async function renderProducts(
     variantGateway,
     categoryGateway,
     stockGateway,
+    variantCostGateway,
+    materialGateway,
   }
 }

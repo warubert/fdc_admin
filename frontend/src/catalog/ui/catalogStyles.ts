@@ -45,3 +45,13 @@ export const STATUS_BADGE_CLASS =
 
 /** Título de seção dentro de uma página (ex.: "Variantes"). */
 export const SECTION_TITLE_CLASS = 'font-display text-lg font-bold'
+
+/** Aviso que não é erro (ex.: material sem custo na ficha). */
+export const NOTICE_CLASS = 'rounded-md bg-info-soft px-3.5 py-3 text-sm text-info-ink'
+
+/** Lista de rótulo e valor (resumo de custos). */
+export const SUMMARY_LIST_CLASS = 'grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm'
+
+export const SUMMARY_LABEL_CLASS = 'text-ink-soft'
+
+export const SUMMARY_VALUE_CLASS = 'font-bold tabular-nums'

@@ -2,6 +2,7 @@ import type { RequestScope } from '../../identity/application/ports'
 import type { CatalogError, Category, CategoryInput } from '../domain/category'
 import type { Product, ProductInput, ProductStatus } from '../domain/product'
 import type { Variant, VariantInput } from '../domain/variant'
+import type { VariantCostInput, VariantCosts } from '../domain/variantCosts'
 
 export type { CategoryInput } from '../domain/category'
 export type { ProductInput } from '../domain/product'
@@ -66,4 +67,16 @@ export interface VariantDeps {
   requestScope: RequestScope
 }
 
-export type CatalogDeps = CategoryDeps & ProductDeps & VariantDeps
+/** Porta para a ficha de custos da variante; nunca lança. */
+export interface VariantCostGateway {
+  get(variantId: string, signal?: AbortSignal): Promise<Result<VariantCosts>>
+  /** Substitui a ficha inteira; o servidor responde sem corpo. */
+  save(variantId: string, input: VariantCostInput): Promise<Result<void>>
+}
+
+export interface VariantCostDeps {
+  variantCostGateway: VariantCostGateway
+  requestScope: RequestScope
+}
+
+export type CatalogDeps = CategoryDeps & ProductDeps & VariantDeps & VariantCostDeps
