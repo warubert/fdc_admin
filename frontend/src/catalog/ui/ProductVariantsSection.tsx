@@ -25,6 +25,11 @@ export interface ProductVariantsSectionProps {
   onProductChanged: () => void
   /** Muda a cada pedido externo de nova variante ("Adicionar variante" após a ativação recusada). */
   createRequest?: number
+  /**
+   * Muda a cada alteração externa que afeta as variantes, como o preço do produto, do qual
+   * depende o preço de venda das variantes sem preço próprio.
+   */
+  reloadRequest?: number
 }
 
 type DialogState =
@@ -40,6 +45,7 @@ export function ProductVariantsSection({
   onStatus,
   onProductChanged,
   createRequest = 0,
+  reloadRequest = 0,
 }: ProductVariantsSectionProps) {
   const dispatch = useAppDispatch()
   const variants = useAppSelector(selectVariantPage)
@@ -66,7 +72,7 @@ export function ProductVariantsSection({
 
   useEffect(() => {
     void dispatch(loadVariantPage({ productId, page }))
-  }, [dispatch, productId, page, reloads])
+  }, [dispatch, productId, page, reloads, reloadRequest])
 
   const reloadVariants = useCallback(() => setReloads((count) => count + 1), [])
 

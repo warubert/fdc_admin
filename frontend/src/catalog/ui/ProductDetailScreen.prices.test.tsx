@@ -77,6 +77,37 @@ describe('ProductDetailScreen — preços', () => {
     expect(within(rowOf('SKU-3')).getByText('Sem preço')).toBeTruthy()
   })
 
+  it('salvar o produto recarrega as variantes, cujo preço de venda pode ter mudado', async () => {
+    const productGateway = createFakeProductGateway({
+      get: okResult(product({ activeVariantCount: 3, price: '129.90' })),
+    })
+    const variantGateway = createFakeVariantGateway({ list: okResult(VARIANTS) })
+    const { user } = await renderProducts(<ProductDetailScreen />, {
+      productGateway,
+      variantGateway,
+    })
+    await within(await screen.findByRole('region', { name: 'Variantes' })).findByText('SKU-1')
+    const listsBefore = variantGateway.calls.list.length
+
+    variantGateway.respond(
+      'list',
+      okResult(
+        VARIANTS.map((item) =>
+          item.price === null ? { ...item, effectivePrice: '139.90' } : item,
+        ),
+      ),
+    )
+    await user.click(within(header()).getByRole('button', { name: 'Editar produto' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Editar produto' })
+    const price = within(dialog).getByLabelText('Preço (R$)')
+    await user.clear(price)
+    await user.type(price, '139,90')
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar alterações' }))
+
+    await waitFor(() => expect(within(rowOf('SKU-2')).getByText('R$ 139,90')).toBeTruthy())
+    expect(variantGateway.calls.list.length).toBe(listsBefore + 1)
+  })
+
   it('ativação recusada por falta de preço mostra a orientação, sem "Adicionar variante"', async () => {
     const { user, productGateway } = await open()
     productGateway.respond('activate', {

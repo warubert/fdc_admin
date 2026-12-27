@@ -58,6 +58,7 @@ function ProductDetailContent() {
   const titleRef = useRef<HTMLHeadingElement>(null)
   const [dialog, setDialog] = useState<DialogState>(null)
   const [variantCreateRequest, setVariantCreateRequest] = useState(0)
+  const [variantReloadRequest, setVariantReloadRequest] = useState(0)
   // "Produto criado." aparece uma única vez: o aviso, gravado pela criação na lista antes da
   // navegação, é lido ao abrir a página e limpo em seguida.
   const [status, setStatus] = useState<string>(() => (notice ? PRODUCT_SUCCESS.created : ''))
@@ -110,6 +111,8 @@ function ProductDetailContent() {
     setDialog(null)
     setStatus(PRODUCT_SUCCESS[kind])
     reloadProduct()
+    // O preço de venda das variantes sem preço próprio vem do produto e é calculado pelo servidor.
+    setVariantReloadRequest((count) => count + 1)
   }
   const handleTransitionDone = (transition: ProductTransition) => {
     setDialog(null)
@@ -184,6 +187,7 @@ function ProductDetailContent() {
           onStatus={setStatus}
           onProductChanged={reloadProduct}
           createRequest={variantCreateRequest}
+          reloadRequest={variantReloadRequest}
         />
         <ProductCategoriesSection
           productId={product.id}
