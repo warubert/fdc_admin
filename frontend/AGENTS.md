@@ -51,8 +51,10 @@ refletir essas práticas, e a implementação deve segui-las.
   solução e refatore com os testes verdes. No Spec Kit, as tarefas de teste
   vêm antes das de implementação.
 - **DDD:** organize o código por domínio do negócio (identidade, catálogo,
-  preço, estoque) e use a linguagem dos contratos e do plano. Mantenha
-  produto, variante, preço e estoque como conceitos distintos.
+  estoque, matérias-primas) e use a linguagem dos contratos e do plano.
+  Mantenha produto, variante, preço e estoque como conceitos distintos; o
+  preço pertence ao catálogo (preço do produto e preço próprio opcional da
+  variante), e o custo da variante é calculado pelo backend.
 - **Clean Architecture:** regras e transformações do domínio não dependem de
   React, Next, Redux ou HTTP. Componentes cuidam da apresentação, slices e
   hooks orquestram o estado, e o acesso à API fica isolado no cliente tipado.
@@ -71,8 +73,8 @@ refletir essas práticas, e a implementação deve segui-las.
 
 - O frontend usa Next.js, React, TypeScript e Tailwind CSS. Siga os blocos de instruções do
   Next acima e consulte a documentação instalada antes de alterar código Next.
-- O backend é a autoridade para tenant, permissões, preço, disponibilidade e
-  regras de negócio. A interface orienta o usuário, mas não substitui essas
+- O backend é a autoridade para tenant, permissões, preço efetivo, estoque,
+  custo, margem e regras de negócio. A interface orienta o usuário, mas não substitui essas
   validações; trate respostas de autenticação, autorização e erro da API.
 - Use os contratos OpenAPI em `../docs` e o cliente tipado existente. Após
   alterar contratos, regenere os tipos com `npm run api:generate` e versione
@@ -119,8 +121,8 @@ refletir essas práticas, e a implementação deve segui-las.
 - Dados de uma loja devem ser descartados ao trocar de loja ou encerrar a
   sessão; slices com dados por tenant precisam reagir a essas ações.
 - Guarde somente dados serializáveis. Valores monetários permanecem como
-  strings decimais exatas; produto, variante, preço e estoque ficam em estados
-  distintos.
+  strings decimais exatas; produto e variante (com seus preços), estoque,
+  custos e fotos ficam em estados distintos.
 
 ## Estilos
 
@@ -170,7 +172,7 @@ npm run lint
 npm run format:check
 npm test
 npm run api:generate
-git ls-files --error-unmatch src/api/generated/identity.ts src/api/generated/catalog.ts src/api/generated/inventory.ts src/api/generated/materials.ts src/api/generated/resources.ts src/api/generated/engineering.ts src/api/generated/costing.ts src/api/generated/production.ts
+git ls-files --error-unmatch src/api/generated/identity.ts src/api/generated/catalog.ts src/api/generated/inventory.ts src/api/generated/materials.ts
 git diff --exit-code -- src/api/generated
 npm run build
 ```

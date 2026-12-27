@@ -13,6 +13,9 @@ const productDto = {
   id: PRODUCT_ID,
   name: 'Camiseta básica',
   slug: 'camiseta-basica',
+  description: 'Algodão orgânico.',
+  price: '89.90',
+  currency: 'BRL',
   status: 'draft',
   variant_count: 0,
 }
@@ -20,6 +23,8 @@ const product = {
   id: PRODUCT_ID,
   name: 'Camiseta básica',
   slug: 'camiseta-basica',
+  description: 'Algodão orgânico.',
+  price: '89.90',
   status: 'draft',
   activeVariantCount: 0,
 }
@@ -29,7 +34,7 @@ const categoryDto = {
   slug: 'roupas',
   parent_category_id: null,
 }
-const input = { name: 'Camiseta', slug: null }
+const input = { name: 'Camiseta', slug: null, description: null, price: null }
 
 function setup(responder: Responder, onUnauthorized = vi.fn(async () => false)) {
   const requests: Request[] = []
@@ -228,21 +233,37 @@ describe('get', () => {
 })
 
 describe('create', () => {
-  it('envia nome e slug e devolve o id', async () => {
+  it('envia nome, slug, descrição e preço (texto) e devolve o id', async () => {
     const { gateway, requests } = setup(() => Response.json({ id: 'new-id' }, { status: 201 }))
-    expect(await gateway.create({ name: 'Camiseta', slug: 'cam' })).toEqual({
-      ok: true,
-      value: { id: 'new-id' },
-    })
+    expect(
+      await gateway.create({ name: 'Camiseta', slug: 'cam', description: 'Macia', price: '89.9' }),
+    ).toEqual({ ok: true, value: { id: 'new-id' } })
     expect(requests[0].method).toBe('POST')
     expect(requests[0].url).toBe(PRODUCTS)
-    expect(await requests[0].json()).toEqual({ name: 'Camiseta', slug: 'cam' })
+    expect(await requests[0].json()).toEqual({
+      name: 'Camiseta',
+      slug: 'cam',
+      description: 'Macia',
+      price: '89.9',
+    })
   })
 
-  it('slug nulo vai como null', async () => {
+  it('slug, descrição e preço nulos vão como null', async () => {
     const { gateway, requests } = setup(() => Response.json({ id: 'new-id' }, { status: 201 }))
     await gateway.create(input)
-    expect(await requests[0].json()).toEqual({ name: 'Camiseta', slug: null })
+    expect(await requests[0].json()).toEqual({
+      name: 'Camiseta',
+      slug: null,
+      description: null,
+      price: null,
+    })
+  })
+
+  it('409 de slug vira conflito sem reason', async () => {
+    const { gateway } = setup(() =>
+      Response.json({ error: { code: 'conflict', message: 'x' } }, { status: 409 }),
+    )
+    expect(await gateway.create(input)).toEqual({ ok: false, error: { kind: 'conflict' } })
   })
 
   it('201 sem id vira unexpected', async () => {
@@ -259,15 +280,32 @@ describe('create', () => {
 })
 
 describe('update', () => {
-  it('envia PUT com nome e slug', async () => {
+  it('envia PUT com todos os campos, inclusive os nulos (substitui tudo)', async () => {
     const { gateway, requests } = setup(status(204))
-    expect(await gateway.update(PRODUCT_ID, { name: 'Nova', slug: null })).toEqual({
+    expect(await gateway.update(PRODUCT_ID, { ...input, name: 'Nova' })).toEqual({
       ok: true,
       value: undefined,
     })
     expect(requests[0].method).toBe('PUT')
     expect(requests[0].url).toBe(ITEM)
-    expect(await requests[0].json()).toEqual({ name: 'Nova', slug: null })
+    expect(await requests[0].json()).toEqual({
+      name: 'Nova',
+      slug: null,
+      description: null,
+      price: null,
+    })
+  })
+
+  it('409 active_variant_needs_price traz o motivo; outro 409 é conflito de slug', async () => {
+    const code = (value: string) => () =>
+      Response.json({ error: { code: value, message: 'x' } }, { status: 409 })
+    expect(
+      await setup(code('active_variant_needs_price')).gateway.update(PRODUCT_ID, input),
+    ).toEqual({ ok: false, error: { kind: 'conflict', reason: 'active_variant_needs_price' } })
+    expect(await setup(code('conflict')).gateway.update(PRODUCT_ID, input)).toEqual({
+      ok: false,
+      error: { kind: 'conflict' },
+    })
   })
 
   it('401 não é repetido', async () => {
@@ -277,6 +315,21 @@ describe('update', () => {
     )
     await gateway.update(PRODUCT_ID, input)
     expect(requests).toHaveLength(1)
+  })
+})
+
+describe('activate', () => {
+  it('422 product_needs_price traz o motivo; outro 422 é falta de variante ativa', async () => {
+    const code = (value: string) => () =>
+      Response.json({ error: { code: value, message: 'x' } }, { status: 422 })
+    expect(await setup(code('product_needs_price')).gateway.activate(PRODUCT_ID)).toEqual({
+      ok: false,
+      error: { kind: 'validation', reason: 'product_needs_price' },
+    })
+    expect(await setup(code('validation_error')).gateway.activate(PRODUCT_ID)).toEqual({
+      ok: false,
+      error: { kind: 'validation' },
+    })
   })
 })
 

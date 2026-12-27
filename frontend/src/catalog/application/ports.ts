@@ -2,6 +2,8 @@ import type { RequestScope } from '../../identity/application/ports'
 import type { CatalogError, Category, CategoryInput } from '../domain/category'
 import type { Product, ProductInput, ProductStatus } from '../domain/product'
 import type { Variant, VariantInput } from '../domain/variant'
+import type { VariantCostInput, VariantCosts } from '../domain/variantCosts'
+import type { VariantPhoto } from '../domain/variantPhoto'
 
 export type { CategoryInput } from '../domain/category'
 export type { ProductInput } from '../domain/product'
@@ -66,4 +68,44 @@ export interface VariantDeps {
   requestScope: RequestScope
 }
 
-export type CatalogDeps = CategoryDeps & ProductDeps & VariantDeps
+/** Porta para a ficha de custos da variante; nunca lança. */
+export interface VariantCostGateway {
+  get(variantId: string, signal?: AbortSignal): Promise<Result<VariantCosts>>
+  /** Substitui a ficha inteira; o servidor responde sem corpo. */
+  save(variantId: string, input: VariantCostInput): Promise<Result<void>>
+}
+
+export interface VariantCostDeps {
+  variantCostGateway: VariantCostGateway
+  requestScope: RequestScope
+}
+
+/** Porta para as fotos da variante; nunca lança. */
+export interface VariantPhotoGateway {
+  list(variantId: string, signal?: AbortSignal): Promise<Result<VariantPhoto[]>>
+  /** Conteúdo da imagem (exige o token: não serve como `<img src>` direto). */
+  download(variantId: string, photoId: string, signal?: AbortSignal): Promise<Result<Blob>>
+  /** Envia o arquivo cru como corpo; nunca é repetido. */
+  upload(variantId: string, file: Blob): Promise<Result<VariantPhoto>>
+  /** Lista todas as fotos atuais, uma vez cada; a primeira vira a principal. */
+  reorder(variantId: string, photoIds: readonly string[]): Promise<Result<void>>
+  remove(variantId: string, photoId: string): Promise<Result<void>>
+}
+
+/** Cria e revoga object URLs (injetado para testes e para nunca vazar URLs). */
+export interface ObjectUrls {
+  create(blob: Blob): string
+  revoke(url: string): void
+}
+
+export interface VariantPhotoDeps {
+  variantPhotoGateway: VariantPhotoGateway
+  objectUrls: ObjectUrls
+  requestScope: RequestScope
+}
+
+export type CatalogDeps = CategoryDeps &
+  ProductDeps &
+  VariantDeps &
+  VariantCostDeps &
+  VariantPhotoDeps

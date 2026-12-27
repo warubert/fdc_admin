@@ -29,6 +29,7 @@ const LIST_ERRORS: StatusMap = { ...COMMON_ERRORS, 422: 'validation' }
 const GET_ERRORS: StatusMap = { ...COMMON_ERRORS, 404: 'not_found' }
 const WRITE_ERRORS: StatusMap = { ...GET_ERRORS, 422: 'validation' }
 const STATUS_ERRORS: StatusMap = GET_ERRORS
+const UNIT_COST_ERRORS: StatusMap = WRITE_ERRORS
 const ADD_CONVERSION_ERRORS: StatusMap = { ...WRITE_ERRORS, 409: 'conflict' }
 const REMOVE_CONVERSION_ERRORS: StatusMap = { ...GET_ERRORS, 409: 'conflict' }
 
@@ -36,6 +37,7 @@ const UNITS = '/api/v1/admin/materials/units'
 const COLLECTION = '/api/v1/admin/materials'
 const ITEM = '/api/v1/admin/materials/{material_id}'
 const STATUS = '/api/v1/admin/materials/{material_id}/status'
+const UNIT_COST = '/api/v1/admin/materials/{material_id}/unit-cost'
 const CONVERSIONS = '/api/v1/admin/materials/{material_id}/conversions'
 const CONVERSION = '/api/v1/admin/materials/{material_id}/conversions/{unit_code}'
 
@@ -111,6 +113,15 @@ export function createHttpMaterialGateway(options: HttpMaterialGatewayOptions): 
           body: { status },
         })
         return details(data, response, 200, STATUS_ERRORS)
+      }),
+
+    setUnitCost: (id, unitCost) =>
+      attempt(async () => {
+        const { response } = await client.PUT(UNIT_COST, {
+          params: { path: { material_id: id } },
+          body: { unit_cost: unitCost },
+        })
+        return noContent(response, UNIT_COST_ERRORS)
       }),
 
     addConversion: (id, unitCode) =>

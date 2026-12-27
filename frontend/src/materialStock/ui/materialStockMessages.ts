@@ -33,7 +33,6 @@ export const QUANTITY_HINTS = {
 } as const
 export const PROJECTED_NEGATIVE = 'O saldo ficaria negativo.'
 export const PROJECTED_OTHER_UNIT = 'O saldo resultante é calculado pelo servidor na unidade-base.'
-export const UNIT_COST_HINT = 'Opcional. Até seis casas decimais. Ex.: 12,345678'
 
 const QUANTITY_ERRORS = {
   required: 'Informe a quantidade.',
@@ -47,20 +46,20 @@ const QUANTITY_ERRORS = {
 
 const UNIT_ERROR = 'Selecione uma unidade habilitada para o material.'
 
-/** Texto do erro de um campo do diálogo (motivo, observação e custo vêm da etapa 7). */
+/** Texto do erro de um campo do diálogo (motivo e observação vêm da etapa 7). */
 export function materialFieldMessage<K extends keyof MaterialDraftErrors>(
   field: K,
   error: NonNullable<MaterialDraftErrors[K]>,
 ): string {
   if (field === 'quantity') return QUANTITY_ERRORS[error as keyof typeof QUANTITY_ERRORS]
   if (field === 'unitCode') return UNIT_ERROR
-  return movementFieldMessage(field as 'reason' | 'note' | 'unitCost', error)
+  return movementFieldMessage(field as 'reason' | 'note', error)
 }
 
 const CONFLICT =
   'O movimento foi recusado: o saldo ficaria negativo ou a chave já foi usada com outros dados. Confira o saldo e o histórico.'
 const REFUSED =
-  'O servidor recusou os dados do movimento (unidade, quantidade, material inativo ou custo). Revise os campos.'
+  'O servidor recusou os dados do movimento (unidade, quantidade ou material inativo). Revise os campos.'
 const SAVE_UNCERTAIN =
   'Não foi possível confirmar se o movimento foi registrado. Tentar de novo usa a mesma chave e não duplica o movimento.'
 

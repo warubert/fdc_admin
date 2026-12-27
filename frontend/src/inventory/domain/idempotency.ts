@@ -1,19 +1,13 @@
-import type { MovementRequest } from './stock'
+import type { StockSetRequest } from './stock'
 
-/** Intenção de movimento: a chave de idempotência pertence a este pedido normalizado. */
-export interface MovementIntent {
+/** Intenção de definir o estoque: a chave de idempotência pertence a este pedido normalizado. */
+export interface StockSetIntent {
   readonly key: string
-  readonly request: MovementRequest
+  readonly request: StockSetRequest
 }
 
-export function sameRequest(a: MovementRequest, b: MovementRequest): boolean {
-  return (
-    a.type === b.type &&
-    a.quantity === b.quantity &&
-    a.reason === b.reason &&
-    a.note === b.note &&
-    a.unitCost === b.unitCost
-  )
+export function sameRequest(a: StockSetRequest, b: StockSetRequest): boolean {
+  return a.quantity === b.quantity && a.note === b.note
 }
 
 /**
@@ -21,10 +15,10 @@ export function sameRequest(a: MovementRequest, b: MovementRequest): boolean {
  * mesmos dados); com qualquer diferença gera uma chave nova (Princípio V).
  */
 export function nextIntent(
-  previous: MovementIntent | null,
-  request: MovementRequest,
+  previous: StockSetIntent | null,
+  request: StockSetRequest,
   newKey: () => string,
-): MovementIntent {
+): StockSetIntent {
   if (previous && sameRequest(previous.request, request)) return previous
   return { key: newKey(), request }
 }

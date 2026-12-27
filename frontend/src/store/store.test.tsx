@@ -29,60 +29,12 @@ import {
   createFakeMaterialGateway,
   material,
 } from '../materials/application/testing/fakeMaterialGateway'
-import { loadWorkCenterPage } from '../resources/application/workCenterThunks'
-import {
-  createFakeWorkCenterGateway,
-  okResult as resourcesOk,
-  workCenter,
-} from '../resources/application/testing/fakeResourceGateways'
-import { initialWorkCentersState } from '../resources/state/workCentersSlice'
-import { loadVariantPrice } from '../pricing/application/priceThunks'
-import {
-  createFakePriceGateway,
-  variantPrice,
-} from '../pricing/application/testing/fakePriceGateway'
 import { loadIdentity, login } from '../identity/application/thunks'
 import { sessionEnded, tenantContextReset } from '../identity/state/events'
 import { initialMaterialStockState } from '../materialStock/state/materialStockSlice'
-import {
-  createFakeSpecificationGateway,
-  okResult as specificationOk,
-  summary as specificationSummary,
-  VARIANT_ID,
-} from '../engineering/application/testing/fakeSpecificationGateway'
-import { loadVersionPage } from '../engineering/application/specificationThunks'
-import { initialSpecificationReferencesState } from '../engineering/state/specificationReferencesSlice'
-import { initialSpecificationsState } from '../engineering/state/specificationsSlice'
-import { costingThunks } from '../costing/application/costingThunk'
-import type { CostingDeps } from '../costing/application/ports'
-import {
-  createFakeOverheadRateGateway,
-  okResult as overheadOk,
-} from '../costing/application/testing/fakeOverheadRateGateway'
-import {
-  createFakeVariantCostGateway,
-  okResult as variantCostOk,
-} from '../costing/application/testing/fakeVariantCostGateway'
-import {
-  effectiveOverheadRate,
-  VARIANT_ID as COSTING_VARIANT_ID,
-  variantCost as costingVariantCost,
-} from '../costing/application/testing/costingFixtures'
-import { initialOverheadRatesState } from '../costing/state/overheadRatesSlice'
-import { initialVariantCostsState } from '../costing/state/variantCostsSlice'
-import {
-  createFakeValuationGateway,
-  okResult as valuationOk,
-  valuationList,
-} from '../valuation/application/testing/fakeValuationGateway'
-import { initialValuationsState } from '../valuation/state/valuationsSlice'
-import { createFakeProductionGateway } from '../production/application/testing/fakeProductionGateway'
-import { loadOrder } from '../production/application/orderThunks'
-import { initialProductionOrdersState } from '../production/state/productionOrdersSlice'
-import { initialProductionRecordsState } from '../production/state/productionRecordsSlice'
 import type { IdentityGateway } from '../identity/application/ports'
 import { useAppStore } from './hooks'
-import { makeStore, type StoreDeps } from './store'
+import { makeStore } from './store'
 import StoreProvider from './StoreProvider'
 
 afterEach(() => {
@@ -116,31 +68,15 @@ describe('Redux store', () => {
 
     expect(first).not.toBe(second)
     expect(Object.keys(first.getState()).sort()).toEqual([
-      'actualCosts',
       'categories',
-      'costReports',
-      'employees',
       'identity',
-      'jobFunctions',
-      'machines',
       'materialCategories',
       'materialStock',
       'materials',
-      'outputReports',
-      'overheadRates',
-      'prices',
-      'productionOrders',
-      'productionRecords',
       'products',
-      'resourceRates',
       'session',
-      'specificationReferences',
-      'specifications',
       'stock',
-      'valuations',
-      'variantCosts',
       'variants',
-      'workCenters',
     ])
   })
 
@@ -149,17 +85,6 @@ describe('Redux store', () => {
     expect(store.getState().materialStock).toEqual(initialMaterialStockState)
     store.dispatch(tenantContextReset({ reason: 'switch' }))
     expect(store.getState().materialStock).toEqual(initialMaterialStockState)
-  })
-
-  it('registra o slice de preços vazio e usa o gateway de preço injetado', async () => {
-    const priceGateway = createFakePriceGateway({
-      get: okResult(variantPrice({ variantId: 'v1' })),
-    })
-    const store = makeStore({ priceGateway })
-    expect(store.getState().prices.entries).toEqual({})
-    await store.dispatch(loadVariantPrice({ variantId: 'v1' }))
-    expect(priceGateway.calls.get).toHaveLength(1)
-    expect(store.getState().prices.entries.v1).toMatchObject({ status: 'priced', amount: '129.90' })
   })
 
   it('registra o slice de estoque vazio e usa o gateway e o gerador de chave injetados', async () => {
@@ -188,132 +113,6 @@ describe('Redux store', () => {
     expect(materialCategoryGateway.calls.list).toHaveLength(1)
     expect(store.getState().materials.page.items).toEqual([material()])
     expect(store.getState().materialCategories.page.items).toEqual([materialCategory('mc-1')])
-  })
-
-  it('registra o slice de centros de trabalho, usa o gateway injetado e limpa na troca de loja', async () => {
-    const workCenterGateway = createFakeWorkCenterGateway({ list: resourcesOk([workCenter()]) })
-    const store = makeStore({ workCenterGateway })
-    expect(store.getState().workCenters).toEqual(initialWorkCentersState)
-    await store.dispatch(loadWorkCenterPage({ page: 1, status: null }))
-    expect(workCenterGateway.calls.list).toHaveLength(1)
-    expect(store.getState().workCenters.list.items).toEqual([workCenter()])
-    store.dispatch(tenantContextReset({ reason: 'switch' }))
-    expect(store.getState().workCenters.list.items).toEqual([])
-    expect(store.getState().workCenters.listRequired).toBe(true)
-  })
-
-  it('sem injeção, o gateway de centros usa o mesmo token da identidade', async () => {
-    const calls = stubApi({ refresh: 200 })
-    const store = makeStore()
-    await store.dispatch(login({ email: 'pessoa@example.test', password: 'senha' }))
-    await new Promise((resolve) => setTimeout(resolve, 0))
-    calls.length = 0
-    await store.dispatch(loadWorkCenterPage({ page: 1, status: null }))
-    expect(calls).toEqual(['/api/v1/admin/resources/work-centers Bearer new-token'])
-  })
-
-  it('registra os slices de ficha técnica, usa o gateway injetado e limpa na troca de loja', async () => {
-    const specificationGateway = createFakeSpecificationGateway({
-      listVersions: specificationOk([specificationSummary()]),
-    })
-    const store = makeStore({ specificationGateway })
-    expect(store.getState().specifications).toEqual(initialSpecificationsState)
-    expect(store.getState().specificationReferences).toEqual(initialSpecificationReferencesState)
-    await store.dispatch(loadVersionPage({ variantId: VARIANT_ID, page: 1 }))
-    expect(specificationGateway.calls.listVersions).toHaveLength(1)
-    expect(store.getState().specifications.list.items).toEqual([specificationSummary()])
-    store.dispatch(tenantContextReset({ reason: 'switch' }))
-    expect(store.getState().specifications).toEqual(initialSpecificationsState)
-  })
-
-  it('sem injeção, o gateway de ficha técnica usa o mesmo token da identidade', async () => {
-    const calls = stubApi({ refresh: 200 })
-    const store = makeStore()
-    await store.dispatch(login({ email: 'pessoa@example.test', password: 'senha' }))
-    await new Promise((resolve) => setTimeout(resolve, 0))
-    calls.length = 0
-    await store.dispatch(loadVersionPage({ variantId: VARIANT_ID, page: 1 }))
-    expect(calls).toEqual([
-      `/api/v1/admin/engineering/variants/${VARIANT_ID}/specification-versions Bearer new-token`,
-    ])
-  })
-
-  describe('custeio', () => {
-    const createCostingThunk = costingThunks<CostingDeps>()
-    const getCost = createCostingThunk<unknown, string>('test/costing/cost', (id, extra) =>
-      extra.variantCostGateway.getVariantCost(id, extra.requestScope.signal()),
-    )
-    const getEffective = createCostingThunk<unknown>('test/costing/effective', (_, extra) =>
-      extra.overheadRateGateway.getEffectiveOverheadRate(extra.requestScope.signal()),
-    )
-
-    it('registra os slices de custeio vazios, usa os gateways injetados e limpa na troca de loja', async () => {
-      const variantCostGateway = createFakeVariantCostGateway({
-        getVariantCost: variantCostOk(costingVariantCost()),
-      })
-      const overheadRateGateway = createFakeOverheadRateGateway({
-        getEffectiveOverheadRate: overheadOk(effectiveOverheadRate()),
-      })
-      const store = makeStore({ variantCostGateway, overheadRateGateway })
-      expect(store.getState().variantCosts).toEqual(initialVariantCostsState)
-      expect(store.getState().overheadRates).toEqual(initialOverheadRatesState)
-      await store.dispatch(getCost(COSTING_VARIANT_ID))
-      await store.dispatch(getEffective())
-      expect(variantCostGateway.calls.getVariantCost).toHaveLength(1)
-      expect(overheadRateGateway.calls.getEffectiveOverheadRate).toHaveLength(1)
-      store.dispatch(tenantContextReset({ reason: 'switch' }))
-      store.dispatch(sessionEnded({ reason: 'logout' }))
-      expect(store.getState().variantCosts).toEqual(initialVariantCostsState)
-      expect(store.getState().overheadRates).toEqual(initialOverheadRatesState)
-    })
-
-    it('sem injeção, os gateways de custeio usam o mesmo token da identidade', async () => {
-      const calls = stubApi({ refresh: 200 })
-      const store = makeStore()
-      await store.dispatch(login({ email: 'pessoa@example.test', password: 'senha' }))
-      await new Promise((resolve) => setTimeout(resolve, 0))
-      calls.length = 0
-      await store.dispatch(getCost(COSTING_VARIANT_ID))
-      await store.dispatch(getEffective())
-      expect(calls).toEqual([
-        `/api/v1/admin/costing/variants/${COSTING_VARIANT_ID}/cost Bearer new-token`,
-        '/api/v1/admin/costing/overhead-rates/effective Bearer new-token',
-      ])
-    })
-  })
-
-  it('registra os slices de produção, usa o gateway injetado e limpa na troca de loja', async () => {
-    const productionGateway = createFakeProductionGateway()
-    const store = makeStore({ productionGateway })
-    expect(store.getState().productionOrders).toEqual(initialProductionOrdersState)
-    expect(store.getState().productionRecords).toEqual(initialProductionRecordsState)
-    await store.dispatch(loadOrder({ id: 'ordem-1' }))
-    expect(productionGateway.calls.getOrder).toHaveLength(1)
-    expect(store.getState().productionOrders.orders['ordem-1']?.status).toBe('ready')
-    store.dispatch(tenantContextReset({ reason: 'switch' }))
-    expect(store.getState().productionOrders).toEqual(initialProductionOrdersState)
-  })
-
-  it('registra o slice de valorização, usa o gateway injetado e limpa na troca de loja', async () => {
-    const valuationGateway = createFakeValuationGateway({
-      listValuation: valuationOk(valuationList()),
-    })
-    const store = makeStore({ valuationGateway })
-    expect(store.getState().valuations).toEqual(initialValuationsState)
-    await store.dispatch(listValuation)
-    expect(valuationGateway.calls.listValuation).toHaveLength(1)
-    store.dispatch(tenantContextReset({ reason: 'switch' }))
-    expect(store.getState().valuations).toEqual(initialValuationsState)
-  })
-
-  it('sem injeção, o gateway de valorização usa o mesmo token da identidade', async () => {
-    const calls = stubApi({ refresh: 200 })
-    const store = makeStore()
-    await store.dispatch(login({ email: 'pessoa@example.test', password: 'senha' }))
-    await new Promise((resolve) => setTimeout(resolve, 0))
-    calls.length = 0
-    await store.dispatch(listValuation)
-    expect(calls).toEqual(['/api/v1/admin/inventory/valuation Bearer new-token'])
   })
 
   it('gera chaves de idempotência únicas por padrão', () => {
@@ -480,10 +279,6 @@ describe('Redux store', () => {
   })
 })
 
-/** Consulta direta ao gateway de valorização injetado nas deps do store (ainda sem thunks). */
-const listValuation = (_dispatch: unknown, _getState: unknown, extra: StoreDeps) =>
-  extra.valuationGateway.listValuation({ limit: 25, offset: 0 })
-
 const EXPIRES_AT = 4_102_444_800
 
 /** API falsa: o token antigo recebe 401 em /identity; refresh devolve `new-token`. */
@@ -515,12 +310,7 @@ function stubApi({ refresh }: { refresh: 200 | 401 }) {
       if (
         (path === '/api/v1/admin/catalog/categories' ||
           path === '/api/v1/admin/catalog/products' ||
-          path === '/api/v1/admin/catalog/products/p1/variants' ||
-          path === '/api/v1/admin/resources/work-centers' ||
-          path === '/api/v1/admin/inventory/valuation' ||
-          path === `/api/v1/admin/costing/variants/${COSTING_VARIANT_ID}/cost` ||
-          path === '/api/v1/admin/costing/overhead-rates/effective' ||
-          path === `/api/v1/admin/engineering/variants/${VARIANT_ID}/specification-versions`) &&
+          path === '/api/v1/admin/catalog/products/p1/variants') &&
         auth === 'Bearer new-token'
       ) {
         return Response.json([])
@@ -538,12 +328,3 @@ function stubApi({ refresh }: { refresh: 200 | 401 }) {
   )
   return calls
 }
-
-describe('store da etapa 14', () => {
-  it('registra os slices do custo real e dos relatórios', () => {
-    const state = makeStore().getState()
-    expect(state.actualCosts).toEqual({ byOrder: {} })
-    expect(state.costReports).toEqual({ orders: { status: 'idle' }, variants: { status: 'idle' } })
-    expect(state.outputReports).toEqual({ output: { status: 'idle' } })
-  })
-})

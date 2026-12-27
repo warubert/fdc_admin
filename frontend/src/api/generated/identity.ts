@@ -727,9 +727,9 @@ export interface components {
             permissions: string[];
         };
         /** @enum {string} */
-        Role: "owner" | "administrator" | "catalog_manager" | "materials_manager" | "inventory_manager" | "procurement_manager" | "customer_manager" | "auditor" | "production_manager";
+        Role: "owner" | "administrator" | "catalog_manager" | "materials_manager" | "inventory_manager" | "procurement_manager" | "customer_manager" | "auditor";
         /** @enum {string} */
-        AssignableRole: "administrator" | "catalog_manager" | "materials_manager" | "inventory_manager" | "procurement_manager" | "customer_manager" | "auditor" | "production_manager";
+        AssignableRole: "administrator" | "catalog_manager" | "materials_manager" | "inventory_manager" | "procurement_manager" | "customer_manager" | "auditor";
         AuditEvent: {
             /** Format: uuid */
             id: string;

@@ -28,20 +28,29 @@ export function variant(overrides: Partial<Variant> = {}): Variant {
   return {
     id: 'v-1',
     productId: PRODUCT_ID,
+    name: 'Camiseta azul M',
     sku: 'CAM-AZUL-M',
     options: [
       { name: 'Tamanho', value: 'M' },
       { name: 'Cor', value: 'Azul' },
     ],
     status: 'active',
+    price: null,
+    effectivePrice: '129.90',
+    stockQuantity: 0,
     ...overrides,
   }
 }
 
-/** `count` variantes numeradas a partir de `start` (id `v-N`, SKU `SKU-N`, sem opções). */
+/** `count` variantes numeradas a partir de `start` (id `v-N`, nome `Variante N`, SKU `SKU-N`, sem opções). */
 export function variants(count: number, start = 1): Variant[] {
   return Array.from({ length: count }, (_, index) =>
-    variant({ id: `v-${start + index}`, sku: `SKU-${start + index}`, options: [] }),
+    variant({
+      id: `v-${start + index}`,
+      name: `Variante ${start + index}`,
+      sku: `SKU-${start + index}`,
+      options: [],
+    }),
   )
 }
 

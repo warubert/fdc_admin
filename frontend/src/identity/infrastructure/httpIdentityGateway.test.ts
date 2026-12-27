@@ -263,15 +263,14 @@ describe('httpIdentityGateway.getIdentity', () => {
     expect(onUnauthorized).toHaveBeenCalledTimes(1)
   })
 
-  it('aceita a membership de gestor de produção (identidade v1.3.0)', async () => {
+  it('recusa o papel extinto production_manager (identidade 2.0.0)', async () => {
     const membership = {
       ...identityDto.memberships[0],
       is_owner: false,
       role: 'production_manager',
     }
     const { gateway } = setup(() => Response.json({ ...identityDto, memberships: [membership] }))
-    const result = await gateway.getIdentity()
-    expect(result.ok && result.value.memberships[0].role).toBe('production_manager')
+    expect(await gateway.getIdentity()).toEqual({ ok: false, error: { kind: 'unexpected' } })
   })
 
   it('mapeia corpo fora do esquema para unexpected', async () => {

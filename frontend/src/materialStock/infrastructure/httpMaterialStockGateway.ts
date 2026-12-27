@@ -1,5 +1,4 @@
 import { createAuthorizedClient } from '../../api/client'
-import type { paths as InventoryPaths } from '../../api/generated/inventory'
 import type { paths as MaterialsPaths } from '../../api/generated/materials'
 import type { Result } from '../../catalog/application/ports'
 import {
@@ -15,10 +14,8 @@ import type { MaterialStockGateway } from '../application/ports'
 import { isDecimalText } from '../domain/decimalText'
 import {
   MOVEMENT_TYPES,
-  type MaterialAvailability,
   type MaterialBalance,
   type MaterialMovement,
-  type MaterialReservation,
   type MovementType,
 } from '../domain/materialStock'
 
@@ -30,15 +27,13 @@ export interface HttpMaterialStockGatewayOptions {
 }
 
 // contracts/material-stock-gateway.md. Qualquer status não listado (inclusive `429` e `5xx`)
-// vira `unexpected`; `503` só é documentado na disponibilidade.
+// vira `unexpected`.
 const BALANCE_ERRORS: StatusMap = { 401: 'unauthorized', 403: 'forbidden', 404: 'not_found' }
 const LIST_ERRORS: StatusMap = { ...BALANCE_ERRORS, 422: 'validation' }
 const RECORD_ERRORS: StatusMap = { ...LIST_ERRORS, 409: 'conflict' }
-const AVAILABILITY_ERRORS: StatusMap = { ...LIST_ERRORS, 503: 'unavailable' }
 
 const BALANCE = '/api/v1/admin/inventory/materials/{material_id}/stock'
 const MOVEMENTS = '/api/v1/admin/inventory/materials/{material_id}/movements'
-const AVAILABILITY = '/api/v1/admin/inventory/materials/{material_id}/availability'
 
 const unexpected = () => failure({ kind: 'unexpected' })
 
@@ -91,57 +86,6 @@ function toMovement(body: unknown, materialId: string): MaterialMovement | null 
   }
 }
 
-function toReservation(body: unknown): MaterialReservation | null {
-  if (!isRecord(body)) return null
-  const { id, origin_kind: kind, origin_id: originId, created_at: at } = body
-  if (
-    typeof id !== 'string' ||
-    id === '' ||
-    typeof kind !== 'string' ||
-    typeof originId !== 'string' ||
-    !isDecimalText(body.quantity, 'free') ||
-    !isDecimalText(body.consumed_quantity, 'free') ||
-    typeof at !== 'string' ||
-    Number.isNaN(Date.parse(at))
-  ) {
-    return null
-  }
-  return {
-    id,
-    originKind: kind,
-    originId,
-    quantity: body.quantity,
-    consumedQuantity: body.consumed_quantity,
-    createdAt: at,
-  }
-}
-
-function toAvailability(body: unknown, materialId: string): MaterialAvailability | null {
-  if (
-    !isRecord(body) ||
-    body.material_id !== materialId ||
-    !isUnitCode(body.base_unit) ||
-    !isDecimalText(body.on_hand, 'free') ||
-    !isDecimalText(body.reserved, 'free') ||
-    !isDecimalText(body.available, 'free') ||
-    typeof body.reservations_truncated !== 'boolean' ||
-    !Array.isArray(body.reservations)
-  ) {
-    return null
-  }
-  const reservations = body.reservations.map(toReservation)
-  if (reservations.some((item) => item === null)) return null
-  return {
-    materialId,
-    baseUnit: body.base_unit,
-    onHand: body.on_hand,
-    reserved: body.reserved,
-    available: body.available,
-    reservations: reservations as MaterialReservation[],
-    truncated: body.reservations_truncated,
-  }
-}
-
 /**
  * Gateway de estoque de materiais sobre os clientes tipados autenticados. Só as consultas são
  * repetidas após renovar a sessão; o registro nunca é repetido. Nada é registrado em log (nem a
@@ -151,7 +95,6 @@ export function createHttpMaterialStockGateway(
   options: HttpMaterialStockGatewayOptions,
 ): MaterialStockGateway {
   const materials = createAuthorizedClient<MaterialsPaths>(options)
-  const inventory = createAuthorizedClient<InventoryPaths>(options)
 
   return {
     getBalance: (materialId, signal) =>
@@ -192,7 +135,6 @@ export function createHttpMaterialStockGateway(
             unit_code: request.unitCode,
             reason: request.reason,
             ...(request.note === null ? {} : { note: request.note }),
-            ...(request.unitCost === null ? {} : { unit_cost: request.unitCost }),
           },
         })
         if (response.status !== 200 && response.status !== 201) {
@@ -200,17 +142,6 @@ export function createHttpMaterialStockGateway(
         }
         const movement = toMovement(data as unknown, materialId)
         return movement ? { ok: true, value: movement } : unexpected()
-      }),
-
-    getAvailability: (materialId, signal) =>
-      attempt(async (): Promise<Result<MaterialAvailability>> => {
-        const { data, response } = await inventory.GET(AVAILABILITY, {
-          params: { path: { material_id: materialId } },
-          signal,
-        })
-        if (response.status !== 200) return errorFrom(response, AVAILABILITY_ERRORS)
-        const availability = toAvailability(data as unknown, materialId)
-        return availability ? { ok: true, value: availability } : unexpected()
       }),
   }
 }

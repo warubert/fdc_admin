@@ -1,7 +1,6 @@
 import { catalogThunkCreator, DISCARDED, settle } from '../../catalog/application/catalogThunk'
 import { pageOffset } from '../../catalog/domain/listPagination'
 import type {
-  MaterialAvailability,
   MaterialBalance,
   MaterialMovement,
   MaterialMovementRequest,
@@ -39,20 +38,6 @@ export const loadMaterialMovements = createMaterialStockThunk<
       { limit: MOVEMENTS_PAGE_SIZE, offset: pageOffset(page, MOVEMENTS_PAGE_SIZE) },
       extra.requestScope.signal(),
     ),
-  )
-  if (outcome.discarded) return rejectWithValue(DISCARDED, { discarded: true })
-  if (!outcome.result.ok) return rejectWithValue(outcome.result.error, { discarded: false })
-  return outcome.result.value
-})
-
-/** Disponibilidade (físico, reservado e disponível) e reservas ativas. */
-export const loadMaterialAvailability = createMaterialStockThunk<
-  MaterialAvailability,
-  { materialId: string }
->('materialStock/loadAvailability', async ({ materialId }, tools) => {
-  const { extra, rejectWithValue } = tools
-  const outcome = await settle(tools, () =>
-    extra.materialStockGateway.getAvailability(materialId, extra.requestScope.signal()),
   )
   if (outcome.discarded) return rejectWithValue(DISCARDED, { discarded: true })
   if (!outcome.result.ok) return rejectWithValue(outcome.result.error, { discarded: false })

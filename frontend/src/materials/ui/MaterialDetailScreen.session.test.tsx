@@ -41,6 +41,8 @@ const materialDto = {
   category_name: 'Tecidos',
   base_unit: 'm',
   status: 'active',
+  unit_cost: null,
+  unit_cost_updated_at: null,
 }
 const detailsDto = {
   material: materialDto,

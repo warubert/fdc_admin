@@ -10,75 +10,125 @@ import {
   toUpdateProductInput,
   validateProductDraft,
   type Product,
+  type ProductDraft,
 } from './product'
 
 const product: Product = {
   id: 'p1',
   name: 'Camiseta básica',
   slug: 'camiseta-basica',
+  description: 'Algodão orgânico.',
+  price: '89.90',
   status: 'draft',
   activeVariantCount: 0,
 }
 
+const draft = (overrides: Partial<ProductDraft> = {}): ProductDraft => ({
+  name: 'Camiseta',
+  slug: '',
+  description: '',
+  price: '',
+  ...overrides,
+})
+
 describe('validateProductDraft', () => {
   it.each(['', '   ', '\t'])('nome %j é obrigatório', (name) => {
-    expect(validateProductDraft({ name, slug: '' })).toEqual({ name: 'required' })
+    expect(validateProductDraft(draft({ name }))).toEqual({ name: 'required' })
   })
 
-  it('aceita nome com conteúdo e slug em branco', () => {
-    expect(validateProductDraft({ name: ' Camiseta ', slug: '' })).toEqual({})
+  it('aceita nome com conteúdo, slug, descrição e preço em branco', () => {
+    expect(validateProductDraft(draft({ name: ' Camiseta ' }))).toEqual({})
+  })
+
+  it('descrição até 2000 caracteres depois de aparada', () => {
+    expect(validateProductDraft(draft({ description: ` ${'a'.repeat(2000)} ` }))).toEqual({})
+    expect(validateProductDraft(draft({ description: 'a'.repeat(2001) }))).toEqual({
+      description: 'too_long',
+    })
+  })
+
+  it.each([
+    ['-1', 'negative'],
+    ['10,999', 'too_many_decimals'],
+    ['abc', 'invalid'],
+  ])('preço %j é recusado com %s', (price, error) => {
+    expect(validateProductDraft(draft({ price }))).toEqual({ price: error })
+  })
+
+  it('preço no formato brasileiro é aceito', () => {
+    expect(validateProductDraft(draft({ price: '1.234,56' }))).toEqual({})
   })
 })
 
 describe('toCreateProductInput', () => {
-  it('slug em branco vira null (o servidor gera)', () => {
-    expect(toCreateProductInput({ name: 'Camiseta', slug: '  ' })).toEqual({
+  it('slug, descrição e preço em branco viram null', () => {
+    expect(toCreateProductInput(draft({ slug: '  ', description: ' ', price: ' ' }))).toEqual({
       name: 'Camiseta',
       slug: null,
+      description: null,
+      price: null,
     })
   })
 
-  it('envia nome e slug como digitados', () => {
-    expect(toCreateProductInput({ name: ' Camiseta ', slug: 'cam' })).toEqual({
-      name: ' Camiseta ',
-      slug: 'cam',
-    })
+  it('envia nome, slug e descrição como digitados e o preço no formato do contrato', () => {
+    expect(
+      toCreateProductInput(
+        draft({ name: ' Camiseta ', slug: 'cam', description: ' Macia ', price: '89,9' }),
+      ),
+    ).toEqual({ name: ' Camiseta ', slug: 'cam', description: ' Macia ', price: '89.9' })
   })
 })
 
 describe('toUpdateProductInput', () => {
-  it('slug em branco vira null (o servidor mantém o atual)', () => {
-    expect(toUpdateProductInput({ name: 'Nova', slug: '' }, product)).toEqual({
-      name: 'Nova',
-      slug: null,
-    })
-  })
-
-  it('slug igual ao original vira null', () => {
-    expect(toUpdateProductInput({ name: 'Nova', slug: 'camiseta-basica' }, product)).toEqual({
-      name: 'Nova',
-      slug: null,
-    })
+  it('slug em branco ou igual ao original vira null (o servidor mantém o atual)', () => {
+    expect(toUpdateProductInput(draft({ slug: '' }), product).slug).toBeNull()
+    expect(toUpdateProductInput(draft({ slug: 'camiseta-basica' }), product).slug).toBeNull()
   })
 
   it('slug diferente é enviado', () => {
-    expect(toUpdateProductInput({ name: 'Nova', slug: 'nova' }, product)).toEqual({
+    expect(toUpdateProductInput(draft({ slug: 'nova' }), product).slug).toBe('nova')
+  })
+
+  it('substitui tudo: descrição e preço sempre vão, em branco como null', () => {
+    expect(toUpdateProductInput(draftFromProduct(product), product)).toEqual({
+      name: 'Camiseta básica',
+      slug: null,
+      description: 'Algodão orgânico.',
+      price: '89.90',
+    })
+    expect(toUpdateProductInput(draft({ name: 'Nova' }), product)).toEqual({
       name: 'Nova',
-      slug: 'nova',
+      slug: null,
+      description: null,
+      price: null,
     })
   })
 })
 
 describe('draftFromProduct e isProductDraftDirty', () => {
-  it('preenche com nome e slug do produto', () => {
-    expect(draftFromProduct(product)).toEqual({ name: 'Camiseta básica', slug: 'camiseta-basica' })
+  it('preenche com os dados do produto e o preço no formato brasileiro', () => {
+    expect(draftFromProduct(product)).toEqual({
+      name: 'Camiseta básica',
+      slug: 'camiseta-basica',
+      description: 'Algodão orgânico.',
+      price: '89,90',
+    })
   })
 
-  it('detecta mudança no nome ou no slug', () => {
+  it('sem descrição nem preço, os campos ficam vazios', () => {
+    expect(draftFromProduct({ ...product, description: null, price: null })).toMatchObject({
+      description: '',
+      price: '',
+    })
+  })
+
+  it('detecta mudança em qualquer campo', () => {
     const baseline = draftFromProduct(product)
     expect(isProductDraftDirty(baseline, baseline)).toBe(false)
     expect(isProductDraftDirty({ ...baseline, name: 'Outra' }, baseline)).toBe(true)
     expect(isProductDraftDirty({ ...baseline, slug: 'outra' }, baseline)).toBe(true)
+    expect(isProductDraftDirty({ ...baseline, description: 'x' }, baseline)).toBe(true)
+    expect(isProductDraftDirty({ ...baseline, price: '1' }, baseline)).toBe(true)
   })
 })
 

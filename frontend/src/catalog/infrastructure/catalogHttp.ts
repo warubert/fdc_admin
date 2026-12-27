@@ -1,5 +1,5 @@
 // Peças comuns aos gateways HTTP do catálogo: tradução de status e de falhas de transporte.
-import type { CatalogError, CatalogErrorKind } from '../domain/category'
+import type { CatalogError, CatalogErrorKind, CatalogErrorReason } from '../domain/category'
 import type { Result } from '../application/ports'
 
 /** Status documentados por operação; qualquer outro vira `unexpected`. */
@@ -40,4 +40,28 @@ export function created(data: unknown, response: Response, map: StatusMap): Resu
   if (response.status !== 201) return errorFrom(response, map)
   if (!isRecord(data) || typeof data.id !== 'string') return failure({ kind: 'unexpected' })
   return { ok: true, value: { id: data.id } }
+}
+
+/** `error.code` do corpo quando está em `known`; ausente, desconhecido ou corpo inválido → `undefined`. */
+export function errorCode<R extends CatalogErrorReason>(
+  body: unknown,
+  known: ReadonlySet<R>,
+): R | undefined {
+  if (!isRecord(body) || !isRecord(body.error)) return undefined
+  const code = body.error.code
+  return typeof code === 'string' && (known as ReadonlySet<string>).has(code)
+    ? (code as R)
+    : undefined
+}
+
+/** Erro com o código refinado do corpo quando ele é conhecido; senão só pelo status. */
+export function errorWithCode(
+  response: Response,
+  body: unknown,
+  map: StatusMap,
+  known: ReadonlySet<CatalogErrorReason>,
+) {
+  const kind = map[response.status] ?? 'unexpected'
+  const reason = kind === 'unexpected' ? undefined : errorCode(body, known)
+  return failure(reason ? { kind, reason } : { kind })
 }

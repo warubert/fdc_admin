@@ -7,6 +7,7 @@ import {
   hasDraftErrors,
   isVariantDraftDirty,
   optionNameSuggestions,
+  priceSource,
   toVariantInput,
   validateVariantDraft,
   variantStatusLabel,
@@ -20,67 +21,98 @@ const row = (rowId: string, name: string, value: string): OptionRow => ({ rowId,
 const variant = (overrides: Partial<Variant> = {}): Variant => ({
   id: 'v1',
   productId: 'p1',
+  name: 'Camiseta azul M',
   sku: 'CAM-AZUL-M',
   options: [
     { name: 'Tamanho', value: 'M' },
     { name: 'Cor', value: 'Azul' },
   ],
   status: 'active',
+  price: null,
+  effectivePrice: '89.90',
+  stockQuantity: 0,
+  ...overrides,
+})
+
+const base = (overrides: Partial<VariantDraft> = {}): VariantDraft => ({
+  name: 'Camiseta',
+  sku: 'x',
+  options: [],
+  price: '',
   ...overrides,
 })
 
 describe('validateVariantDraft', () => {
   it('SKU vazio ou só espaços é obrigatório', () => {
-    expect(validateVariantDraft({ sku: '  ', options: [] })).toEqual({
+    expect(validateVariantDraft(base({ sku: '  ' }))).toEqual({
       sku: 'required',
       rows: {},
     })
   })
 
   it('sem opções e com SKU não há erros', () => {
-    const errors = validateVariantDraft({ sku: 'cam-unica', options: [] })
+    const errors = validateVariantDraft(base({ sku: 'cam-unica' }))
     expect(errors).toEqual({ rows: {} })
     expect(hasDraftErrors(errors)).toBe(false)
   })
 
   it('nome ou valor vazio na linha é obrigatório', () => {
-    const errors = validateVariantDraft({
-      sku: 'x',
-      options: [row('a', ' ', 'M'), row('b', 'Cor', ''), row('c', 'Tecido', 'Algodão')],
-    })
+    const errors = validateVariantDraft(
+      base({ options: [row('a', ' ', 'M'), row('b', 'Cor', ''), row('c', 'Tecido', 'Algodão')] }),
+    )
     expect(errors.rows).toEqual({ a: { name: 'required' }, b: { value: 'required' } })
     expect(hasDraftErrors(errors)).toBe(true)
   })
 
   it('nomes iguais após trim e sem maiúsculas marcam todas as linhas repetidas', () => {
-    const errors = validateVariantDraft({
-      sku: 'x',
-      options: [row('a', 'Cor', 'Azul'), row('b', 'Tamanho', 'M'), row('c', ' cor ', 'Verde')],
-    })
+    const errors = validateVariantDraft(
+      base({
+        options: [row('a', 'Cor', 'Azul'), row('b', 'Tamanho', 'M'), row('c', ' cor ', 'Verde')],
+      }),
+    )
     expect(errors.rows).toEqual({ a: { name: 'duplicate' }, c: { name: 'duplicate' } })
   })
 
   it('compara nomes com acentuação sem maiúsculas', () => {
-    const errors = validateVariantDraft({
-      sku: 'x',
-      options: [row('a', 'COMPRIMENTO', '1'), row('b', 'comprimento', '2')],
-    })
+    const errors = validateVariantDraft(
+      base({ options: [row('a', 'COMPRIMENTO', '1'), row('b', 'comprimento', '2')] }),
+    )
     expect(errors.rows).toEqual({ a: { name: 'duplicate' }, b: { name: 'duplicate' } })
   })
 
-  it('hasDraftErrors considera o SKU', () => {
+  it('nome é obrigatório e tem até 200 caracteres depois de aparado', () => {
+    expect(validateVariantDraft(base({ name: '  ' }))).toEqual({ name: 'required', rows: {} })
+    expect(validateVariantDraft(base({ name: ` ${'a'.repeat(200)} ` }))).toEqual({ rows: {} })
+    expect(validateVariantDraft(base({ name: 'a'.repeat(201) }))).toEqual({
+      name: 'too_long',
+      rows: {},
+    })
+  })
+
+  it('preço próprio é opcional, mas precisa ser válido', () => {
+    expect(validateVariantDraft(base({ price: '99,90' }))).toEqual({ rows: {} })
+    expect(validateVariantDraft(base({ price: '-1' }))).toEqual({ price: 'negative', rows: {} })
+  })
+
+  it('hasDraftErrors considera SKU, nome e preço', () => {
     expect(hasDraftErrors({ sku: 'required', rows: {} })).toBe(true)
+    expect(hasDraftErrors({ name: 'required', rows: {} })).toBe(true)
+    expect(hasDraftErrors({ price: 'invalid', rows: {} })).toBe(true)
   })
 })
 
 describe('toVariantInput', () => {
   it('envia todas as linhas, na ordem, sem rowId e sem trim', () => {
-    const draft: VariantDraft = {
+    const draft = base({
+      name: ' Azul M ',
       sku: ' cam-azul-m ',
       options: [row('a', ' Tamanho', 'M '), row('b', 'Cor', 'Azul')],
-    }
+      price: '99,9',
+    })
     expect(toVariantInput(draft)).toEqual({
+      name: ' Azul M ',
       sku: ' cam-azul-m ',
+      price: '99.9',
       options: [
         { name: ' Tamanho', value: 'M ' },
         { name: 'Cor', value: 'Azul' },
@@ -89,7 +121,12 @@ describe('toVariantInput', () => {
   })
 
   it('sem linhas envia lista vazia', () => {
-    expect(toVariantInput({ sku: 'x', options: [] })).toEqual({ sku: 'x', options: [] })
+    expect(toVariantInput(base())).toEqual({
+      name: 'Camiseta',
+      sku: 'x',
+      options: [],
+      price: null,
+    })
   })
 })
 
@@ -98,25 +135,30 @@ describe('draftFromVariant e isVariantDraftDirty', () => {
     let next = 0
     const draft = draftFromVariant(variant(), () => `r${++next}`)
     expect(draft).toEqual({
+      name: 'Camiseta azul M',
       sku: 'CAM-AZUL-M',
       options: [row('r1', 'Tamanho', 'M'), row('r2', 'Cor', 'Azul')],
+      price: '',
     })
+    expect(draftFromVariant(variant({ price: '99.90' }), () => 'r').price).toBe('99,90')
   })
 
   it('variante sem opções gera zero linhas', () => {
     expect(draftFromVariant(variant({ options: [] }), () => 'r').options).toEqual([])
   })
 
-  it('compara SKU e linhas (nome, valor e ordem), ignorando rowId', () => {
-    const baseline: VariantDraft = { sku: 'A', options: [row('a', 'Cor', 'Azul')] }
-    expect(isVariantDraftDirty({ sku: 'A', options: [row('z', 'Cor', 'Azul')] }, baseline)).toBe(
+  it('compara nome, SKU, preço e linhas (nome, valor e ordem), ignorando rowId', () => {
+    const baseline = base({ sku: 'A', options: [row('a', 'Cor', 'Azul')] })
+    expect(isVariantDraftDirty({ ...baseline, options: [row('z', 'Cor', 'Azul')] }, baseline)).toBe(
       false,
     )
     expect(isVariantDraftDirty({ ...baseline, sku: 'B' }, baseline)).toBe(true)
-    expect(isVariantDraftDirty({ sku: 'A', options: [row('a', 'Cor', 'Verde')] }, baseline)).toBe(
-      true,
-    )
-    expect(isVariantDraftDirty({ sku: 'A', options: [] }, baseline)).toBe(true)
+    expect(isVariantDraftDirty({ ...baseline, name: 'Outra' }, baseline)).toBe(true)
+    expect(isVariantDraftDirty({ ...baseline, price: '1' }, baseline)).toBe(true)
+    expect(
+      isVariantDraftDirty({ ...baseline, options: [row('a', 'Cor', 'Verde')] }, baseline),
+    ).toBe(true)
+    expect(isVariantDraftDirty({ ...baseline, options: [] }, baseline)).toBe(true)
   })
 })
 
@@ -143,6 +185,14 @@ describe('canEditVariant e canArchiveVariant', () => {
     expect(canArchiveVariant(variant())).toBe(true)
     expect(canEditVariant(variant({ status: 'archived' }))).toBe(false)
     expect(canArchiveVariant(variant({ status: 'archived' }))).toBe(false)
+  })
+})
+
+describe('priceSource', () => {
+  it('indica se o preço de venda é próprio, do produto ou inexistente', () => {
+    expect(priceSource(variant({ price: '99.90', effectivePrice: '99.90' }))).toBe('own')
+    expect(priceSource(variant({ price: null, effectivePrice: '89.90' }))).toBe('product')
+    expect(priceSource(variant({ price: null, effectivePrice: null }))).toBe('none')
   })
 })
 

@@ -2,16 +2,13 @@
 import { formatDecimalText } from '../../materials/domain/conversion'
 import { UNIT_SYMBOLS, type UnitCode } from '../../materials/domain/unit'
 import { reasonLabel } from '../../inventory/domain/stockFormat'
-import { addDecimalText, formatSignedDecimalText } from './decimalText'
-import type { MaterialMovement, MaterialReservation } from './materialStock'
+import { formatSignedDecimalText } from './decimalText'
+import type { MaterialMovement } from './materialStock'
 
 const MINUS = '−'
 
-const PRODUCTION_AND_PURCHASE_LABELS: Record<string, string> = {
+const PURCHASE_LABELS: Record<string, string> = {
   purchase_receipt: 'Recebimento de compra',
-  production_consumption: 'Consumo da produção',
-  production_loss: 'Perda da produção',
-  production_return: 'Devolução da produção',
 }
 
 const MANUAL_LABELS = new Set([
@@ -24,7 +21,7 @@ const MANUAL_LABELS = new Set([
   'other',
 ])
 
-/** "12,5 m"; valor negativo (disponibilidade) usa "−". */
+/** "12,5 m"; valor negativo usa "−". */
 export function formatMaterialQuantity(text: string, unit: UnitCode): string {
   const negative = text.startsWith('-')
   const body = formatDecimalText(negative ? text.slice(1) : text)
@@ -42,21 +39,8 @@ export function baseEquivalent(movement: MaterialMovement): string | null {
   return `= ${formatMovementQuantity(movement.quantityDelta, movement.baseUnit)}`
 }
 
-/** Motivo do histórico: manuais, compra e produção; valor desconhecido vira "Outro motivo". */
+/** Motivo do histórico: manuais e compra; valor desconhecido vira "Outro motivo". */
 export function materialReasonLabel(reason: string): string {
   if (MANUAL_LABELS.has(reason)) return reasonLabel(reason)
-  return PRODUCTION_AND_PURCHASE_LABELS[reason] ?? 'Outro motivo'
-}
-
-/** Quantidade ainda reservada: `quantity − consumedQuantity`, exata. */
-export function reservationRemaining(
-  reservation: Pick<MaterialReservation, 'quantity' | 'consumedQuantity'>,
-): string {
-  const consumed = reservation.consumedQuantity
-  const negated = consumed.startsWith('-') ? consumed.slice(1) : `-${consumed}`
-  return addDecimalText(reservation.quantity, negated)
-}
-
-export function reservationOriginLabel(kind: string): string {
-  return kind === 'production_order' ? 'Ordem de produção' : 'Outra origem'
+  return PURCHASE_LABELS[reason] ?? 'Outro motivo'
 }

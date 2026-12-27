@@ -26,12 +26,10 @@ const INVENTORY_MANAGER = [
   'materials.read',
   'inventory.stock.read',
   'inventory.stock.adjust',
-  'inventory.costs.read',
   'catalog.products.read',
 ]
 const AUDITOR = ['materials.read', 'catalog.products.read', 'inventory.stock.read']
 const PROCUREMENT_MANAGER = ['materials.read', 'inventory.stock.adjust', 'procurement.orders.read']
-const PRODUCTION_MANAGER = ['materials.read', 'catalog.products.read', 'production.read']
 const CATALOG_MANAGER = ['catalog.products.read', 'catalog.products.write']
 
 const navigation = vi.hoisted((): MaterialsNavigation => ({
@@ -65,7 +63,6 @@ describe('navegação por perfil', () => {
     ['inventory_manager', INVENTORY_MANAGER],
     ['auditor', AUDITOR],
     ['procurement_manager', PROCUREMENT_MANAGER],
-    ['production_manager', PRODUCTION_MANAGER],
   ] as const)('%s vê "Materiais"', (role, permissions) => {
     const ids = navigationAreas(membership(role, [...permissions])).map((area) => area.id)
     expect(ids).toContain('materials')
@@ -90,7 +87,6 @@ describe('permissões por perfil', () => {
     ['inventory_manager', INVENTORY_MANAGER],
     ['auditor', AUDITOR],
     ['procurement_manager', PROCUREMENT_MANAGER],
-    ['production_manager', PRODUCTION_MANAGER],
   ])('%s só lê', async (_role, permissions) => {
     const { store } = await renderMaterials(<p>painel</p>, { permissions })
     expect(selectCanReadMaterials(store.getState())).toBe(true)

@@ -18,19 +18,26 @@ import { useAppDispatch, useAppSelector, useAppStore } from '../../store/hooks'
 import { createProduct, updateProduct } from '../application/productThunks'
 import type { CatalogError } from '../domain/category'
 import {
+  DESCRIPTION_MAX_LENGTH,
   draftFromProduct,
+  hasProductDraftErrors,
   isProductDraftDirty,
   toCreateProductInput,
   toUpdateProductInput,
   validateProductDraft,
   type Product,
   type ProductDraft,
+  type ProductDraftErrors,
 } from '../domain/product'
 import { selectCanWriteProducts } from '../state/productSelectors'
+import { PRICE_INPUT_ERRORS } from './priceMessages'
 import { productErrorMessage, type ProductMessage } from './productMessages'
 
-const EMPTY_DRAFT: ProductDraft = { name: '', slug: '' }
+const EMPTY_DRAFT: ProductDraft = { name: '', slug: '', description: '', price: '' }
 const NAME_REQUIRED = 'Informe o nome.'
+const DESCRIPTION_TOO_LONG = `Use no máximo ${DESCRIPTION_MAX_LENGTH} caracteres.`
+const PRICE_HINT_PRODUCT =
+  'Opcional. Usado pelas variantes sem preço próprio. Use vírgula para os centavos. Ex.: 129,90'
 const SLUG_HINT_CREATE = 'Opcional. Em branco, será gerado a partir do nome.'
 const SLUG_HINT_EDIT = 'Alterar o nome não altera o slug. Em branco, o slug atual é mantido.'
 
@@ -64,7 +71,11 @@ export function ProductFormDialog(props: ProductFormDialogProps) {
     editing ? draftFromProduct(editing) : EMPTY_DRAFT,
   )
   const [draft, setDraft] = useState<ProductDraft>(baseline)
-  const [nameError, setNameError] = useState(false)
+  const [errors, setErrors] = useState<ProductDraftErrors>({})
+  // Incrementado a cada validação recusada; o foco vai ao primeiro campo inválido após o render.
+  const [rejections, setRejections] = useState(0)
+  const formRef = useRef<HTMLFormElement>(null)
+  const priceRef = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState<ProductMessage | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const submittingRef = useRef(false)
@@ -80,6 +91,11 @@ export function ProductFormDialog(props: ProductFormDialogProps) {
     slug: useId(),
     slugHint: useId(),
     slugError: useId(),
+    description: useId(),
+    descriptionError: useId(),
+    price: useId(),
+    priceHint: useId(),
+    priceError: useId(),
   }
 
   // Após uma recusa, o foco vai ao campo com erro ou volta ao botão de envio.
@@ -89,9 +105,16 @@ export function ProductFormDialog(props: ProductFormDialogProps) {
       ? cancelRef.current
       : message.field === 'slug'
         ? slugRef.current
-        : submitRef.current
+        : message.field === 'price'
+          ? priceRef.current
+          : submitRef.current
     target?.focus()
   }, [message, canWrite])
+
+  useEffect(() => {
+    if (rejections === 0) return
+    formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+  }, [rejections])
 
   useUnsavedChanges(isProductDraftDirty(draft, baseline))
 
@@ -106,12 +129,12 @@ export function ProductFormDialog(props: ProductFormDialogProps) {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (submittingRef.current || !canWrite) return
-    if (validateProductDraft(draft).name) {
-      setNameError(true)
-      nameRef.current?.focus()
+    const found = validateProductDraft(draft)
+    setErrors(found)
+    if (hasProductDraftErrors(found)) {
+      setRejections((count) => count + 1)
       return
     }
-    setNameError(false)
     setMessage(null)
     submittingRef.current = true
     setSubmitting(true)
@@ -154,7 +177,10 @@ export function ProductFormDialog(props: ProductFormDialogProps) {
   }
 
   const slugMessage = message?.field === 'slug' ? message : null
+  const priceMessage = message?.field === 'price' ? message : null
   const generalMessage = message?.field === 'general' ? message : null
+  const nameError = errors.name !== undefined
+  const priceError = errors.price ? PRICE_INPUT_ERRORS[errors.price] : (priceMessage?.text ?? null)
 
   return (
     <Dialog
@@ -165,6 +191,7 @@ export function ProductFormDialog(props: ProductFormDialogProps) {
       size="lg"
     >
       <form
+        ref={formRef}
         className="flex flex-col gap-3.5"
         onSubmit={handleSubmit}
         aria-busy={submitting}
@@ -215,6 +242,52 @@ export function ProductFormDialog(props: ProductFormDialogProps) {
           )}
           <p id={ids.slugHint} className={fieldHintClass}>
             {editing ? SLUG_HINT_EDIT : SLUG_HINT_CREATE}
+          </p>
+        </div>
+        <div className={fieldClass}>
+          <label htmlFor={ids.description} className={labelClass}>
+            Descrição
+          </label>
+          <textarea
+            id={ids.description}
+            className={inputClass}
+            rows={3}
+            value={draft.description}
+            aria-invalid={errors.description ? true : undefined}
+            aria-describedby={errors.description ? ids.descriptionError : undefined}
+            onChange={(event) => update({ description: event.target.value })}
+          />
+          {errors.description && (
+            <p id={ids.descriptionError} className={fieldErrorClass}>
+              {DESCRIPTION_TOO_LONG}
+            </p>
+          )}
+        </div>
+        <div className={fieldClass}>
+          <label htmlFor={ids.price} className={labelClass}>
+            Preço (R$)
+          </label>
+          <input
+            ref={priceRef}
+            id={ids.price}
+            className={inputClass}
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            value={draft.price}
+            aria-invalid={priceError ? true : undefined}
+            aria-describedby={[priceError ? ids.priceError : null, ids.priceHint]
+              .filter(Boolean)
+              .join(' ')}
+            onChange={(event) => update({ price: event.target.value })}
+          />
+          {priceError && (
+            <p id={ids.priceError} className={fieldErrorClass}>
+              {priceError}
+            </p>
+          )}
+          <p id={ids.priceHint} className={fieldHintClass}>
+            {PRICE_HINT_PRODUCT}
           </p>
         </div>
         {generalMessage && (

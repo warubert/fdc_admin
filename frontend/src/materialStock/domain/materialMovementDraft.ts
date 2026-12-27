@@ -1,6 +1,5 @@
 // Rascunho do diálogo "Registrar movimento" do material. Só texto decimal exato (Princípio V).
-import { NOTE_MAX_LENGTH } from '../../inventory/domain/movementDraft'
-import { parseUnitCostInput, type UnitCostInputError } from '../../inventory/domain/unitCost'
+import { NOTE_MAX_LENGTH } from '../../inventory/domain/stockDraft'
 import {
   parseMaterialQuantityInput,
   type MaterialQuantityError,
@@ -18,7 +17,6 @@ export interface MaterialMovementDraft {
   readonly quantityText: string
   readonly reason: ManualReason | ''
   readonly note: string
-  readonly unitCostText: string
 }
 
 export type UnitCodeError = 'required' | 'not_allowed'
@@ -29,7 +27,6 @@ export interface MaterialDraftErrors {
   readonly unitCode?: UnitCodeError
   readonly reason?: 'required'
   readonly note?: NoteError
-  readonly unitCost?: UnitCostInputError
 }
 
 export type MaterialMovementValidation =
@@ -44,13 +41,7 @@ export function initialMaterialMovementDraft(baseUnit: UnitCode): MaterialMoveme
     quantityText: '',
     reason: '',
     note: '',
-    unitCostText: '',
   }
-}
-
-/** Custo só acompanha entrada e ajuste positivo (data-model.md → `unitCost`). */
-export function acceptsUnitCost(type: MovementType, quantity: string): boolean {
-  return type === 'inbound' || (type === 'adjustment' && !quantity.startsWith('-'))
 }
 
 /** Variação do saldo: `q` (entrada), `-q` (saída) ou `q` (ajuste, já com sinal). */
@@ -74,7 +65,7 @@ export function projectedBalance(
 /** Valida o rascunho e devolve o pedido normalizado ou os erros por campo. */
 export function validateMaterialMovementDraft(
   draft: MaterialMovementDraft,
-  options: { unitOptions: readonly UnitCode[]; canSendUnitCost: boolean },
+  options: { unitOptions: readonly UnitCode[] },
 ): MaterialMovementValidation {
   let errors: MaterialDraftErrors = {}
   const quantity = parseMaterialQuantityInput(draft.quantityText, {
@@ -88,18 +79,6 @@ export function validateMaterialMovementDraft(
   if (draft.reason === 'other' && note === '') errors = { ...errors, note: 'required_for_other' }
   else if (note.length > NOTE_MAX_LENGTH) errors = { ...errors, note: 'too_long' }
 
-  let unitCost: string | null = null
-  if (
-    quantity.ok &&
-    options.canSendUnitCost &&
-    acceptsUnitCost(draft.type, quantity.quantity) &&
-    draft.unitCostText.trim() !== ''
-  ) {
-    const parsed = parseUnitCostInput(draft.unitCostText)
-    if (parsed.ok) unitCost = parsed.unitCost
-    else errors = { ...errors, unitCost: parsed.error }
-  }
-
   if (!quantity.ok || draft.reason === '' || Object.keys(errors).length > 0) {
     return { ok: false, errors }
   }
@@ -111,7 +90,6 @@ export function validateMaterialMovementDraft(
       quantity: quantity.quantity,
       reason: draft.reason,
       note: note === '' ? null : note,
-      unitCost,
     },
   }
 }

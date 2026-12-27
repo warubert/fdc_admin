@@ -5,8 +5,11 @@ import { isFactorText, type Conversion } from '../domain/conversion'
 import type { Material, MaterialDetails, MaterialStatus } from '../domain/material'
 import type { MaterialCategory } from '../domain/materialCategory'
 import { isDimension, isUnitCode, type Unit } from '../domain/unit'
+import { isUnitCost } from '../domain/unitCost'
 
 const isText = (value: unknown): value is string => typeof value === 'string'
+const isInstant = (value: unknown): value is string =>
+  typeof value === 'string' && !Number.isNaN(Date.parse(value))
 const isStatus = (value: unknown): value is MaterialStatus =>
   value === 'active' || value === 'inactive'
 
@@ -28,7 +31,9 @@ export function toMaterial(value: unknown): Material | null {
     !isText(value.category_id) ||
     !isText(value.category_name) ||
     !isUnitCode(value.base_unit) ||
-    !isStatus(value.status)
+    !isStatus(value.status) ||
+    !(value.unit_cost === null || isUnitCost(value.unit_cost)) ||
+    !(value.unit_cost_updated_at === null || isInstant(value.unit_cost_updated_at))
   ) {
     return null
   }
@@ -39,6 +44,8 @@ export function toMaterial(value: unknown): Material | null {
     categoryName: value.category_name,
     baseUnit: value.base_unit,
     status: value.status,
+    unitCost: value.unit_cost,
+    unitCostUpdatedAt: value.unit_cost_updated_at,
   }
 }
 

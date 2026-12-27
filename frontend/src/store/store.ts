@@ -4,6 +4,8 @@ import type { CatalogDeps } from '../catalog/application/ports'
 import { createHttpCategoryGateway } from '../catalog/infrastructure/httpCategoryGateway'
 import { createHttpProductGateway } from '../catalog/infrastructure/httpProductGateway'
 import { createHttpVariantGateway } from '../catalog/infrastructure/httpVariantGateway'
+import { createHttpVariantCostGateway } from '../catalog/infrastructure/httpVariantCostGateway'
+import { createHttpVariantPhotoGateway } from '../catalog/infrastructure/httpVariantPhotoGateway'
 import { categoriesSlice } from '../catalog/state/categoriesSlice'
 import { productsSlice } from '../catalog/state/productsSlice'
 import { variantsSlice } from '../catalog/state/variantsSlice'
@@ -24,40 +26,6 @@ import { renewSession } from '../identity/application/thunks'
 import { createHttpIdentityGateway } from '../identity/infrastructure/httpIdentityGateway'
 import { identitySlice } from '../identity/state/identitySlice'
 import { sessionSlice } from '../identity/state/sessionSlice'
-import type { ResourcesDeps } from '../resources/application/ports'
-import { createHttpEmployeeGateway } from '../resources/infrastructure/httpEmployeeGateway'
-import { createHttpJobFunctionGateway } from '../resources/infrastructure/httpJobFunctionGateway'
-import { createHttpMachineGateway } from '../resources/infrastructure/httpMachineGateway'
-import { createHttpWorkCenterGateway } from '../resources/infrastructure/httpWorkCenterGateway'
-import { employeesSlice } from '../resources/state/employeesSlice'
-import { jobFunctionsSlice } from '../resources/state/jobFunctionsSlice'
-import { machinesSlice } from '../resources/state/machinesSlice'
-import { resourceRatesSlice } from '../resources/state/resourceRatesSlice'
-import { workCentersSlice } from '../resources/state/workCentersSlice'
-import type { EngineeringDeps } from '../engineering/application/ports'
-import { createHttpSpecificationGateway } from '../engineering/infrastructure/httpSpecificationGateway'
-import { specificationReferencesSlice } from '../engineering/state/specificationReferencesSlice'
-import { specificationsSlice } from '../engineering/state/specificationsSlice'
-import type { CostingDeps } from '../costing/application/ports'
-import { createHttpOverheadRateGateway } from '../costing/infrastructure/httpOverheadRateGateway'
-import { createHttpVariantCostGateway } from '../costing/infrastructure/httpVariantCostGateway'
-import { overheadRatesSlice } from '../costing/state/overheadRatesSlice'
-import { variantCostsSlice } from '../costing/state/variantCostsSlice'
-import { createHttpActualCostGateway } from '../costing/infrastructure/httpActualCostGateway'
-import { actualCostsSlice } from '../costing/state/actualCostsSlice'
-import { costReportsSlice } from '../costing/state/costReportsSlice'
-import { createHttpOutputReportGateway } from '../production/infrastructure/httpOutputReportGateway'
-import { outputReportsSlice } from '../production/state/outputReportsSlice'
-import type { PricingDeps } from '../pricing/application/ports'
-import { createHttpPriceGateway } from '../pricing/infrastructure/httpPriceGateway'
-import { pricesSlice } from '../pricing/state/pricesSlice'
-import type { ProductionDeps } from '../production/application/ports'
-import { createHttpProductionGateway } from '../production/infrastructure/httpProductionGateway'
-import { productionOrdersSlice } from '../production/state/productionOrdersSlice'
-import { productionRecordsSlice } from '../production/state/productionRecordsSlice'
-import type { ValuationDeps } from '../valuation/application/ports'
-import { createHttpValuationGateway } from '../valuation/infrastructure/httpValuationGateway'
-import { valuationsSlice } from '../valuation/state/valuationsSlice'
 
 export const rootReducer = combineSlices(
   sessionSlice,
@@ -65,26 +33,10 @@ export const rootReducer = combineSlices(
   categoriesSlice,
   productsSlice,
   variantsSlice,
-  pricesSlice,
   stockSlice,
   materialCategoriesSlice,
   materialsSlice,
   materialStockSlice,
-  workCentersSlice,
-  machinesSlice,
-  jobFunctionsSlice,
-  employeesSlice,
-  resourceRatesSlice,
-  specificationsSlice,
-  specificationReferencesSlice,
-  variantCostsSlice,
-  overheadRatesSlice,
-  valuationsSlice,
-  productionOrdersSlice,
-  productionRecordsSlice,
-  actualCostsSlice,
-  costReportsSlice,
-  outputReportsSlice,
 )
 
 export type RootState = ReturnType<typeof rootReducer>
@@ -92,15 +44,9 @@ export type RootState = ReturnType<typeof rootReducer>
 /** Dependências por instância de store, entregues aos thunks como `extraArgument`. */
 export type StoreDeps = IdentityDeps &
   CatalogDeps &
-  PricingDeps &
   InventoryDeps &
   MaterialsDeps &
-  MaterialStockDeps &
-  ResourcesDeps &
-  EngineeringDeps &
-  CostingDeps &
-  ValuationDeps &
-  ProductionDeps
+  MaterialStockDeps
 
 // Cria um store novo por requisição no servidor e por sessão no navegador;
 // nunca compartilhe uma instância global entre usuários.
@@ -122,23 +68,17 @@ export function makeStore(deps: Partial<StoreDeps> = {}) {
     categoryGateway: deps.categoryGateway ?? createHttpCategoryGateway(http),
     productGateway: deps.productGateway ?? createHttpProductGateway(http),
     variantGateway: deps.variantGateway ?? createHttpVariantGateway(http),
-    priceGateway: deps.priceGateway ?? createHttpPriceGateway(http),
+    variantCostGateway: deps.variantCostGateway ?? createHttpVariantCostGateway(http),
+    variantPhotoGateway: deps.variantPhotoGateway ?? createHttpVariantPhotoGateway(http),
+    objectUrls: deps.objectUrls ?? {
+      create: (blob) => URL.createObjectURL(blob),
+      revoke: (url) => URL.revokeObjectURL(url),
+    },
     stockGateway: deps.stockGateway ?? createHttpStockGateway(http),
     materialCategoryGateway:
       deps.materialCategoryGateway ?? createHttpMaterialCategoryGateway(http),
     materialGateway: deps.materialGateway ?? createHttpMaterialGateway(http),
     materialStockGateway: deps.materialStockGateway ?? createHttpMaterialStockGateway(http),
-    workCenterGateway: deps.workCenterGateway ?? createHttpWorkCenterGateway(http),
-    machineGateway: deps.machineGateway ?? createHttpMachineGateway(http),
-    jobFunctionGateway: deps.jobFunctionGateway ?? createHttpJobFunctionGateway(http),
-    employeeGateway: deps.employeeGateway ?? createHttpEmployeeGateway(http),
-    specificationGateway: deps.specificationGateway ?? createHttpSpecificationGateway(http),
-    valuationGateway: deps.valuationGateway ?? createHttpValuationGateway(http),
-    productionGateway: deps.productionGateway ?? createHttpProductionGateway(http),
-    variantCostGateway: deps.variantCostGateway ?? createHttpVariantCostGateway(http),
-    overheadRateGateway: deps.overheadRateGateway ?? createHttpOverheadRateGateway(http),
-    actualCostGateway: deps.actualCostGateway ?? createHttpActualCostGateway(http),
-    outputReportGateway: deps.outputReportGateway ?? createHttpOutputReportGateway(http),
     newIdempotencyKey: deps.newIdempotencyKey ?? (() => crypto.randomUUID()),
   }
 

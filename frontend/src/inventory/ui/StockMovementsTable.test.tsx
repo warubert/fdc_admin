@@ -48,14 +48,14 @@ const ITEMS = [
     id: 'm3',
     type: 'inbound',
     delta: 5,
-    reason: 'production_output',
+    reason: 'internal_use',
     balanceAfter: 12,
   }),
   stockMovement({
     id: 'm4',
     type: 'outbound',
     delta: -5,
-    reason: 'production_output_reversal',
+    reason: 'return',
     balanceAfter: 7,
   }),
   stockMovement({ id: 'm5', type: 'adjustment', delta: 1, reason: 'coisa_nova', balanceAfter: 8 }),
@@ -95,10 +95,10 @@ describe('StockMovementsTable', () => {
     expect(within(first).getAllByRole('cell')[5].getAttribute('data-label')).toBe('Saldo após')
   })
 
-  it('mostra os motivos da produção e o motivo desconhecido', () => {
+  it('mostra os motivos manuais e o motivo desconhecido', () => {
     table(movements({ items: ITEMS }))
-    expect(screen.getByText('Entrada da produção')).toBeTruthy()
-    expect(screen.getByText('Estorno de entrada da produção')).toBeTruthy()
+    expect(screen.getByText('Uso interno')).toBeTruthy()
+    expect(screen.getByText('Devolução')).toBeTruthy()
     expect(screen.getByText('Outro motivo')).toBeTruthy()
     expect(screen.getByText('Ajuste')).toBeTruthy()
   })

@@ -34,12 +34,21 @@ export type CatalogErrorKind =
   | 'network'
   | 'unexpected'
 
-/** Código refinado de conflito de variante (ADR-016); só aparece com `kind = 'conflict'`. */
-export type CatalogConflictReason = 'duplicate_sku' | 'duplicate_variant_combination'
+/**
+ * Código refinado do erro (`error.code`, ADR-016). Os de conflito aparecem com
+ * `kind = 'conflict'`; `product_needs_price` aparece com `kind = 'validation'` na ativação.
+ */
+export type CatalogConflictReason =
+  'duplicate_sku' | 'duplicate_variant_combination' | 'active_variant_needs_price'
+
+/** Motivos das recusas de foto (`409` e `422` do envio). */
+export type PhotoErrorReason = 'photo_limit_reached' | 'unsupported_photo_type' | 'photo_too_large'
+
+export type CatalogErrorReason = CatalogConflictReason | 'product_needs_price' | PhotoErrorReason
 
 export interface CatalogError {
   readonly kind: CatalogErrorKind
-  readonly reason?: CatalogConflictReason
+  readonly reason?: CatalogErrorReason
 }
 
 export interface CategoryDraftErrors {

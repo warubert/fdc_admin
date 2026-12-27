@@ -62,6 +62,8 @@ async function setup(variantGateway = createFakeVariantGateway()) {
 }
 
 const input = {
+  name: 'Azul M',
+  price: null,
   sku: 'cam-azul-m',
   options: [
     { name: 'Tamanho', value: 'M' },

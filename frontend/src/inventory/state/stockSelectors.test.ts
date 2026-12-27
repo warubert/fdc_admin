@@ -7,7 +7,6 @@ import { initialStockState, type StockState } from './stockSlice'
 import {
   selectCanAdjustStock,
   selectCanReadStock,
-  selectCanSendUnitCost,
   selectStockEntries,
   selectStockEntry,
   selectStockMovements,
@@ -26,29 +25,17 @@ const withPermissions = (permissions: string[]) =>
   buildIdentity({ activeTenantId: 'tenant-a', memberships: [membership({ permissions })] })
 
 describe('permissões', () => {
-  it('leitura, ajuste e custo vêm da membership ativa', () => {
+  it('leitura e ajuste vêm da membership ativa', () => {
     const auditor = state(withPermissions(['inventory.stock.read']))
     expect(selectCanReadStock(auditor)).toBe(true)
     expect(selectCanAdjustStock(auditor)).toBe(false)
-    expect(selectCanSendUnitCost(auditor)).toBe(false)
     const manager = state(withPermissions(['inventory.stock.read', 'inventory.stock.adjust']))
     expect(selectCanAdjustStock(manager)).toBe(true)
-    expect(selectCanSendUnitCost(manager)).toBe(false)
-  })
-
-  it('custo exige inventory.costs.read e inventory.stock.adjust', () => {
-    expect(
-      selectCanSendUnitCost(
-        state(withPermissions(['inventory.costs.read', 'inventory.stock.adjust'])),
-      ),
-    ).toBe(true)
-    expect(selectCanSendUnitCost(state(withPermissions(['inventory.costs.read'])))).toBe(false)
   })
 
   it('sem identidade, nada é permitido', () => {
     expect(selectCanReadStock(state(null))).toBe(false)
     expect(selectCanAdjustStock(state(null))).toBe(false)
-    expect(selectCanSendUnitCost(state(null))).toBe(false)
   })
 })
 

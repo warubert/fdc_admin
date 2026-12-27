@@ -3,8 +3,6 @@
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { selectCanSeeVariantCost } from '../../costing/state/costingSelectors'
-import { ProductCostSummarySection } from '../../costing/ui/ProductCostSummarySection'
 import { selectIsSwitchingTenant } from '../../identity/state/selectors'
 import { AccessDenied } from '../../identity/ui/Notices'
 import { buttonClass, eyebrowClass, pageTitleClass, textLinkClass } from '../../shared/ui/styles'
@@ -51,7 +49,6 @@ function ProductDetailContent() {
   const validId = isProductId(productId)
   const dispatch = useAppDispatch()
   const canWrite = useAppSelector(selectCanWriteProducts)
-  const canSeeCost = useAppSelector(selectCanSeeVariantCost)
   const switching = useAppSelector(selectIsSwitchingTenant)
   const listRequired = useAppSelector(selectProductListRequired)
   const backHref = useAppSelector(selectProductsBackHref)
@@ -188,7 +185,6 @@ function ProductDetailContent() {
           onProductChanged={reloadProduct}
           createRequest={variantCreateRequest}
         />
-        {canSeeCost && <ProductCostSummarySection productId={product.id} />}
         <ProductCategoriesSection
           productId={product.id}
           canWrite={canWrite}

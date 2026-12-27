@@ -16,6 +16,8 @@ const material: Material = {
   name: 'Tecido algodão',
   categoryId: 'c-1',
   categoryName: 'Tecidos',
+  unitCost: null,
+  unitCostUpdatedAt: null,
   baseUnit: 'm',
   status: 'active',
 }

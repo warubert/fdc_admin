@@ -39,7 +39,7 @@ describe('criar e editar produto', () => {
       'conflict',
       { field: 'slug', text: 'Este slug já está em uso por outro produto.', uncertain: false },
     ],
-    ['validation', general('Não foi possível salvar. Verifique o nome e o slug.')],
+    ['validation', general('Não foi possível salvar. Verifique o nome, a descrição e o preço.')],
     ['not_found', general(GONE)],
     ['forbidden', general(FORBIDDEN)],
     ['unauthorized', general(SESSION)],
@@ -48,6 +48,28 @@ describe('criar e editar produto', () => {
     ['unexpected', general(UNCERTAIN, true)],
   ] as const)('%s', (kind, expected) => {
     expect(msg('save', kind)).toEqual(expected)
+  })
+})
+
+describe('preço', () => {
+  it('409 active_variant_needs_price ao salvar aponta o campo de preço', () => {
+    expect(
+      productErrorMessage('save', { kind: 'conflict', reason: 'active_variant_needs_price' }),
+    ).toEqual({
+      field: 'price',
+      text: 'O produto está ativo e tem variante ativa sem preço próprio. Defina o preço do produto ou o da variante.',
+      uncertain: false,
+    })
+  })
+
+  it('422 product_needs_price na ativação pede preço, sem "Adicionar variante"', () => {
+    expect(
+      productErrorMessage('activate', { kind: 'validation', reason: 'product_needs_price' }),
+    ).toEqual(
+      general(
+        'Para ativar, toda variante ativa precisa de preço. Defina o preço do produto ou o da variante.',
+      ),
+    )
   })
 })
 

@@ -25,20 +25,13 @@ import {
 } from '../../materials/ui/materialsStyles'
 import { buttonClass, eyebrowClass, pageTitleClass, textLinkClass } from '../../shared/ui/styles'
 import { useAppDispatch, useAppSelector } from '../../store/hooks'
-import { ItemValuationSection } from '../../valuation/ui/ItemValuationSection'
-import {
-  loadMaterialAvailability,
-  loadMaterialBalance,
-  loadMaterialMovements,
-} from '../application/materialStockThunks'
+import { loadMaterialBalance, loadMaterialMovements } from '../application/materialStockThunks'
 import {
   selectCanAdjustMaterialStock,
   selectCanReadMaterialStock,
-  selectMaterialAvailability,
   selectMaterialBalance,
   selectMaterialMovements,
 } from '../state/materialStockSelectors'
-import { MaterialAvailabilitySection } from './MaterialAvailabilitySection'
 import { MaterialBalanceSummary } from './MaterialBalanceSummary'
 import { MaterialMovementDialog } from './MaterialMovementDialog'
 import { MaterialMovementsTable } from './MaterialMovementsTable'
@@ -85,14 +78,11 @@ function MaterialStockContent({ leftRef }: { leftRef: RefObject<boolean> }) {
   const current = useAppSelector(selectCurrentMaterial)
   const balance = useAppSelector((state) => selectMaterialBalance(state, materialId))
   const movements = useAppSelector((state) => selectMaterialMovements(state, materialId))
-  const availability = useAppSelector((state) => selectMaterialAvailability(state, materialId))
   const canAdjust = useAppSelector(selectCanAdjustMaterialStock)
   const [page, setPage] = useState(1)
   const [materialReloads, setMaterialReloads] = useState(0)
   const [balanceReloads, setBalanceReloads] = useState(0)
   const [historyReloads, setHistoryReloads] = useState(0)
-  const [availabilityReloads, setAvailabilityReloads] = useState(0)
-  const [valuationReloads, setValuationReloads] = useState(0)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [status, setStatus] = useState('')
   const registerRef = useRef<HTMLButtonElement>(null)
@@ -103,7 +93,6 @@ function MaterialStockContent({ leftRef }: { leftRef: RefObject<boolean> }) {
   const reloadMaterial = useCallback(() => setMaterialReloads((count) => count + 1), [])
   const reloadBalance = useCallback(() => setBalanceReloads((count) => count + 1), [])
   const reloadHistory = useCallback(() => setHistoryReloads((count) => count + 1), [])
-  const reloadAvailability = useCallback(() => setAvailabilityReloads((count) => count + 1), [])
 
   useEffect(() => {
     if (!blocked && !leftRef.current) void dispatch(loadMaterial({ id: materialId }))
@@ -115,27 +104,18 @@ function MaterialStockContent({ leftRef }: { leftRef: RefObject<boolean> }) {
     if (!blocked && !leftRef.current) void dispatch(loadMaterialMovements({ materialId, page }))
   }, [blocked, dispatch, materialId, page, historyReloads, leftRef])
 
-  useEffect(() => {
-    if (!blocked && !leftRef.current) void dispatch(loadMaterialAvailability({ materialId }))
-  }, [blocked, dispatch, materialId, availabilityReloads, leftRef])
-
-  // Sucesso: o saldo já veio do servidor; histórico (página 1) e disponibilidade são recarregados.
+  // Sucesso: o saldo já veio do servidor; o histórico é recarregado a partir da página 1.
   const handleRecorded = () => {
     setDialogOpen(false)
     setStatus(STOCK_SUCCESS)
     setPage(1)
     reloadHistory()
-    reloadAvailability()
-    // O movimento muda valor e custo médio: a seção de valorização consulta de novo.
-    setValuationReloads((count) => count + 1)
   }
-  // Resultado incerto: confere saldo, histórico e disponibilidade sem fechar o diálogo.
+  // Resultado incerto: confere saldo e histórico sem fechar o diálogo.
   const handleUncertain = () => {
     setPage(1)
     reloadBalance()
     reloadHistory()
-    reloadAvailability()
-    setValuationReloads((count) => count + 1)
   }
   // O material deixou de existir ou o servidor recusou os dados: reconsulta o material.
   const handleUnavailable = (message: string) => {
@@ -214,16 +194,10 @@ function MaterialStockContent({ leftRef }: { leftRef: RefObject<boolean> }) {
             <p className="text-sm text-ink-soft">{INACTIVE_NOTICE}</p>
           )}
         </div>
-        <MaterialAvailabilitySection availability={availability} onRetry={reloadAvailability} />
         <MaterialMovementsTable
           movements={movements}
           onNavigate={setPage}
           onRetry={reloadHistory}
-        />
-        <ItemValuationSection
-          itemKind="material"
-          itemId={material.id}
-          reloadToken={valuationReloads}
         />
         {dialogOpen && balance.data && (
           <MaterialMovementDialog

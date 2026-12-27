@@ -17,8 +17,8 @@ export const MANUAL_REASONS = [
 
 export type ManualReason = (typeof MANUAL_REASONS)[number]
 
-/** Motivos que o histórico pode mostrar: os manuais e os registrados pela produção. */
-export type RecordedReason = ManualReason | 'production_output' | 'production_output_reversal'
+/** Motivos que o histórico pode mostrar (desde o ADR-027, só os manuais). */
+export type RecordedReason = ManualReason
 
 export const isManualReason = (value: unknown): value is ManualReason =>
   typeof value === 'string' && (MANUAL_REASONS as readonly string[]).includes(value)
@@ -41,14 +41,19 @@ export interface StockMovement {
   readonly occurredAt: string
 }
 
-/** Texto decimal `^\d+(\.\d{1,6})?$`; nunca convertido para número. */
-export type UnitCost = string
-
-/** Pedido já validado e normalizado. */
-export interface MovementRequest {
-  readonly type: MovementType
+/** Pedido já validado de "definir a quantidade" do estoque. */
+export interface StockSetRequest {
+  /** Saldo desejado: inteiro maior ou igual a zero. */
   readonly quantity: number
-  readonly reason: ManualReason
   readonly note: string | null
-  readonly unitCost: UnitCost | null
+}
+
+/** Resultado de definir a quantidade; `movement` é `null` quando o saldo já era o informado. */
+export interface StockSetResult {
+  readonly variantId: string
+  readonly previousQuantity: number
+  readonly quantity: number
+  readonly movement: StockMovement | null
+  /** Nova tentativa com a mesma chave: o servidor devolveu o resultado original. */
+  readonly replayed: boolean
 }

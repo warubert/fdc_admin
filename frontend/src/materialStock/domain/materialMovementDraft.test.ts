@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  acceptsUnitCost,
   initialMaterialMovementDraft,
   projectedBalance,
   signedQuantity,
@@ -9,7 +8,7 @@ import {
 } from './materialMovementDraft'
 
 const UNITS = ['m', 'cm'] as const
-const options = { unitOptions: UNITS, canSendUnitCost: false }
+const options = { unitOptions: UNITS }
 
 const draft = (overrides: Partial<MaterialMovementDraft> = {}): MaterialMovementDraft => ({
   ...initialMaterialMovementDraft('m'),
@@ -26,7 +25,6 @@ describe('initialMaterialMovementDraft', () => {
       quantityText: '',
       reason: '',
       note: '',
-      unitCostText: '',
     })
   })
 })
@@ -118,54 +116,10 @@ describe('validateMaterialMovementDraft — demais campos', () => {
   })
 })
 
-describe('custo unitário', () => {
-  const withCost = { unitOptions: UNITS, canSendUnitCost: true }
-
-  it('enviado como texto exato só em entrada e ajuste positivo, com permissão', () => {
-    expect(
-      validateMaterialMovementDraft(draft({ unitCostText: '12,345678' }), withCost),
-    ).toMatchObject({ ok: true, request: { unitCost: '12.345678' } })
-    expect(
-      validateMaterialMovementDraft(
-        draft({ type: 'adjustment', quantityText: '2', unitCostText: '3,5' }),
-        withCost,
-      ),
-    ).toMatchObject({ ok: true, request: { unitCost: '3.5' } })
-  })
-
-  it('ignorado em saída, ajuste negativo, sem permissão ou vazio', () => {
-    for (const changes of [
-      { type: 'outbound' as const, unitCostText: '3,5' },
-      { type: 'adjustment' as const, quantityText: '-2', unitCostText: '3,5' },
-      { unitCostText: '' },
-    ]) {
-      expect(validateMaterialMovementDraft(draft(changes), withCost)).toMatchObject({
-        ok: true,
-        request: { unitCost: null },
-      })
-    }
-    expect(validateMaterialMovementDraft(draft({ unitCostText: '3,5' }), options)).toMatchObject({
-      ok: true,
-      request: { unitCost: null },
-    })
-  })
-
-  it('custo inválido gera erro de campo', () => {
-    expect(validateMaterialMovementDraft(draft({ unitCostText: '1,1234567' }), withCost)).toEqual({
-      ok: false,
-      errors: { unitCost: 'too_many_decimals' },
-    })
-    expect(validateMaterialMovementDraft(draft({ unitCostText: 'abc' }), withCost)).toEqual({
-      ok: false,
-      errors: { unitCost: 'invalid' },
-    })
-  })
-
-  it('acceptsUnitCost', () => {
-    expect(acceptsUnitCost('inbound', '1')).toBe(true)
-    expect(acceptsUnitCost('outbound', '1')).toBe(false)
-    expect(acceptsUnitCost('adjustment', '2')).toBe(true)
-    expect(acceptsUnitCost('adjustment', '-2')).toBe(false)
+describe('custo unitário (removido, ADR-027)', () => {
+  it('o pedido não tem custo: o backend recusa unit_cost nos movimentos', () => {
+    const result = validateMaterialMovementDraft(draft(), options)
+    expect(result.ok && 'unitCost' in result.request).toBe(false)
   })
 })
 

@@ -6,7 +6,7 @@ import {
   loadStockMovements,
   loadVariantStock,
   MOVEMENTS_PAGE_SIZE,
-  recordStockMovement,
+  setVariantStock,
 } from '../application/stockThunks'
 import type { StockMovement } from '../domain/stock'
 
@@ -85,11 +85,11 @@ export const stockSlice = createSlice({
           requestId,
         }
       })
-      // O `balance_after` é o saldo autoritativo da mesma transação (research.md R5).
-      .addCase(recordStockMovement.fulfilled, (state, action) => {
+      // A quantidade devolvida é o saldo autoritativo da mesma transação.
+      .addCase(setVariantStock.fulfilled, (state, action) => {
         state.balances[action.meta.arg.variantId] = {
           status: 'ready',
-          quantity: action.payload.balanceAfter,
+          quantity: action.payload.quantity,
           requestId: action.meta.requestId,
         }
       })

@@ -1,4 +1,18 @@
 // Apenas para testes: renderiza telas de produtos com loja ativa e gateways falsos.
+import {
+  createFakeObjectUrls,
+  createFakeVariantPhotoGateway,
+  type FakeObjectUrls,
+  type FakeVariantPhotoGateway,
+} from '../../application/testing/fakeVariantPhotoGateway'
+import {
+  createFakeVariantCostGateway,
+  type FakeVariantCostGateway,
+} from '../../application/testing/fakeVariantCostGateway'
+import {
+  createFakeMaterialGateway,
+  type FakeMaterialGateway,
+} from '../../../materials/application/testing/fakeMaterialGateway'
 import { waitFor } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import type { Mock } from 'vitest'
@@ -16,13 +30,6 @@ import {
   type FakeStockGateway,
 } from '../../../inventory/application/testing/fakeStockGateway'
 import { sequentialKeys } from '../../../identity/application/testing/recordingStore'
-import {
-  createFakePriceGateway,
-  type FakePriceGateway,
-} from '../../../pricing/application/testing/fakePriceGateway'
-import { createFakeValuationGateway } from '../../../valuation/application/testing/fakeValuationGateway'
-import { createFakeVariantCostGateway } from '../../../costing/application/testing/fakeVariantCostGateway'
-import { createFakeOverheadRateGateway } from '../../../costing/application/testing/fakeOverheadRateGateway'
 import { makeStore } from '../../../store/store'
 import { renderWithStore } from '../../../test/renderWithStore'
 import {
@@ -90,16 +97,22 @@ export async function renderProducts(
     productGateway = createFakeProductGateway(),
     variantGateway = createFakeVariantGateway(),
     categoryGateway = createFakeCategoryGateway(),
-    priceGateway = createFakePriceGateway(),
     stockGateway = createFakeStockGateway(),
+    variantCostGateway = createFakeVariantCostGateway(),
+    materialGateway = createFakeMaterialGateway(),
+    variantPhotoGateway = createFakeVariantPhotoGateway(),
+    objectUrls = createFakeObjectUrls(),
   }: {
     permissions?: string[]
     identity?: Identity
     productGateway?: FakeProductGateway
     variantGateway?: FakeVariantGateway
     categoryGateway?: FakeCategoryGateway
-    priceGateway?: FakePriceGateway
     stockGateway?: FakeStockGateway
+    variantCostGateway?: FakeVariantCostGateway
+    materialGateway?: FakeMaterialGateway
+    variantPhotoGateway?: FakeVariantPhotoGateway
+    objectUrls?: FakeObjectUrls
   } = {},
 ) {
   const gateway = createFakeIdentityGateway({ getIdentity: ok(identity) })
@@ -108,12 +121,11 @@ export async function renderProducts(
     productGateway,
     variantGateway,
     categoryGateway,
-    priceGateway,
     stockGateway,
-    // Custo e valorização nunca chamam a API real nos testes de catálogo e estoque.
-    valuationGateway: createFakeValuationGateway(),
-    variantCostGateway: createFakeVariantCostGateway(),
-    overheadRateGateway: createFakeOverheadRateGateway(),
+    variantCostGateway,
+    materialGateway,
+    variantPhotoGateway,
+    objectUrls,
     newIdempotencyKey: sequentialKeys(),
   })
   await store.dispatch(login({ email: 'pessoa@example.test', password: 'senha-de-teste' }))
@@ -129,7 +141,10 @@ export async function renderProducts(
     productGateway,
     variantGateway,
     categoryGateway,
-    priceGateway,
     stockGateway,
+    variantCostGateway,
+    materialGateway,
+    variantPhotoGateway,
+    objectUrls,
   }
 }

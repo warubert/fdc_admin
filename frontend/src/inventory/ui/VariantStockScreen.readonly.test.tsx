@@ -3,7 +3,6 @@ import { cleanup, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { failResult, okResult } from '../../catalog/application/testing/fakeCategoryGateway'
 import { PRODUCT_ID } from '../../catalog/application/testing/fakeProductGateway'
-import { createFakeVariantGateway } from '../../catalog/application/testing/fakeVariantGateway'
 import { resetNavigation, type ProductsNavigation } from '../../catalog/ui/testing/renderProducts'
 import {
   buildIdentity,
@@ -13,7 +12,6 @@ import {
 import { createFakeStockGateway, stockMovement } from '../application/testing/fakeStockGateway'
 import {
   renderStockScreen,
-  stockVariant,
   STOCK_ADJUST,
   STOCK_READ,
   VARIANT_ID,
@@ -43,36 +41,25 @@ const gateway = (overrides: Parameters<typeof createFakeStockGateway>[0] = {}) =
   })
 
 describe('VariantStockScreen — somente leitura', () => {
-  it('perfil de auditoria vê saldo e histórico, sem "Registrar movimento"', async () => {
+  it('perfil de auditoria vê saldo e histórico, sem "Definir quantidade"', async () => {
     await renderStockScreen({ stockGateway: gateway(), permissions: STOCK_READ })
     expect(await screen.findByRole('heading', { level: 1 })).toBeTruthy()
     await screen.findByText('Contagem')
     await waitFor(() => expect(screen.getAllByText('12 un.').length).toBeGreaterThan(0))
-    expect(screen.queryByRole('button', { name: 'Registrar movimento' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Definir quantidade' })).toBeNull()
   })
 
-  it('variante arquivada não oferece a ação, mesmo com permissão de ajuste', async () => {
-    await renderStockScreen({
-      stockGateway: gateway(),
-      permissions: STOCK_ADJUST,
-      variantGateway: createFakeVariantGateway({
-        list: okResult([stockVariant({ status: 'archived' })]),
-      }),
-    })
-    await screen.findByText('Arquivada')
-    await screen.findByText('Contagem')
-    expect(screen.queryByRole('button', { name: 'Registrar movimento' })).toBeNull()
-  })
-
-  it('403 no registro mantém os dados e a mensagem de permissão', async () => {
-    const stockGateway = gateway({ record: failResult('forbidden') })
+  it('403 ao salvar mantém os dados e a mensagem de permissão', async () => {
+    const stockGateway = gateway({ setStock: failResult('forbidden') })
     const { user, gateway: identityGateway } = await renderStockScreen({
       stockGateway,
       permissions: STOCK_ADJUST,
     })
-    await user.click(await screen.findByRole('button', { name: 'Registrar movimento' }))
-    await user.type(screen.getByRole('textbox', { name: 'Quantidade' }), '4')
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Motivo' }), 'damage')
+    await user.click(await screen.findByRole('button', { name: 'Definir quantidade' }))
+    const field = screen.getByRole('textbox', { name: 'Quantidade' })
+    await user.clear(field)
+    await user.type(field, '4')
+    await user.type(screen.getByRole('textbox', { name: 'Observação (opcional)' }), 'Avaria')
     // O perfil perde a permissão de ajuste antes da recusa do servidor.
     identityGateway.respond(
       'getIdentity',
@@ -83,19 +70,19 @@ describe('VariantStockScreen — somente leitura', () => {
         }),
       ),
     )
-    await user.click(screen.getByRole('button', { name: 'Registrar' }))
+    await user.click(screen.getByRole('button', { name: 'Salvar' }))
     expect(await screen.findByText('Você não tem permissão para esta ação.')).toBeTruthy()
     expect((screen.getByRole('textbox', { name: 'Quantidade' }) as HTMLInputElement).value).toBe(
       '4',
     )
-    expect((screen.getByRole('combobox', { name: 'Motivo' }) as HTMLSelectElement).value).toBe(
-      'damage',
-    )
+    expect(
+      (screen.getByRole('textbox', { name: 'Observação (opcional)' }) as HTMLTextAreaElement).value,
+    ).toBe('Avaria')
     await waitFor(() =>
-      expect(
-        (screen.getByRole('button', { name: 'Registrar' }) as HTMLButtonElement).disabled,
-      ).toBe(true),
+      expect((screen.getByRole('button', { name: 'Salvar' }) as HTMLButtonElement).disabled).toBe(
+        true,
+      ),
     )
-    expect(stockGateway.calls.record).toHaveLength(1)
+    expect(stockGateway.calls.setStock).toHaveLength(1)
   })
 })

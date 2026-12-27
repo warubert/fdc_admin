@@ -18,24 +18,18 @@ import {
 import { handleForbidden, login, selectTenant } from '../../identity/application/thunks'
 import { identitySlice } from '../../identity/state/identitySlice'
 import { sessionSlice } from '../../identity/state/sessionSlice'
-import type { MovementRequest } from '../domain/stock'
+import type { StockSetRequest, StockSetResult } from '../domain/stock'
 import type { Result } from './ports'
 import {
   issueIdempotencyKey,
   loadStockMovements,
   loadVariantStock,
-  recordStockMovement,
+  setVariantStock,
 } from './stockThunks'
-import { createFakeStockGateway, stockMovement } from './testing/fakeStockGateway'
+import { createFakeStockGateway, stockMovement, stockSetResult } from './testing/fakeStockGateway'
 
 const reader = membership({ permissions: ['inventory.stock.read', 'inventory.stock.adjust'] })
-const request: MovementRequest = {
-  type: 'inbound',
-  quantity: 10,
-  reason: 'opening_stock',
-  note: null,
-  unitCost: null,
-}
+const request: StockSetRequest = { quantity: 10, note: 'Contagem' }
 
 async function setup(stockGateway = createFakeStockGateway()) {
   const gateway = createFakeIdentityGateway({
@@ -160,16 +154,18 @@ describe('loadStockMovements', () => {
   })
 })
 
-describe('recordStockMovement', () => {
-  it('envia o pedido com a chave uma única vez e devolve o movimento', async () => {
-    const movement = stockMovement({ balanceAfter: 10 })
-    const stockGateway = createFakeStockGateway({ record: okResult(movement) })
+describe('setVariantStock', () => {
+  it('envia o pedido com a chave uma única vez e devolve o resultado', async () => {
+    const outcome = stockSetResult('v1', request, { previousQuantity: 4 })
+    const stockGateway = createFakeStockGateway({ setStock: okResult(outcome) })
     const { store } = await setup(stockGateway)
     const result = await store.dispatch(
-      recordStockMovement({ variantId: 'v1', request, idempotencyKey: 'k1' }),
+      setVariantStock({ variantId: 'v1', request, idempotencyKey: 'k1' }),
     )
-    expect(result.payload).toEqual(movement)
-    expect(stockGateway.calls.record).toEqual([{ variantId: 'v1', request, idempotencyKey: 'k1' }])
+    expect(result.payload).toEqual(outcome)
+    expect(stockGateway.calls.setStock).toEqual([
+      { variantId: 'v1', request, idempotencyKey: 'k1' },
+    ])
   })
 
   it.each([
@@ -180,35 +176,33 @@ describe('recordStockMovement', () => {
     'validation',
     'not_found',
   ] as const)('%s rejeita com o erro e não repete o envio', async (kind) => {
-    const stockGateway = createFakeStockGateway({ record: failResult(kind) })
+    const stockGateway = createFakeStockGateway({ setStock: failResult(kind) })
     const { store } = await setup(stockGateway)
     const result = await store.dispatch(
-      recordStockMovement({ variantId: 'v1', request, idempotencyKey: 'k1' }),
+      setVariantStock({ variantId: 'v1', request, idempotencyKey: 'k1' }),
     )
     expect(result.payload).toEqual({ kind })
     expect(result.meta).toMatchObject({ requestStatus: 'rejected', discarded: false })
-    expect(stockGateway.calls.record).toHaveLength(1)
+    expect(stockGateway.calls.setStock).toHaveLength(1)
   })
 
   it('descarta o resultado quando a loja muda durante o envio', async () => {
-    const pending = deferred<Result<ReturnType<typeof stockMovement>>>()
-    const context = await setup(createFakeStockGateway({ record: () => pending.promise }))
+    const pending = deferred<Result<StockSetResult>>()
+    const context = await setup(createFakeStockGateway({ setStock: () => pending.promise }))
     const running = switchTenantDuring(context, async () =>
-      context.store.dispatch(
-        recordStockMovement({ variantId: 'v1', request, idempotencyKey: 'k1' }),
-      ),
+      context.store.dispatch(setVariantStock({ variantId: 'v1', request, idempotencyKey: 'k1' })),
     )
-    pending.resolve(okResult(stockMovement()))
+    pending.resolve(okResult(stockSetResult('v1', request)))
     expect((await running).meta).toMatchObject({ requestStatus: 'rejected', discarded: true })
   })
 
   it('403 recarrega as permissões antes de rejeitar', async () => {
     const { store, gateway } = await setup(
-      createFakeStockGateway({ record: failResult('forbidden') }),
+      createFakeStockGateway({ setStock: failResult('forbidden') }),
     )
     const loadsBefore = gateway.calls.getIdentity.length
     const result = await store.dispatch(
-      recordStockMovement({ variantId: 'v1', request, idempotencyKey: 'k1' }),
+      setVariantStock({ variantId: 'v1', request, idempotencyKey: 'k1' }),
     )
     expect(result.payload).toEqual({ kind: 'forbidden' })
     expect(gateway.calls.getIdentity.length).toBe(loadsBefore + 1)

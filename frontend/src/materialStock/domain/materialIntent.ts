@@ -15,8 +15,7 @@ export function sameMaterialRequest(
     a.unitCode === b.unitCode &&
     a.quantity === b.quantity &&
     a.reason === b.reason &&
-    a.note === b.note &&
-    a.unitCost === b.unitCost
+    a.note === b.note
   )
 }
 

@@ -9,7 +9,9 @@ import {
   type Product,
   type ProductTransition,
 } from '../domain/product'
+import { formatBrl } from '../domain/money'
 import { STATUS_BADGE_CLASS } from './catalogStyles'
+import { PRICE_MISSING } from './priceMessages'
 import { ACTIVE_VARIANT_HINT } from './productMessages'
 
 const TRANSITION_LABELS: Record<ProductTransition, string> = {
@@ -56,7 +58,13 @@ export function ProductHeader({
             <span className="font-mono text-[13px] wrap-anywhere">{product.slug}</span>
             <span className={STATUS_BADGE_CLASS}>{productStatusLabel(product.status)}</span>
             <span>Variantes ativas: {product.activeVariantCount}</span>
+            <span>Preço: {product.price === null ? PRICE_MISSING : formatBrl(product.price)}</span>
           </p>
+          {product.description && (
+            <p className="max-w-prose text-sm wrap-anywhere whitespace-pre-line text-ink-soft">
+              {product.description}
+            </p>
+          )}
         </div>
         {canWrite && (
           <div className="flex flex-wrap gap-2">

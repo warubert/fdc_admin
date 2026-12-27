@@ -1,6 +1,7 @@
 // Material e rascunho do formulário. Sem dependência de React, Next, Redux ou HTTP.
 import type { Conversion } from './conversion'
 import type { UnitCode } from './unit'
+import type { UnitCost } from './unitCost'
 
 export type MaterialStatus = 'active' | 'inactive'
 
@@ -11,6 +12,10 @@ export interface Material {
   readonly categoryName: string
   readonly baseUnit: UnitCode
   readonly status: MaterialStatus
+  /** BRL por unidade-base, texto exato; `null` = sem custo (nunca zero). */
+  readonly unitCost: UnitCost | null
+  /** Instante UTC da última mudança do custo; `null` quando não há custo. */
+  readonly unitCostUpdatedAt: string | null
 }
 
 export interface MaterialDetails {

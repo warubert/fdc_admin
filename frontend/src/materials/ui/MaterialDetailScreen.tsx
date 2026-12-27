@@ -17,7 +17,9 @@ import {
   type Material,
   type MaterialStatus,
 } from '../domain/material'
-import { UNIT_LABELS } from '../domain/unit'
+import { UNIT_LABELS, UNIT_SYMBOLS } from '../domain/unit'
+import { formatUnitCost } from '../domain/unitCost'
+import { formatOccurredAt } from '../../inventory/domain/stockFormat'
 import { materialListApplied, materialNoticeShown } from '../state/materialsSlice'
 import {
   selectCanManageMaterials,
@@ -31,7 +33,13 @@ import {
 import { EnableConversionDialog } from './EnableConversionDialog'
 import { MaterialConversionsSection } from './MaterialConversionsSection'
 import { MaterialFormDialog } from './MaterialFormDialog'
-import { MATERIAL_GONE, MATERIAL_SUCCESS, materialErrorMessage } from './materialMessages'
+import {
+  MATERIAL_GONE,
+  MATERIAL_SUCCESS,
+  materialErrorMessage,
+  UNIT_COST_EMPTY,
+} from './materialMessages'
+import { MaterialUnitCostDialog } from './MaterialUnitCostDialog'
 import { MATERIALS_PATH } from './materialsRoute'
 import {
   MATERIAL_BADGE_CLASS,
@@ -74,6 +82,7 @@ export function MaterialDetailScreen() {
 type DialogState =
   | { kind: 'edit'; material: Material }
   | { kind: 'status'; material: Material }
+  | { kind: 'unitCost'; material: Material }
   | { kind: 'enable' }
   | { kind: 'remove'; conversion: Conversion }
   | null
@@ -193,6 +202,21 @@ function MaterialDetailContent({ leftRef }: { leftRef: RefObject<boolean> }) {
               <dd>{material.categoryName}</dd>
               <dt className={MATERIAL_DATA_LABEL_CLASS}>Unidade-base</dt>
               <dd>{UNIT_LABELS[material.baseUnit]}</dd>
+              <dt className={MATERIAL_DATA_LABEL_CLASS}>Custo unitário</dt>
+              <dd>
+                {material.unitCost === null ? (
+                  UNIT_COST_EMPTY
+                ) : (
+                  <>
+                    {formatUnitCost(material.unitCost)} por {UNIT_SYMBOLS[material.baseUnit]}
+                    {material.unitCostUpdatedAt && (
+                      <span className="block text-xs text-ink-soft">
+                        Atualizado em {formatOccurredAt(material.unitCostUpdatedAt)}
+                      </span>
+                    )}
+                  </>
+                )}
+              </dd>
               <dt className={MATERIAL_DATA_LABEL_CLASS}>Estado</dt>
               <dd>
                 <span className={MATERIAL_BADGE_CLASS}>{materialStatusLabel(material.status)}</span>
@@ -214,6 +238,13 @@ function MaterialDetailContent({ leftRef }: { leftRef: RefObject<boolean> }) {
                     onClick={() => openDialog({ kind: 'edit', material })}
                   >
                     Editar
+                  </button>
+                  <button
+                    type="button"
+                    className={buttonClass()}
+                    onClick={() => openDialog({ kind: 'unitCost', material })}
+                  >
+                    Editar custo
                   </button>
                   <button
                     type="button"
@@ -261,6 +292,21 @@ function MaterialDetailContent({ leftRef }: { leftRef: RefObject<boolean> }) {
           material={dialog.material}
           onClose={closeDialog}
           onDone={handleStatusDone}
+          onUnavailable={handleUnavailable}
+          onRefresh={reloadMaterial}
+          returnFocusFallback={() => titleRef.current}
+        />
+      )}
+      {dialog?.kind === 'unitCost' && (
+        <MaterialUnitCostDialog
+          material={dialog.material}
+          onClose={closeDialog}
+          onSaved={(unitCost) => {
+            handleDone(
+              unitCost === null ? MATERIAL_SUCCESS.unitCostCleared : MATERIAL_SUCCESS.unitCostSaved,
+            )
+            reloadMaterial()
+          }}
           onUnavailable={handleUnavailable}
           onRefresh={reloadMaterial}
           returnFocusFallback={() => titleRef.current}

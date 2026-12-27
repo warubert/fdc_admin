@@ -100,13 +100,12 @@ describe('MaterialStockScreen — ação de registrar', () => {
 })
 
 describe('MaterialStockScreen — registro', () => {
-  it('sucesso: fecha, anuncia, usa balance_after, recarrega histórico e disponibilidade e devolve o foco', async () => {
+  it('sucesso: fecha, anuncia, usa balance_after, recarrega o histórico e devolve o foco', async () => {
     const stock = gateway(
       okResult(materialMovement({ balanceAfter: '14', baseUnit: 'm', inputUnit: 'm' })),
     )
     const { user } = await open({ materialStockGateway: stock })
     const movementCalls = stock.calls.listMovements.length
-    const availabilityCalls = stock.calls.getAvailability.length
     await submitValid(user)
     expect(await screen.findByText('Movimento registrado.')).toBeTruthy()
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -114,7 +113,6 @@ describe('MaterialStockScreen — registro', () => {
     await waitFor(() => expect(stock.calls.listMovements.length).toBe(movementCalls + 1))
     expect(stock.calls.listMovements.at(-1)?.page).toEqual({ limit: 25, offset: 0 })
     expect(stock.calls.getBalance).toHaveLength(1)
-    await waitFor(() => expect(stock.calls.getAvailability.length).toBe(availabilityCalls + 1))
     await waitFor(() =>
       expect(document.activeElement).toBe(
         screen.getByRole('button', { name: 'Registrar movimento' }),
@@ -122,14 +120,13 @@ describe('MaterialStockScreen — registro', () => {
     )
   })
 
-  it('resultado incerto recarrega saldo, histórico e disponibilidade e mantém o diálogo', async () => {
+  it('resultado incerto recarrega saldo e histórico e mantém o diálogo', async () => {
     const stock = gateway(failResult('network'))
     const { user } = await open({ materialStockGateway: stock })
     await submitValid(user)
     await screen.findByRole('alert')
     await waitFor(() => expect(stock.calls.getBalance).toHaveLength(2))
     expect(stock.calls.listMovements).toHaveLength(2)
-    expect(stock.calls.getAvailability).toHaveLength(2)
     expect(screen.getByRole('dialog', { name: 'Registrar movimento' })).toBeTruthy()
   })
 

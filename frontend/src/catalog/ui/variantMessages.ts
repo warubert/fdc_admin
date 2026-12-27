@@ -4,7 +4,7 @@ import { commonMutationMessage, general, PRODUCT_GONE, queryMessage } from './pr
 
 export type VariantOperation = 'query' | 'create' | 'update' | 'archive'
 
-export type VariantMessageField = 'sku' | 'options' | 'general'
+export type VariantMessageField = 'name' | 'sku' | 'price' | 'options' | 'general'
 
 export interface VariantMessage {
   readonly field: VariantMessageField
@@ -41,9 +41,16 @@ function saveMessage(operation: 'create' | 'update', error: CatalogError): Varia
           uncertain: false,
         }
       }
+      if (error.reason === 'active_variant_needs_price') {
+        return {
+          field: 'price',
+          text: 'O produto está ativo e não tem preço. Defina o preço desta variante ou o do produto.',
+          uncertain: false,
+        }
+      }
       return general('Não foi possível salvar: a variante conflita com outra existente.')
     case 'validation':
-      return general('Não foi possível salvar. Verifique o SKU e as opções.')
+      return general('Não foi possível salvar. Verifique o nome, o SKU, o preço e as opções.')
     case 'not_found':
       return general(
         operation === 'create'

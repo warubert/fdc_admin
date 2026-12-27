@@ -109,6 +109,7 @@ describe('ProductDetailScreen — variantes', () => {
     await within(section()).findByText('SKU-26')
     productGateway.respond('get', okResult(product({ activeVariantCount: 31 })))
     await user.click(within(section()).getByRole('button', { name: 'Nova variante' }))
+    await user.type(screen.getByRole('textbox', { name: /^Nome/ }), 'Nova')
     await user.type(screen.getByRole('textbox', { name: /SKU/ }), 'nova')
     await user.click(screen.getByRole('button', { name: 'Criar variante' }))
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Variante criada.'))

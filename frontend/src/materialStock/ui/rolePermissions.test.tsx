@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
 // Visibilidade do estoque de materiais por perfil (ADR-003, ADR-007). As listas espelham as
-// permissões entregues a cada papel; o painel decide só pelas permissões da sessão. O
-// `production_manager` segue a premissa D1 (decisoes-autonomas.md): `materials.read` e
-// `inventory.stock.read`, sem `inventory.stock.adjust`.
+// permissões entregues a cada papel; o painel decide só pelas permissões da sessão.
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { okResult } from '../../catalog/application/testing/fakeCategoryGateway'
@@ -30,30 +28,18 @@ const PROFILES = {
       'materials.manage',
       'inventory.stock.read',
       'inventory.stock.adjust',
-      'inventory.costs.read',
     ],
     link: true,
     page: true,
     register: true,
   },
   inventory_manager: {
-    permissions: [
-      'materials.read',
-      'inventory.stock.read',
-      'inventory.stock.adjust',
-      'inventory.costs.read',
-    ],
+    permissions: ['materials.read', 'inventory.stock.read', 'inventory.stock.adjust'],
     link: true,
     page: true,
     register: true,
   },
   auditor: {
-    permissions: ['materials.read', 'inventory.stock.read', 'inventory.costs.read'],
-    link: true,
-    page: true,
-    register: false,
-  },
-  production_manager: {
     permissions: ['materials.read', 'inventory.stock.read'],
     link: true,
     page: true,
@@ -66,7 +52,7 @@ const PROFILES = {
     register: false,
   },
   procurement_manager: {
-    permissions: ['materials.read', 'inventory.stock.adjust', 'inventory.costs.read'],
+    permissions: ['materials.read', 'inventory.stock.adjust'],
     link: false,
     page: false,
     register: false,
@@ -121,7 +107,7 @@ describe.each(Object.entries(PROFILES))('perfil %s', (_role, profile) => {
       if (profile.page) {
         await screen.findByRole('heading', { level: 1, name: 'Tecido algodão' })
         await waitFor(() => expect(stock.calls.getBalance).toHaveLength(1))
-        await screen.findByText('Disponibilidade')
+        await screen.findByText('Estoque inicial')
         await waitFor(() =>
           expect(!!screen.queryByRole('button', { name: 'Registrar movimento' })).toBe(
             profile.register,
@@ -135,7 +121,6 @@ describe.each(Object.entries(PROFILES))('perfil %s', (_role, profile) => {
         ).toBeTruthy()
         expect(stock.calls.getBalance).toHaveLength(0)
         expect(stock.calls.listMovements).toHaveLength(0)
-        expect(stock.calls.getAvailability).toHaveLength(0)
       }
     },
   )
