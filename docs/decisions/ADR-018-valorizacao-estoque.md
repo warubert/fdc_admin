@@ -2,6 +2,8 @@
 
 ## Status
 
+**Substituído pelo [ADR-027](ADR-027-simplificacao-do-modelo.md) em 26/12/2026.** A remoção foi executada no ciclo R2 do [plano de simplificação](../plano_simplificacao.md) (migration `0030_remove_stock_valuation_add_material_unit_cost.sql`): tabelas, colunas, rotas, `unit_cost` nos movimentos e a permissão `inventory.costs.read` não existem mais. O custo do material passou a ser o `unit_cost` do Materials, atualizado pelo último recebimento. O texto abaixo fica só como histórico.
+
 Accepted. Altera o [ADR-008](ADR-008-fornecedores-compras-recebimentos.md),
 que adiava a valorização do estoque, e complementa o
 [ADR-003](ADR-003-autorizacao-equipe-auditoria.md) com a permissão
