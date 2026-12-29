@@ -86,7 +86,7 @@ ordens de produção, disponibilidade de material e valorização do estoque.
 | 21. Pedidos (concluída) | Lista com filtros (estado, atendimento, período, número e cliente), detalhe com itens, totais, endereço, expedição e eventos; confirmar, cancelar com motivo, expedir e acrescentar evento de rastreio; aviso de pedido novo ligado ao detalhe; no histórico do estoque, a venda liga ao pedido pela `reference`. | Pedido, pagamento e atendimento aparecem como estados separados e nenhum texto diz que o pedido foi pago; expedir e acrescentar evento usam `Idempotency-Key` reutilizada no reenvio; `409` e falta de saldo têm mensagem própria; ações só com `sales.orders.manage`. |
 | 22. Vitrine (concluída) | Informações da loja e logo, homepage (seções e ordem), banners e imagem, páginas, coleções e ordem dos produtos, configurações públicas e domínios, com rascunho, publicação, agendamento e retirada. | Rascunho e versão publicada são distinguíveis; imagens conferidas antes do envio e baixadas com o token; configurações só com `storefront.settings.manage`. |
 | 23. Indicadores de vendas (concluída) | Painel com período (até 366 dias): quantidade, total, ticket médio, pedidos por estado e produtos mais vendidos (`GET /admin/sales/metrics`). | Valores vêm do backend, sem cálculo no cliente; nenhum rótulo sugere dinheiro recebido; período vazio é exibido sem erro. |
-| 24. Validação da Parte 2 | Roteiro no navegador com o backend local e a loja pública: publicar, configurar frete, comprar na loja, operar o pedido no painel e conferir estoque, avisos e indicadores, nos papéis e com troca de loja. | Jornada completa da venda sem pagamento; problemas que bloqueiam corrigidos. |
+| 24. Validação da Parte 2 (concluída) | Roteiro no navegador com o backend local e a loja pública: publicar, configurar frete, comprar na loja, operar o pedido no painel e conferir estoque, avisos e indicadores, nos papéis e com troca de loja. | Jornada completa da venda sem pagamento; problemas que bloqueiam corrigidos. |
 
 Seguindo o ritmo do plano existente, cada etapa deve ser dividida em sessões de
 30–60 minutos; a quantidade depende principalmente da integração e das lacunas
@@ -1573,6 +1573,52 @@ alterado.
 Pendências: commit, branch e PR; o pedido criado na validação (nº 12 da Loja Alfa) continua na base
 dedicada.
 
+### Evidências da etapa 24
+
+Em 29/12/2026, com o backend local em `main` (`05abb96`), numa base nova (`fdc_admin_stage24`,
+migrações, `bootstrap-owner`, convites pela "Equipe" e Loja Beta por SQL) e num bucket de fotos
+próprio (`fdc-admin-stage24`), o
+[roteiro](../specs/019-validacao-parte-2/contracts/roteiro-jornadas.md) rodou no navegador (Chromium
+pelo Playwright, painel em `next dev`), com o proprietário nas duas lojas e com auditor, gestor de
+catálogo, gestor de estoque e gestor de clientes. Na Loja Alfa, as jornadas do proprietário foram
+conduzidas passo a passo; na Beta, por roteiros que consolidam os mesmos passos. A compra foi feita
+pela API pública, com compradores fictícios.
+
+| Passos | Resultado |
+| ------ | --------- |
+| V1–V10 | Jornada da Parte 1 numa loja vazia: categoria, produto, variantes (89,90 e 99,90), ativação, estoque com `Idempotency-Key`, material (R$ 12,345678 por m), ficha de custos (total 31,95; margem 57,95; 64,46%, iguais à API) e fotos ordenadas e removidas. |
+| L0–L5 | Loja fechada responde 404; aberta, publicada e com frete (um `PUT`) pela interface; pedido 1 de 189,80 sem baixa do saldo; CEP fora das regiões recusado sem pedido. |
+| L6–L10 | Aviso leva ao detalhe e zera o contador; detalhe igual à compra; confirmação com pagamento pendente; expedição com chave, saldo de 10 para 8 e uma saída "Venda" ligada ao pedido; "Em trânsito" e "Entregue" uma vez cada. |
+| L11–L16 | Reserva impede nova compra; cancelamento com motivo libera a reserva sem mudar o saldo; cupom de 10% (desconto 8,99; total 90,91); expedição sem estoque recusada sem baixa; pedido legível com o produto retirado da vitrine. |
+| L17 | 3 vendas, total 790,21, descontos 8,99, frete 30,00, ticket 263,40, estados e produtos iguais à API e à soma dos pedidos confirmados; os indicadores eram zero antes da jornada. |
+| Papéis | Menus iguais a `/identity`; endereços sem permissão sem consulta à área; escritas proibidas com 403 e sem efeito. O auditor não tem ação de escrita; o gestor de catálogo fez V3–V6, custos sem materiais, fotos, publicação e conteúdo; o de estoque vê "Venda" sem ligação ao pedido; o de clientes operou dois pedidos (um entregue, um cancelado). |
+| B1–B6 | Jornada completa na Beta (pedidos nº 1 e 2; 1 venda, 131,80). Troca de loja em 16 áreas com dados e com resposta retida, sem nada da Alfa; descarte confirmado em frete, informações da loja e nova página; o gestor de catálogo da Alfa vira gestor de estoque na Beta. |
+| X1–X5 | Sem mutação repetida; nenhum texto afirma pagamento; 33 endereços e o sino a 360 px sem rolagem horizontal; no console, só as recusas esperadas e o 404 do favicon; registros sem credenciais. |
+
+Nenhum problema bloqueante e nenhuma correção de código. Um não bloqueante (PB-001 desta etapa: o
+painel não tem favicon), em
+[`problemas.md`](../specs/019-validacao-parte-2/problemas.md). As decisões estão em
+[decisoes-autonomas.md](../specs/019-validacao-parte-2/decisoes-autonomas.md).
+
+Gates em `frontend/`, numa cópia da árvore, antes e depois da sessão: `npm ci`, lint, formatação,
+`npm test` (318 arquivos, 3.730 testes), `api:generate` sem diferença e `npm run build`, todos sem
+erro. Nenhuma dependência nova nem contrato alterado.
+
+Segunda execução, também em 29/12/2026, em outra base nova (`fdc_admin_stage24b`, mesmo bucket): o
+roteiro inteiro (V, L, papéis, B e X) rodou de novo por scripts, com o proprietário nas duas lojas e
+com os quatro papéis, e todos os passos passaram, com os mesmos totais (Alfa: 3 vendas, 790,21; Beta: 1
+venda, 131,80). Ela cobriu o que a primeira deixou incompleto: os scripts de L13–L16 e B4–B6, que só
+tinham sido conferidos por sintaxe, foram executados; e o registro completo das requisições, que na
+primeira se perdeu em parte na Alfa, mostrou 89 escritas sem repetição automática, com chaves de
+idempotência distintas nas 18 de estoque, expedição e movimento de material. As verificações da CI não
+foram repetidas nela, porque o código não mudou.
+
+Pendências: compra pela tela da loja pública e favicon (ver "Pontos a resolver"). As bases
+`fdc_admin_stage24` e `fdc_admin_stage24b` e o bucket `fdc-admin-stage24` permanecem, e o backend
+local voltou à base `fdc_admin_stage15`.
+
+Aceite: em 29/12/2026, o lojista aprovou a etapa 24 com base nas duas execuções acima.
+
 ## Regras importantes
 
 - O token bearer de acesso (15 minutos) fica **somente em memória**. A sessão
@@ -1704,6 +1750,12 @@ dedicada.
      vigente".
    - PB-004 (corrigido em 23/12/2026): a entrega do total recusada por operação em andamento tem
      mensagem própria.
+
+10. **Pendências da validação da Parte 2 (etapa 24):** nenhuma impede as jornadas no painel.
+    - Comprar pela tela da loja pública: a loja ainda não existe num repositório próprio, e a
+      validação comprou pela API pública. Repetir o passo da compra quando a loja existir.
+    - PB-001 da etapa 24: o painel não tem favicon (404 no console). Proposta: adicionar o ícone
+      da marca quando o lojista fornecer a identidade visual.
 
 ## Gate de entrega
 
