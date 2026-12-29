@@ -69,3 +69,13 @@ export function formatStoreUnix(seconds: number, timeZone: string): string {
     timeStyle: 'short',
   }).format(seconds * 1000)
 }
+
+/** Data civil `AAAA-MM-DD` do instante no fuso informado. */
+export function storeDate(instantMs: number, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(instantMs)
+}

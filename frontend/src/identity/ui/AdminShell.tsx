@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  ChartColumn,
   FolderTree,
   LayoutGrid,
   Package,
@@ -35,6 +36,7 @@ const AREA_ICONS: Record<string, LucideIcon> = {
   storefront: Store,
   shipping: Truck,
   orders: ShoppingBag,
+  salesMetrics: ChartColumn,
 }
 
 export function AdminShell({ children }: { children: ReactNode }) {
