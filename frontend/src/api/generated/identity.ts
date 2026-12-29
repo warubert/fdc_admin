@@ -861,8 +861,8 @@ export interface components {
     parameters: {
         Limit: number;
         Offset: number;
-        AuditAction: "team.invitation.created" | "team.invitation.accepted" | "team.invitation.delivery_failed" | "team.member.role_changed" | "team.member.removed" | "promotions.coupon.created" | "promotions.coupon.updated" | "promotions.coupon.archived" | "inventory.variant_threshold.updated" | "inventory.variant_threshold.deleted" | "inventory.material_threshold.updated" | "inventory.material_threshold.deleted";
-        AuditEntityType: "invitation" | "membership" | "coupon" | "variant_stock_threshold" | "material_stock_threshold";
+        AuditAction: "team.invitation.created" | "team.invitation.accepted" | "team.invitation.delivery_failed" | "team.member.role_changed" | "team.member.removed" | "promotions.coupon.created" | "promotions.coupon.updated" | "promotions.coupon.archived" | "inventory.variant_threshold.updated" | "inventory.variant_threshold.deleted" | "inventory.material_threshold.updated" | "inventory.material_threshold.deleted" | "content.store_information.published" | "content.page.published" | "content.page.scheduled" | "content.page.unpublished" | "content.banner.published" | "content.banner.scheduled" | "content.banner.unpublished" | "storefront.collection.published" | "storefront.collection.unpublished" | "storefront.homepage.published" | "storefront.homepage.unpublished" | "storefront.settings.updated" | "storefront.domain.registered" | "storefront.domain.removed" | "storefront.product.published" | "storefront.product.unpublished" | "shipping.settings.updated" | "sales.order.confirmed" | "sales.order.cancelled" | "sales.order.shipped" | "sales.order.tracking_added";
+        AuditEntityType: "invitation" | "membership" | "coupon" | "variant_stock_threshold" | "material_stock_threshold" | "store_information" | "content_page" | "banner" | "collection" | "homepage" | "storefront_settings" | "shipping_settings" | "store_domain" | "product" | "order";
     };
     requestBodies: never;
     headers: {

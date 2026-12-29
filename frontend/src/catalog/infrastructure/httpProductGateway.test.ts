@@ -261,6 +261,7 @@ describe('create', () => {
       slug: 'cam',
       description: 'Macia',
       price: '89.9',
+      requires_height: true,
     })
   })
 
@@ -272,6 +273,7 @@ describe('create', () => {
       slug: null,
       description: null,
       price: null,
+      requires_height: true,
     })
   })
 
@@ -309,6 +311,7 @@ describe('update', () => {
       slug: null,
       description: null,
       price: null,
+      requires_height: true,
     })
   })
 
