@@ -34,6 +34,10 @@ import {
   type FakeStockGateway,
 } from '../../../inventory/application/testing/fakeStockGateway'
 import { sequentialKeys } from '../../../identity/application/testing/recordingStore'
+import {
+  createFakeStorefrontGateway,
+  type FakeStorefrontGateway,
+} from '../../../storefront/application/testing/fakeStorefrontGateway'
 import { makeStore } from '../../../store/store'
 import { renderWithStore } from '../../../test/renderWithStore'
 import {
@@ -107,6 +111,7 @@ export async function renderProducts(
     variantPhotoGateway = createFakeVariantPhotoGateway(),
     objectUrls = createFakeObjectUrls(),
     photoGateways = createFakePhotoGateways(),
+    storefrontGateway = createFakeStorefrontGateway(),
   }: {
     permissions?: string[]
     identity?: Identity
@@ -119,6 +124,7 @@ export async function renderProducts(
     variantPhotoGateway?: FakeVariantPhotoGateway
     objectUrls?: FakeObjectUrls
     photoGateways?: FakePhotoGateways
+    storefrontGateway?: FakeStorefrontGateway
   } = {},
 ) {
   const gateway = createFakeIdentityGateway({ getIdentity: ok(identity) })
@@ -133,6 +139,7 @@ export async function renderProducts(
     variantPhotoGateway,
     objectUrls,
     photoGateways,
+    storefrontGateway,
     newIdempotencyKey: sequentialKeys(),
   })
   await store.dispatch(login({ email: 'pessoa@example.test', password: 'senha-de-teste' }))
@@ -154,5 +161,6 @@ export async function renderProducts(
     variantPhotoGateway,
     objectUrls,
     photoGateways,
+    storefrontGateway,
   }
 }

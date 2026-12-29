@@ -1,8 +1,8 @@
 'use client'
 
-import { FolderTree, LayoutGrid, Package, type LucideIcon } from 'lucide-react'
+import { FolderTree, LayoutGrid, Package, Store, Truck, type LucideIcon } from 'lucide-react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { useAppSelector } from '../../store/hooks'
 import { roleLabel } from '../domain/identity'
@@ -11,6 +11,7 @@ import { BrandContent } from './BrandContent'
 import { LogoutButton } from './LogoutButton'
 import { brandClass } from './styles'
 import { TenantSwitcher } from './TenantSwitcher'
+import { useConfirmDiscard, useHasUnsavedChanges } from './unsavedChangesContext'
 import {
   selectActiveMembership,
   selectIdentity,
@@ -22,6 +23,8 @@ const AREA_ICONS: Record<string, LucideIcon> = {
   overview: LayoutGrid,
   categories: FolderTree,
   products: Package,
+  storefront: Store,
+  shipping: Truck,
 }
 
 export function AdminShell({ children }: { children: ReactNode }) {
@@ -30,11 +33,28 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const membership = useAppSelector(selectActiveMembership)
   const areas = useAppSelector(selectNavigationAreas)
   const refreshing = useAppSelector(selectIsRefreshingIdentity)
+  const router = useRouter()
+  const hasUnsavedChanges = useHasUnsavedChanges()
+  const confirmDiscard = useConfirmDiscard()
+
+  // Sair por um link do painel com um formulário sujo pede a confirmação antes de navegar.
+  const guard = (href: string) => (event: { preventDefault: () => void }) => {
+    if (!hasUnsavedChanges()) return
+    event.preventDefault()
+    void confirmDiscard().then((discard) => {
+      if (discard) router.push(href)
+    })
+  }
 
   return (
     <div className="min-h-screen">
       <header className="flex min-h-15 flex-wrap items-center justify-between gap-2 border-b border-line bg-white px-4 py-2.5 sm:h-17 sm:flex-nowrap sm:px-8 sm:py-0">
-        <Link className={brandClass} href="/" aria-label="FDC Admin, início">
+        <Link
+          className={brandClass}
+          href="/"
+          aria-label="FDC Admin, início"
+          onNavigate={guard('/')}
+        >
           <BrandContent />
         </Link>
         <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-4 gap-y-2 max-sm:w-full max-sm:justify-between">
@@ -67,6 +87,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   href={area.href}
                   className="inline-flex items-center gap-[11px] rounded-[5px] bg-brand-soft px-3 py-[11px] text-[13px] font-bold text-brand-ink no-underline sm:mt-[15px] sm:flex"
                   aria-current={isAreaActive(area, pathname) ? 'page' : undefined}
+                  onNavigate={guard(area.href)}
                 >
                   <Icon size={18} aria-hidden="true" />
                   {area.label}

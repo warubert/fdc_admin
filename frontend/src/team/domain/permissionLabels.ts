@@ -17,6 +17,10 @@ export const PERMISSION_LABELS: Readonly<Record<string, string>> = {
   'promotions.manage': 'Gerir promoções',
   'notifications.read': 'Ver notificações',
   'audit.read': 'Ver a auditoria',
+  'storefront.content.read': 'Ver a vitrine',
+  'storefront.content.manage': 'Gerir a vitrine',
+  'shipping.read': 'Ver o frete',
+  'shipping.manage': 'Gerir o frete',
 }
 
 /** Rótulo da permissão; uma desconhecida aparece com o identificador técnico. */

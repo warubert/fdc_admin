@@ -33,6 +33,19 @@ import { loadIdentity, login } from '../identity/application/thunks'
 import { sessionEnded, tenantContextReset } from '../identity/state/events'
 import { initialMaterialStockState } from '../materialStock/state/materialStockSlice'
 import type { IdentityGateway } from '../identity/application/ports'
+import { loadShippingSettings } from '../shipping/application/shippingThunks'
+import {
+  createFakeShippingGateway,
+  settings,
+} from '../shipping/application/testing/fakeShippingGateway'
+import { initialShippingState } from '../shipping/state/shippingSlice'
+import { loadPublication } from '../storefront/application/publicationThunks'
+import {
+  createFakeStorefrontGateway,
+  PRODUCT_ID as PUBLICATION_ID,
+  publication,
+} from '../storefront/application/testing/fakeStorefrontGateway'
+import { initialStorefrontState } from '../storefront/state/storefrontSlice'
 import { loadTeam } from '../team/application/teamThunks'
 import {
   createFakeTeamGateway,
@@ -82,7 +95,9 @@ describe('Redux store', () => {
       'materials',
       'products',
       'session',
+      'shipping',
       'stock',
+      'storefront',
       'team',
       'variants',
     ])
@@ -130,6 +145,32 @@ describe('Redux store', () => {
     await store.dispatch(loadTeam())
     expect(teamGateway.calls.list).toHaveLength(1)
     expect(store.getState().team.list.items).toEqual([member()])
+  })
+
+  it.each([
+    ['troca de loja', tenantContextReset({ reason: 'switch' })],
+    ['fim da sessão', sessionEnded({ reason: 'logout' })],
+  ])('registra o slice da vitrine, com o gateway injetado, e zera na %s', async (_, action) => {
+    const storefrontGateway = createFakeStorefrontGateway()
+    const store = makeStore({ storefrontGateway })
+    expect(store.getState().storefront).toEqual(initialStorefrontState)
+    await store.dispatch(loadPublication({ productId: PUBLICATION_ID }))
+    expect(store.getState().storefront.publication.data).toEqual(publication())
+    store.dispatch(action)
+    expect(store.getState().storefront).toEqual(initialStorefrontState)
+  })
+
+  it.each([
+    ['troca de loja', tenantContextReset({ reason: 'switch' })],
+    ['fim da sessão', sessionEnded({ reason: 'logout' })],
+  ])('registra o slice do frete, com o gateway injetado, e zera na %s', async (_, action) => {
+    const shippingGateway = createFakeShippingGateway()
+    const store = makeStore({ shippingGateway })
+    expect(store.getState().shipping).toEqual(initialShippingState)
+    await store.dispatch(loadShippingSettings())
+    expect(store.getState().shipping.settings.data).toEqual(settings())
+    store.dispatch(action)
+    expect(store.getState().shipping).toEqual(initialShippingState)
   })
 
   it('gera chaves de idempotência únicas por padrão', () => {

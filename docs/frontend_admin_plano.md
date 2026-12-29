@@ -82,7 +82,7 @@ ordens de produção, disponibilidade de material e valorização do estoque.
 | 17.7 Documentação (concluída)                         | Plano, instruções do frontend e constituição alinhados ao modelo novo.                                                                                                                                                                                                                                                                                       | Links relativos de `docs/` conferidos.                                                                                                                                                                                               |
 | 18. Equipe (concluída)                                | Área "Equipe": membros com e-mail, papel, proprietário e permissões; o proprietário troca papéis, convida por e-mail e remove membros ([spec](../specs/014-pagina-equipe/spec.md)).                                                                                                                                                                          | Ações só com `team.manage` e nunca sobre o proprietário; recusas documentadas com mensagem própria; troca de loja descarta a lista; validação manual com o backend local.                                                            |
 | 19. Compatibilidade com a Parte 2 (concluída) | Sincronizar `docs/` com o backend (feito em 29/12/2026, `main` em `05abb96`); enviar `requires_height` no `PUT` do produto e oferecê-lo no formulário ("Pedir a altura no checkout"); rótulo "Venda" para o motivo `sale` no histórico do estoque; gerar os tipos de vitrine, frete e pedidos ([mudanças](frontend_simplificacao.md#parte-2-loja-e-vendas)). A ligação da venda ao pedido pela `reference` fica para a etapa 21, que cria a tela do pedido. | Salvar um produto preserva `requires_height`; o histórico mostra a venda; `api:generate` inclui os contratos novos; testes, lint e build passam. |
-| 20. Publicação de produto e frete | Na página do produto, estado na vitrine com publicar e retirar (`/admin/storefront/products/{id}/publish` e `unpublish`); lista dos produtos publicados. Área "Frete": dias de preparo e regiões por faixa de CEP com métodos, tarifa, frete grátis acima de um subtotal e prazo (`GET` e `PUT /admin/shipping/settings`). | Só produto `active` é publicável e a recusa aparece com mensagem própria; o `PUT` do frete envia a configuração inteira e faixas sobrepostas são mostradas no campo; ações só com `storefront.content.manage` e `shipping.manage`. |
+| 20. Publicação de produto e frete (concluída) | Na página do produto, estado na vitrine com publicar e retirar (`/admin/storefront/products/{id}/publish` e `unpublish`); lista dos produtos publicados. Área "Frete": dias de preparo e regiões por faixa de CEP com métodos, tarifa, frete grátis acima de um subtotal e prazo (`GET` e `PUT /admin/shipping/settings`). | Só produto `active` é publicável e a recusa aparece com mensagem própria; o `PUT` do frete envia a configuração inteira e faixas sobrepostas são mostradas no campo; ações só com `storefront.content.manage` e `shipping.manage`. |
 | 21. Pedidos | Lista com filtros (estado, atendimento, período, número e cliente), detalhe com itens, totais, endereço, expedição e eventos; confirmar, cancelar com motivo, expedir e acrescentar evento de rastreio; aviso de pedido novo ligado ao detalhe; no histórico do estoque, a venda liga ao pedido pela `reference`. | Pedido, pagamento e atendimento aparecem como estados separados e nenhum texto diz que o pedido foi pago; expedir e acrescentar evento usam `Idempotency-Key` reutilizada no reenvio; `409` e falta de saldo têm mensagem própria; ações só com `sales.orders.manage`. |
 | 22. Vitrine | Informações da loja e logo, homepage (seções e ordem), banners e imagem, páginas, coleções e ordem dos produtos, configurações públicas e domínios, com rascunho, publicação, agendamento e retirada. | Rascunho e versão publicada são distinguíveis; imagens conferidas antes do envio e baixadas com o token; configurações só com `storefront.settings.manage`. |
 | 23. Indicadores de vendas | Painel com período (até 366 dias): quantidade, total, ticket médio, pedidos por estado e produtos mais vendidos (`GET /admin/sales/metrics`). | Valores vêm do backend, sem cálculo no cliente; nenhum rótulo sugere dinheiro recebido; período vazio é exibido sem erro. |
@@ -1433,6 +1433,39 @@ de teste publicado e um pedido expedido.
 
 Gates em `frontend/`: `npm ci`, lint, formatação, `npm test` (206 arquivos, 2.722 testes),
 `api:generate` sem diferença além dos três tipos novos e `npm run build`, todos sem erro.
+
+### Evidências da etapa 20
+
+Em 29/12/2026, com o backend local em `main` (`05abb96`) e a base dedicada, o
+[roteiro](../specs/015-publicacao-frete/quickstart.md) rodou no navegador (Chromium pelo
+Playwright), com o proprietário, o gestor de catálogo e o auditor da Loja Alfa e a troca para
+a Loja Beta.
+
+| Passo | Resultado |
+| ----- | --------- |
+| 1     | "Vitrine" e "Frete" aparecem no menu do proprietário. |
+| 2     | Produto ativo: "Não publicado" → publicar → "Publicado e visível" com data e aviso; um único `POST …/publish`. |
+| 3     | Lista com o produto no topo, "Ativo" e "Visível"; o link abre a página do produto. |
+| 4     | Arquivado na própria página: "Publicado, mas oculto na loja" e, na lista, "Arquivado" e "Oculto"; reativado, voltou a "Publicado e visível". |
+| 5     | Cancelar a retirada não enviou nada; confirmada, "Não publicado" e o produto saiu da lista. |
+| 6     | Rascunho: "Só um produto ativo pode ser publicado.", sem botão. |
+| 7     | Frete com o preparo e a região existente, CEPs como `00000-000` e tarifa em reais. |
+| 8     | Região "Interior" com duas modalidades: um único `PUT` com a configuração inteira, "Frete salvo." e os mesmos valores ao recarregar. |
+| 9     | Sobreposição por CEP de borda apontada nos campos das duas regiões, sem envio. Enviada direto à API, a mesma sobreposição recebe `422 shipping_regions_overlap`. |
+| 10    | Prazo invertido, "1,234" e CEP com 7 dígitos: mensagens nos campos, foco no primeiro inválido, nada enviado. |
+| 11    | Com alteração pendente, o menu e a troca de loja pedem o descarte; cancelar mantém o digitado; recarregar dispara o aviso do navegador. |
+| 12    | Gestor de catálogo publicou e retirou; sem "Frete" no menu e `/frete` negado, sem consulta. |
+| 13    | Auditor com "Vitrine" e "Frete"; seção sem botões; frete só leitura. |
+| 14    | Na Loja Beta, nada da Alfa: lista vazia ou acesso negado, conforme o papel. |
+| 15    | "Ver a vitrine", "Gerir a vitrine", "Ver o frete" e "Gerir o frete" na "Equipe". `storefront.settings.manage` segue sem rótulo até a etapa 22. |
+| 16    | 360 px sem rolagem horizontal na página do produto, no diálogo, em "Vitrine" e em "Frete". |
+
+Nenhum problema bloqueante foi encontrado e o navegador não registrou erro de página. Ao final,
+o frete da Loja Alfa voltou aos CEPs 01000000 a 01999999 (preparo 1 dia, "Padrão" R$ 10,00 em 1
+a 3 dias) e o produto de teste continua publicado.
+
+Gates em `frontend/`: `npm ci`, lint, formatação, `npm test` (230 arquivos, 3.028 testes),
+`api:generate` sem diferença e `npm run build`, todos sem erro.
 
 ## Regras importantes
 

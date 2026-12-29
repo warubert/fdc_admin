@@ -43,10 +43,7 @@ export function created(data: unknown, response: Response, map: StatusMap): Resu
 }
 
 /** `error.code` do corpo quando está em `known`; ausente, desconhecido ou corpo inválido → `undefined`. */
-export function errorCode<R extends CatalogErrorReason>(
-  body: unknown,
-  known: ReadonlySet<R>,
-): R | undefined {
+export function errorCode<R extends string>(body: unknown, known: ReadonlySet<R>): R | undefined {
   if (!isRecord(body) || !isRecord(body.error)) return undefined
   const code = body.error.code
   return typeof code === 'string' && (known as ReadonlySet<string>).has(code)
