@@ -22,6 +22,8 @@ export interface Product {
   readonly activeVariantCount: number
   /** Foto opcional do produto (R8); `null` sem foto. */
   readonly photo: EntityPhoto | null
+  /** O checkout pede a altura de quem vai usar a peça (ADR-034). */
+  readonly requiresHeight: boolean
 }
 
 /** Rascunho do formulário de criação ou edição; o preço fica como digitado (formato brasileiro). */
@@ -30,17 +32,20 @@ export interface ProductDraft {
   readonly slug: string
   readonly description: string
   readonly price: string
+  readonly requiresHeight: boolean
 }
 
 /**
  * Dados enviados à API. `slug: null` → o servidor gera (criação) ou mantém (edição). O `PUT`
- * substitui tudo: `description` e `price` nulos são limpos.
+ * substitui tudo: `description` e `price` nulos são limpos e `requiresHeight` ausente vira
+ * `true`, por isso ele vai sempre.
  */
 export interface ProductInput {
   readonly name: string
   readonly slug: string | null
   readonly description: string | null
   readonly price: Amount | null
+  readonly requiresHeight: boolean
 }
 
 /** Mudança de estado oferecida; `reactivate` usa a mesma operação de `activate`. */
@@ -93,10 +98,11 @@ export function toCreateProductInput(draft: ProductDraft): ProductInput {
     slug: blankToNull(draft.slug),
     description: blankToNull(draft.description),
     price: priceOf(draft.price),
+    requiresHeight: draft.requiresHeight,
   }
 }
 
-/** Slug em branco ou igual ao original vira `null`; descrição e preço vão sempre. */
+/** Slug em branco ou igual ao original vira `null`; o resto vai sempre. */
 export function toUpdateProductInput(draft: ProductDraft, original: Product): ProductInput {
   const slug = blankToNull(draft.slug)
   return { ...toCreateProductInput(draft), slug: slug === original.slug ? null : slug }
@@ -108,6 +114,7 @@ export function draftFromProduct(product: Product): ProductDraft {
     slug: product.slug,
     description: product.description ?? '',
     price: product.price === null ? '' : toPriceInputValue(product.price),
+    requiresHeight: product.requiresHeight,
   }
 }
 
@@ -116,7 +123,8 @@ export function isProductDraftDirty(draft: ProductDraft, baseline: ProductDraft)
     draft.name !== baseline.name ||
     draft.slug !== baseline.slug ||
     draft.description !== baseline.description ||
-    draft.price !== baseline.price
+    draft.price !== baseline.price ||
+    draft.requiresHeight !== baseline.requiresHeight
   )
 }
 

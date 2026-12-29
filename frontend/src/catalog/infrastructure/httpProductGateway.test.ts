@@ -19,6 +19,7 @@ const productDto = {
   status: 'draft',
   variant_count: 0,
   photo: null,
+  requires_height: false,
 }
 const product = {
   id: PRODUCT_ID,
@@ -29,6 +30,7 @@ const product = {
   status: 'draft',
   activeVariantCount: 0,
   photo: null,
+  requiresHeight: false,
 }
 const photoDto = { content_type: 'image/png', size_bytes: 2048, updated_at: '2026-12-27T12:00:00Z' }
 const categoryDto = {
@@ -37,7 +39,13 @@ const categoryDto = {
   slug: 'roupas',
   parent_category_id: null,
 }
-const input = { name: 'Camiseta', slug: null, description: null, price: null }
+const input = {
+  name: 'Camiseta',
+  slug: null,
+  description: null,
+  price: null,
+  requiresHeight: false,
+}
 
 function setup(responder: Responder, onUnauthorized = vi.fn(async () => false)) {
   const requests: Request[] = []
@@ -174,6 +182,8 @@ describe('list', () => {
     ['contagem ausente', [{ id: 'x', name: 'X', slug: 'x', status: 'draft' }]],
     ['contagem com tipo inválido', [{ ...productDto, variant_count: '1' }]],
     ['slug ausente', [{ id: 'x', name: 'X', status: 'draft', variant_count: 0 }]],
+    ['altura ausente', [{ ...productDto, requires_height: undefined }]],
+    ['altura com tipo inválido', [{ ...productDto, requires_height: 'true' }]],
   ])('corpo inválido (%s) vira unexpected', async (_, body) => {
     const { gateway } = setup(() => Response.json(body))
     expect(await gateway.list({ limit: 25, offset: 0, status: null })).toEqual({
@@ -252,7 +262,13 @@ describe('create', () => {
   it('envia nome, slug, descrição e preço (texto) e devolve o id', async () => {
     const { gateway, requests } = setup(() => Response.json({ id: 'new-id' }, { status: 201 }))
     expect(
-      await gateway.create({ name: 'Camiseta', slug: 'cam', description: 'Macia', price: '89.9' }),
+      await gateway.create({
+        name: 'Camiseta',
+        slug: 'cam',
+        description: 'Macia',
+        price: '89.9',
+        requiresHeight: true,
+      }),
     ).toEqual({ ok: true, value: { id: 'new-id' } })
     expect(requests[0].method).toBe('POST')
     expect(requests[0].url).toBe(PRODUCTS)
@@ -273,7 +289,7 @@ describe('create', () => {
       slug: null,
       description: null,
       price: null,
-      requires_height: true,
+      requires_height: false,
     })
   })
 
@@ -311,7 +327,7 @@ describe('update', () => {
       slug: null,
       description: null,
       price: null,
-      requires_height: true,
+      requires_height: false,
     })
   })
 

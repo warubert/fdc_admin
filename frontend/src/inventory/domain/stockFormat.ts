@@ -11,6 +11,7 @@ const REASON_LABELS: Record<string, string> = {
   internal_use: 'Uso interno',
   return: 'Devolução',
   other: 'Outro',
+  sale: 'Venda',
 }
 
 const TYPE_LABELS: Record<MovementType, string> = {
