@@ -2,6 +2,9 @@
 
 ## Status
 
+Alterado pelo [ADR-035](ADR-035-operacao-de-pedidos-expedicao-e-indicadores.md): permissões `sales.orders.read` e `sales.orders.manage` e
+ações de auditoria de pedidos.
+
 **Alterado pelo [ADR-027](ADR-027-simplificacao-do-modelo.md) em 26/12/2026.**
 O ciclo R1 removeu o papel `production_manager` e as permissões `resources.*`,
 `engineering.*`, `costing.*` e `production.*`; o ciclo R2 removeu
@@ -44,6 +47,12 @@ consulta ou movimenta, porque as rotas de Inventory recebem e retornam apenas
 recebe `catalog.products.read` nem `inventory.stock.read`: compra somente
 materiais (ADR-008) e mantém `inventory.stock.adjust` apenas para registrar
 recebimentos.
+
+**Alterado pelo [ADR-028](ADR-028-conteudo-e-identidade-publica-da-vitrine.md)
+em 27/12/2026**: permissões `storefront.content.read`,
+`storefront.content.manage` e `storefront.settings.manage`. `owner` e
+`administrator` recebem as três; `catalog_manager`, leitura e gestão de
+conteúdo; `auditor`, só leitura; os demais papéis, nenhuma.
 
 ## Contexto
 

@@ -2,7 +2,9 @@
 
 ## Status
 
-Accepted
+Accepted. Alterado pelo [ADR-032](ADR-032-carrinho-e-cupons.md) (contagem de usos e
+resgate de cupons) e pelo [ADR-035](ADR-035-operacao-de-pedidos-expedicao-e-indicadores.md) (avisos de pedido
+novo e cancelado).
 
 ## Contexto
 

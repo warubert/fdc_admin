@@ -1,18 +1,27 @@
-# Mudanças de API para o frontend Admin: simplificação do modelo
+# Mudanças de API para o frontend Admin: simplificação do modelo e Parte 2
 
 Este documento lista o que o frontend Admin precisa mudar para acompanhar a
-simplificação do backend ([ADR-027](decisions/ADR-027-simplificacao-do-modelo.md)).
-**Status:** completo. Os ciclos R1 a R8 do [plano](plano_simplificacao.md) estão
-entregues. Todas as rotas continuam sob `/api/v1` e com as mesmas regras de
-sessão, tenant e erros.
+simplificação do backend ([ADR-027](decisions/ADR-027-simplificacao-do-modelo.md))
+e a Parte 2 (loja e vendas, [seção própria](#parte-2-loja-e-vendas)).
+**Status:** a simplificação está completa: os ciclos R1 a R8 do
+[plano](plano_simplificacao.md) estão entregues. A Parte 2 está entregue no
+backend (ciclos 1 a 9) e integrada a `main`. Todas as rotas continuam sob
+`/api/v1` e com as mesmas regras de sessão, tenant e erros.
 
 | Contrato | Versão | Mudança principal |
 | --- | --- | --- |
-| `openapi-admin-catalog.yaml` | 2.4.0 | Preço no produto e na variante, estoque na variante, materiais e custos, fotos da variante e foto do produto |
-| `openapi-admin-inventory.yaml` | 3.1.0 | Sem valorização; estoque da variante pela quantidade desejada |
+| `openapi-admin-catalog.yaml` | 2.4.0 | Preço no produto e na variante, estoque na variante, materiais e custos, fotos da variante e foto do produto; `requires_height` no produto (Parte 2, sem mudar a versão) |
+| `openapi-admin-inventory.yaml` | 3.1.0 | Sem valorização; estoque da variante pela quantidade desejada; motivo `sale` e `reference` no movimento (Parte 2, sem mudar a versão) |
 | `openapi-admin-materials.yaml` | 3.1.0 | Custo unitário e foto opcional do material |
 | `openapi-admin-procurement.yaml` | 1.2.0 | Sem mudança de campos |
-| `openapi-admin-identity.yaml` | 2.0.0 | Sem o papel `production_manager` |
+| `openapi-admin-identity.yaml` | 2.0.0 | Sem o papel `production_manager`; novas ações de auditoria da Parte 2 (sem mudar a versão) |
+| `openapi-admin-customers.yaml` | 1.1.0 | Endereço com destinatário, número, bairro e padrão (Parte 2, sem mudar a versão) |
+| `openapi-admin-promotions.yaml` | 1.2.0 | Limites de uso aplicados no resgate do checkout |
+| `openapi-admin-notifications.yaml` | 1.2.0 | Avisos de pedido novo e cancelado |
+| `openapi-admin-storefront.yaml` | 1.0.0 | **Novo:** vitrine (informações, páginas, banners, coleções, homepage, configurações, domínios e publicação de produto) |
+| `openapi-admin-shipping.yaml` | 1.0.0 | **Novo:** regras de entrega por faixa de CEP |
+| `openapi-admin-orders.yaml` | 1.0.0 | **Novo:** pedidos, expedição manual e indicadores de vendas |
+| `openapi-public-storefront.yaml` | 0.1.0 | **Novo**, não é do Admin: API pública da loja |
 
 ## Resumo do novo modelo
 
@@ -23,9 +32,10 @@ sessão, tenant e erros.
   perda (R5) e fotos (R6). O backend calcula o custo total e a margem.
 - **Material:** custo unitário vindo da última compra ou editado à mão (R2) e
   uma foto opcional (R8).
-- **Pedido:** ainda não existe no backend. Ele virá com a loja (Parte 2): um
-  pedido com vários itens, cada um com produto, variante, quantidade e
-  snapshot do preço.
+- **Pedido (Parte 2):** um pedido com vários itens, cada um com produto,
+  variante, quantidade e snapshot do nome, SKU, opções e preço. Ele nasce no
+  checkout da loja e o Admin o confirma, cancela e expede (veja
+  [Parte 2](#parte-2-loja-e-vendas)).
 
 ## Telas a criar ou ajustar
 
@@ -262,9 +272,111 @@ são recusados com `422`. Toda resposta com preço traz `currency: "BRL"`.
 - Nenhum campo mudou. Depois de registrar um recebimento, recarregue os
   materiais afetados se a tela exibir o custo unitário.
 
+## Parte 2: loja e vendas
+
+A Parte 2 do backend ([plano](backend_parte_2_loja.md),
+[relatório de saída](saida-parte-2-loja.md)) entregou as APIs da loja pública
+e a operação das vendas no Admin. **Nenhum pagamento é cobrado, simulado ou
+confirmado:** todo pedido fica com `payment_status = pending`, e nenhuma tela
+do Admin pode apresentar um pedido como pago. Pagamento, e-mail externo e
+transportadora são da Parte 3.
+
+Os documentos de `docs/` foram copiados do backend em 29/12/2026, de `main`
+em `05abb96` (merge do Ciclo 9).
+
+### Mudanças que afetam telas já prontas
+
+- **`requires_height` no produto (catálogo, ação necessária):** o produto
+  (lista e detalhe) ganha `requires_height`, booleano sempre presente. Ele diz
+  se o checkout pede a altura de quem vai usar a peça
+  ([ADR-034](decisions/ADR-034-checkout-pedidos-e-reservas.md)). O corpo de
+  criação e edição aceita o campo, e no `PUT` **ausente vale `true`**. O
+  formulário atual não envia o campo, então salvar um produto com
+  `requires_height = false` o volta para `true`. Envie sempre o valor atual e
+  ofereça a opção no formulário ("Pedir a altura no checkout").
+- **Movimentos de estoque da variante:** novo motivo `sale` (baixa da venda,
+  gravada só pela expedição do pedido e recusado em movimento manual) e novo
+  campo `reference`: `{"type": "sales_order", "id"}` ou `null`. O histórico
+  precisa de um rótulo para `sale` ("Venda") e pode ligar ao pedido.
+- **Avisos:** novos `event_type` `sales.order_placed` e
+  `sales.order_cancelled`, com `resource_type = "order"`. O texto traz só o
+  número do pedido.
+- **Auditoria:** novas ações `content.*`, `storefront.*`, `shipping.*` e
+  `sales.order.*` e novos tipos de entidade (`order`, `product`, `banner`
+  etc.), relevantes só se o painel ganhar a tela de auditoria.
+- **Clientes:** o endereço ganha `recipient_name`, `number`, `district` e
+  `is_default` (no máximo um por requisição). O registro de um consumidor na
+  loja cria um cliente.
+- **Cupons:** os limites de uso passam a valer no resgate do checkout, e
+  `redemption_count` agora muda.
+
+### Novas áreas do Admin
+
+| Área | Contrato | Rotas | Permissões |
+| --- | --- | --- | --- |
+| Vitrine | `openapi-admin-storefront.yaml` | `/admin/storefront/**`: informações da loja e logo, páginas, banners e imagem, coleções e ordem dos produtos, seções da homepage, configurações públicas, domínios e publicação de produto | `storefront.content.read`, `storefront.content.manage`, `storefront.settings.manage` |
+| Frete | `openapi-admin-shipping.yaml` | `GET` e `PUT /admin/shipping/settings` (dias de preparo e regiões por faixa de CEP com métodos, tarifa, frete grátis acima de um subtotal e prazo em dias) | `shipping.read`, `shipping.manage` |
+| Pedidos | `openapi-admin-orders.yaml` | lista com filtros, detalhe, confirmar, cancelar com motivo, expedir e acrescentar evento de rastreio | `sales.orders.read`, `sales.orders.manage` |
+| Indicadores | `openapi-admin-orders.yaml` | `GET /admin/sales/metrics` (período de até 366 dias: quantidade, total, ticket médio, por estado e produtos mais vendidos) | `sales.orders.read` |
+
+Pontos do contrato que mudam a tela:
+
+- **Vitrine com rascunho e publicação:** informações, páginas, banners,
+  coleções e homepage têm rascunho e versão publicada. Páginas e banners
+  também podem ser agendados. O `GET` traz as duas versões; publicar copia o
+  rascunho. As imagens (logo e banner) seguem o padrão das fotos: corpo
+  binário no `PUT` e leitura com `fetch` e token.
+- **Publicação de produto:** estar ativo no catálogo não basta para vender.
+  O produto precisa ser publicado na vitrine
+  (`POST /admin/storefront/products/{id}/publish`), e só produtos `active`
+  podem ser publicados. Sem essa tela, a loja não tem o que vender.
+- **Pedido, pagamento e atendimento são estados separados**
+  ([ADR-035](decisions/ADR-035-operacao-de-pedidos-expedicao-e-indicadores.md)):
+  - pedido: `awaiting_payment`, `confirmed`, `cancelled` e `expired`;
+  - pagamento: `pending` e `cancelled`;
+  - atendimento: `unfulfilled`, `shipped`, `delivered` e `returned`.
+  "Confirmar" significa que a loja aceitou o pedido (por exemplo, depois de
+  receber fora da plataforma), não que o sistema viu o pagamento. Transição
+  não prevista responde `409`.
+- **Cancelar** exige um motivo: `customer_request`, `out_of_stock`,
+  `payment_not_received`, `suspected_fraud` ou `other`, este com observação
+  obrigatória de até 500 caracteres.
+- **Expedir e acrescentar evento** exigem `Idempotency-Key`. Expedir baixa o
+  estoque de todos os itens numa transação; falta de saldo em qualquer item
+  recusa tudo. Os eventos de rastreio são só acrescentados, nunca editados,
+  com no máximo 200 por expedição.
+- **Indicadores** não são dinheiro recebido e não trazem custo nem margem.
+  O dia do pedido é o da criação, no fuso da loja.
+- Datas: enviadas em segundos Unix e devolvidas em RFC 3339 UTC; os filtros
+  por dia usam o fuso da loja. Corpos até 16 KiB, campos desconhecidos
+  recusados.
+
+### Permissões por papel
+
+| Permissão | owner | administrator | catalog_manager | customer_manager | auditor |
+| --- | --- | --- | --- | --- | --- |
+| `storefront.content.read` | sim | sim | sim | não | sim |
+| `storefront.content.manage` | sim | sim | sim | não | não |
+| `storefront.settings.manage` | sim | sim | não | não | não |
+| `shipping.read` | sim | sim | não | não | sim |
+| `shipping.manage` | sim | sim | não | não | não |
+| `sales.orders.read` | sim | sim | não | sim | sim |
+| `sales.orders.manage` | sim | sim | não | sim | não |
+
+Os demais papéis (por exemplo `inventory_manager`) não recebem nenhuma.
+
+### O que não é do Admin
+
+`openapi-public-storefront.yaml` é a API da loja pública: catálogo publicado,
+conta do consumidor, carrinho, cupom, cotação de frete, checkout e consulta do
+pedido. A identidade do consumidor é separada da equipe
+([ADR-031](decisions/ADR-031-identidade-e-conta-do-consumidor.md)): token por
+loja no `Authorization`, sem cookie, e uma sessão de consumidor numa rota
+administrativa responde `401`. O checklist para o frontend da loja está no
+[relatório de saída](saida-parte-2-loja.md#checklist-para-o-frontend-da-loja).
+
 ## Próximas mudanças
 
-Nenhuma. O ciclo R7 não mudou contratos do Admin: ele reescreveu o plano do
-pedido da Parte 2 e consolidou este documento. As próximas mudanças de
-contrato virão com a Parte 2 (loja e pedidos).
+A Parte 3 (pagamentos, webhooks, e-mail externo e transportadora,
+[plano](backend_parte_3_integracoes.md)) trará novos estados de pagamento.
 Cada ciclo atualiza este documento.

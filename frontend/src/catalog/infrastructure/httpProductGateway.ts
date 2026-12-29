@@ -85,12 +85,17 @@ const toProduct = (dto: ProductDto): Product => ({
   photo: toPhotoField(dto.photo) ?? null,
 })
 
-/** Corpo completo: o `PUT` substitui tudo, então `description` e `price` vão sempre. */
+/**
+ * Corpo completo: o `PUT` substitui tudo, então `description` e `price` vão sempre.
+ * `requires_height` vai como `true`, o mesmo que o backend grava quando o campo falta; a
+ * etapa 19 passa a preservar o valor atual e a oferecê-lo no formulário.
+ */
 const toBody = (input: ProductInput) => ({
   name: input.name,
   slug: input.slug,
   description: input.description,
   price: input.price,
+  requires_height: true,
 })
 
 const unexpected = () => failure({ kind: 'unexpected' })

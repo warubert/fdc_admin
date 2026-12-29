@@ -108,7 +108,9 @@ export interface paths {
                          *       "price": "89.90",
                          *       "currency": "BRL",
                          *       "status": "active",
-                         *       "variant_count": 3
+                         *       "variant_count": 3,
+                         *       "photo": null,
+                         *       "requires_height": true
                          *     }
                          */
                         "application/json": components["schemas"]["Product"];
@@ -1178,6 +1180,11 @@ export interface components {
             description?: string | null;
             /** @description Product price, used by variants without own price. */
             price?: components["schemas"]["CatalogPrice"] | null;
+            /**
+             * @description Whether the checkout asks a height for this product (ADR-034). Absent means true.
+             * @default true
+             */
+            requires_height: boolean;
         };
         VariantInput: {
             /** @description Trimmed; required. */
@@ -1208,6 +1215,7 @@ export interface components {
             stock_quantity: number;
         };
         Product: {
+            requires_height: boolean;
             /** Format: uuid */
             id: string;
             name: string;

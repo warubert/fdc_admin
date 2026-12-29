@@ -630,14 +630,21 @@ export interface components {
             actor_user_id: string;
             /** Format: date-time */
             occurred_at: string;
+            /** @description Document that originated the movement; null for manual movements. A `sale` is written off by the shipment of a sales order (ADR-035). */
+            reference: {
+                /** @enum {string} */
+                type: "sales_order";
+                /** Format: uuid */
+                id: string;
+            } | null;
         };
         /** @enum {string} */
         MovementReason: "opening_stock" | "inventory_count" | "damage" | "loss" | "internal_use" | "return" | "other";
         /**
-         * @description Reason of a recorded variant movement. Since version 2.0.0 (ADR-027) the production reasons no longer exist; recorded reasons are the manual ones.
+         * @description Reason of a recorded variant movement. Since version 2.0.0 (ADR-027) the production reasons no longer exist. `sale` is recorded only by the shipment of an order (ADR-035) and is refused on manual movements.
          * @enum {string}
          */
-        RecordedMovementReason: "opening_stock" | "inventory_count" | "damage" | "loss" | "internal_use" | "return" | "other";
+        RecordedMovementReason: "opening_stock" | "inventory_count" | "damage" | "loss" | "internal_use" | "return" | "other" | "sale";
         /**
          * @example {
          *       "error": {
