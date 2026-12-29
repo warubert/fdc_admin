@@ -85,7 +85,7 @@ ordens de produção, disponibilidade de material e valorização do estoque.
 | 20. Publicação de produto e frete (concluída) | Na página do produto, estado na vitrine com publicar e retirar (`/admin/storefront/products/{id}/publish` e `unpublish`); lista dos produtos publicados. Área "Frete": dias de preparo e regiões por faixa de CEP com métodos, tarifa, frete grátis acima de um subtotal e prazo (`GET` e `PUT /admin/shipping/settings`). | Só produto `active` é publicável e a recusa aparece com mensagem própria; o `PUT` do frete envia a configuração inteira e faixas sobrepostas são mostradas no campo; ações só com `storefront.content.manage` e `shipping.manage`. |
 | 21. Pedidos (concluída) | Lista com filtros (estado, atendimento, período, número e cliente), detalhe com itens, totais, endereço, expedição e eventos; confirmar, cancelar com motivo, expedir e acrescentar evento de rastreio; aviso de pedido novo ligado ao detalhe; no histórico do estoque, a venda liga ao pedido pela `reference`. | Pedido, pagamento e atendimento aparecem como estados separados e nenhum texto diz que o pedido foi pago; expedir e acrescentar evento usam `Idempotency-Key` reutilizada no reenvio; `409` e falta de saldo têm mensagem própria; ações só com `sales.orders.manage`. |
 | 22. Vitrine (concluída) | Informações da loja e logo, homepage (seções e ordem), banners e imagem, páginas, coleções e ordem dos produtos, configurações públicas e domínios, com rascunho, publicação, agendamento e retirada. | Rascunho e versão publicada são distinguíveis; imagens conferidas antes do envio e baixadas com o token; configurações só com `storefront.settings.manage`. |
-| 23. Indicadores de vendas | Painel com período (até 366 dias): quantidade, total, ticket médio, pedidos por estado e produtos mais vendidos (`GET /admin/sales/metrics`). | Valores vêm do backend, sem cálculo no cliente; nenhum rótulo sugere dinheiro recebido; período vazio é exibido sem erro. |
+| 23. Indicadores de vendas (concluída) | Painel com período (até 366 dias): quantidade, total, ticket médio, pedidos por estado e produtos mais vendidos (`GET /admin/sales/metrics`). | Valores vêm do backend, sem cálculo no cliente; nenhum rótulo sugere dinheiro recebido; período vazio é exibido sem erro. |
 | 24. Validação da Parte 2 | Roteiro no navegador com o backend local e a loja pública: publicar, configurar frete, comprar na loja, operar o pedido no painel e conferir estoque, avisos e indicadores, nos papéis e com troca de loja. | Jornada completa da venda sem pagamento; problemas que bloqueiam corrigidos. |
 
 Seguindo o ritmo do plano existente, cada etapa deve ser dividida em sessões de
@@ -1538,6 +1538,40 @@ Gates em `frontend/`: `npm ci`, lint, formatação, `npm test` (304 arquivos, 3.
 
 Pendências: commit, branch e PR; o conteúdo criado na validação continua na base dedicada (inclusive
 três produtos publicados e um banner agendado).
+
+### Evidências da etapa 23
+
+Em 29/12/2026, com o backend local em `main` (`05abb96`) e a base dedicada `fdc_admin_stage15`, o
+[roteiro](../specs/018-indicadores-vendas/quickstart.md) rodou no navegador (Chromium pelo
+Playwright, painel em `next dev`), com o proprietário, o gestor de clientes, o auditor e o gestor de
+catálogo. A massa eram os pedidos existentes da Loja Alfa e um pedido fictício de um segundo produto,
+criado pela API pública e confirmado.
+
+| Passo | Resultado |
+| ----- | --------- |
+| 1     | "Indicadores" logo após "Pedidos"; período dos últimos 30 dias no formulário e no endereço; linha "Período … · Fuso: America/Sao_Paulo". No `next dev` a consulta aparece duas vezes (StrictMode, como em "Pedidos"); o teste automatizado confirma uma só chamada. |
+| 2     | Vendas, total, subtotal, descontos, frete e ticket médio iguais aos da resposta da API, em BRL. |
+| 3     | Quatro estados com contagens e totais da API; 30 dias, um por linha; barra cheia no dia de maior total e vazias nos demais. |
+| 4     | Ordem igual à da API; com 5 produtos, `produtos=5` no endereço e `top=5` na consulta; o nome leva à página do produto (depois da correção abaixo). |
+| 5     | Janeiro de 2020: zeros, "Sem vendas no período", "Nenhuma venda no período.", quatro estados, 31 dias, "Nenhum produto vendido no período.", sem erro. |
+| 6     | Data final anterior à inicial e 367 dias: erro no campo, sem consulta. |
+| 7     | Nenhum termo proibido na página; só a negação do aviso. |
+| 8     | Gestor de clientes vê o painel sem links de produto; auditor vê com links; gestor de catálogo sem o item no menu e com a falta de permissão no endereço, sem consulta. |
+| 9     | Gestor de clientes, Alfa → Beta: os números da Alfa somem e a Beta aparece sem vendas. Proprietário, que na Beta é gestor de catálogo: falta de permissão, sem números da Alfa. |
+| 10    | 360 px com 366 dias: sem rolagem horizontal da página nem das tabelas. |
+
+O roteiro encontrou um problema, corrigido com teste (T043): depois de escolher a loja, o primeiro
+link de produto aberto a partir do painel voltava para a lista (mesma causa do PB-001); a tela agora
+limpa a marca de troca de loja. O console não registrou erros de página. Implementação e convergência
+levaram duas rodadas. As decisões estão em
+[decisoes-autonomas.md](../specs/018-indicadores-vendas/decisoes-autonomas.md).
+
+Gates em `frontend/`: `npm ci`, lint, formatação, `npm test` (318 arquivos, 3.730 testes),
+`api:generate` sem diferença e `npm run build`, todos sem erro. Nenhuma dependência nova nem contrato
+alterado.
+
+Pendências: commit, branch e PR; o pedido criado na validação (nº 12 da Loja Alfa) continua na base
+dedicada.
 
 ## Regras importantes
 

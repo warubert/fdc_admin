@@ -40,6 +40,9 @@ import { notificationsSlice } from '../notifications/state/notificationsSlice'
 import type { OrdersDeps } from '../orders/application/ports'
 import { createHttpOrdersGateway } from '../orders/infrastructure/httpOrdersGateway'
 import { ordersSlice } from '../orders/state/ordersSlice'
+import type { SalesMetricsDeps } from '../salesMetrics/application/ports'
+import { createHttpSalesMetricsGateway } from '../salesMetrics/infrastructure/httpSalesMetricsGateway'
+import { salesMetricsSlice } from '../salesMetrics/state/salesMetricsSlice'
 import type { ShippingDeps } from '../shipping/application/ports'
 import { createHttpShippingGateway } from '../shipping/infrastructure/httpShippingGateway'
 import { shippingSlice } from '../shipping/state/shippingSlice'
@@ -66,6 +69,7 @@ export const rootReducer = combineSlices(
   shippingSlice,
   ordersSlice,
   notificationsSlice,
+  salesMetricsSlice,
 )
 
 export type RootState = ReturnType<typeof rootReducer>
@@ -82,7 +86,8 @@ export type StoreDeps = IdentityDeps &
   ContentDeps &
   ShippingDeps &
   OrdersDeps &
-  NotificationsDeps
+  NotificationsDeps &
+  SalesMetricsDeps
 
 // Cria um store novo por requisição no servidor e por sessão no navegador;
 // nunca compartilhe uma instância global entre usuários.
@@ -125,6 +130,7 @@ export function makeStore(deps: Partial<StoreDeps> = {}) {
     shippingGateway: deps.shippingGateway ?? createHttpShippingGateway(http),
     ordersGateway: deps.ordersGateway ?? createHttpOrdersGateway(http),
     notificationsGateway: deps.notificationsGateway ?? createHttpNotificationsGateway(http),
+    salesMetricsGateway: deps.salesMetricsGateway ?? createHttpSalesMetricsGateway(http),
     newIdempotencyKey: deps.newIdempotencyKey ?? (() => crypto.randomUUID()),
   }
 

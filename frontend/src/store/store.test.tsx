@@ -97,6 +97,7 @@ describe('Redux store', () => {
       'notifications',
       'orders',
       'products',
+      'salesMetrics',
       'session',
       'shipping',
       'stock',

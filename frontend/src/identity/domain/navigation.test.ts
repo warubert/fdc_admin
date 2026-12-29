@@ -87,6 +87,7 @@ describe('áreas "Vitrine" e "Frete"', () => {
       'storefront',
       'shipping',
       'orders',
+      'salesMetrics',
       'team',
     ])
   })
@@ -118,7 +119,7 @@ describe('área "Pedidos"', () => {
     })
     const ids = ADMIN_AREAS.map((item) => item.id)
     expect(ids.indexOf('orders')).toBe(ids.indexOf('shipping') + 1)
-    expect(ids.indexOf('team')).toBe(ids.indexOf('orders') + 1)
+    expect(ids.indexOf('salesMetrics')).toBe(ids.indexOf('orders') + 1)
     expect(isAreaActive(area('orders'), '/pedidos/abc')).toBe(true)
   })
 
@@ -132,6 +133,28 @@ describe('área "Pedidos"', () => {
   ])('%s → visível: %s', (_, permissions, visible) => {
     const ids = navigationAreas(membership(permissions)).map((item) => item.id)
     expect(ids.includes('orders')).toBe(visible)
+  })
+})
+
+describe('área "Indicadores"', () => {
+  it('leva a /indicadores, exige sales.orders.read e vem logo após "Pedidos"', () => {
+    expect(area('salesMetrics')).toEqual({
+      id: 'salesMetrics',
+      label: 'Indicadores',
+      href: '/indicadores',
+      requiredPermission: 'sales.orders.read',
+    })
+    const ids = ADMIN_AREAS.map((item) => item.id)
+    expect(ids.indexOf('salesMetrics')).toBe(ids.indexOf('orders') + 1)
+    expect(isAreaActive(area('salesMetrics'), '/indicadores')).toBe(true)
+    expect(isAreaActive(area('salesMetrics'), '/pedidos')).toBe(false)
+  })
+
+  it('aparece só com sales.orders.read', () => {
+    const ids = (permissions: string[]) =>
+      navigationAreas(membership(permissions)).map((item) => item.id)
+    expect(ids(['sales.orders.read'])).toContain('salesMetrics')
+    expect(ids(['sales.orders.manage'])).not.toContain('salesMetrics')
   })
 })
 
@@ -160,7 +183,7 @@ describe('área "Equipe"', () => {
 })
 
 describe('áreas extintas (ADR-027)', () => {
-  it('o painel só tem visão geral, categorias, produtos, materiais, vitrine, frete, pedidos e equipe', () => {
+  it('o painel só tem visão geral, categorias, produtos, materiais, vitrine, frete, pedidos, indicadores e equipe', () => {
     expect(ADMIN_AREAS.map((item) => item.id)).toEqual([
       'overview',
       'categories',
@@ -169,6 +192,7 @@ describe('áreas extintas (ADR-027)', () => {
       'storefront',
       'shipping',
       'orders',
+      'salesMetrics',
       'team',
     ])
   })

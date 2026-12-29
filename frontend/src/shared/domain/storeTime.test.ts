@@ -5,6 +5,7 @@ import {
   storeLocalToUnixSeconds,
   unixToStoreLocalInput,
   formatStoreUnix,
+  storeDate,
 } from './storeTime'
 
 describe('storeTime', () => {
@@ -45,5 +46,16 @@ describe('formatStoreUnix', () => {
     expect(formatStoreUnix(1_798_511_878, 'America/Noronha')).toBe('29/12/2026, 00:37')
     expect(formatStoreUnix(1_798_511_878, 'America/Recife')).toBe('28/12/2026, 23:37')
     expect(formatStoreUnix(1_798_511_878, 'America/Manaus')).toBe('28/12/2026, 22:37')
+  })
+})
+
+describe('storeDate', () => {
+  it.each([
+    ['2026-12-30T01:30:00Z', '2026-12-29'],
+    ['2026-12-29T12:00:00Z', '2026-12-29'],
+    ['2026-01-01T02:59:59Z', '2025-12-31'],
+    ['2026-01-01T03:00:00Z', '2026-01-01'],
+  ])('%s na loja é %s', (instant, expected) => {
+    expect(storeDate(Date.parse(instant), STORE_TIME_ZONE)).toBe(expected)
   })
 })
