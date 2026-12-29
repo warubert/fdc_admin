@@ -31,6 +31,12 @@ import { renewSession } from '../identity/application/thunks'
 import { createHttpIdentityGateway } from '../identity/infrastructure/httpIdentityGateway'
 import { identitySlice } from '../identity/state/identitySlice'
 import { sessionSlice } from '../identity/state/sessionSlice'
+import type { NotificationsDeps } from '../notifications/application/ports'
+import { createHttpNotificationsGateway } from '../notifications/infrastructure/httpNotificationsGateway'
+import { notificationsSlice } from '../notifications/state/notificationsSlice'
+import type { OrdersDeps } from '../orders/application/ports'
+import { createHttpOrdersGateway } from '../orders/infrastructure/httpOrdersGateway'
+import { ordersSlice } from '../orders/state/ordersSlice'
 import type { ShippingDeps } from '../shipping/application/ports'
 import { createHttpShippingGateway } from '../shipping/infrastructure/httpShippingGateway'
 import { shippingSlice } from '../shipping/state/shippingSlice'
@@ -54,6 +60,8 @@ export const rootReducer = combineSlices(
   teamSlice,
   storefrontSlice,
   shippingSlice,
+  ordersSlice,
+  notificationsSlice,
 )
 
 export type RootState = ReturnType<typeof rootReducer>
@@ -67,7 +75,9 @@ export type StoreDeps = IdentityDeps &
   EntityPhotoDeps &
   TeamDeps &
   StorefrontDeps &
-  ShippingDeps
+  ShippingDeps &
+  OrdersDeps &
+  NotificationsDeps
 
 // Cria um store novo por requisição no servidor e por sessão no navegador;
 // nunca compartilhe uma instância global entre usuários.
@@ -107,6 +117,8 @@ export function makeStore(deps: Partial<StoreDeps> = {}) {
     teamGateway: deps.teamGateway ?? createHttpTeamGateway(http),
     storefrontGateway: deps.storefrontGateway ?? createHttpStorefrontGateway(http),
     shippingGateway: deps.shippingGateway ?? createHttpShippingGateway(http),
+    ordersGateway: deps.ordersGateway ?? createHttpOrdersGateway(http),
+    notificationsGateway: deps.notificationsGateway ?? createHttpNotificationsGateway(http),
     newIdempotencyKey: deps.newIdempotencyKey ?? (() => crypto.randomUUID()),
   }
 

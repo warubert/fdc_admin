@@ -80,8 +80,15 @@ function toMovement(body: unknown, variantId: string): StockMovement | null {
     note,
     balanceAfter,
     occurredAt: at,
+    orderId: toOrderId(body.reference),
   }
 }
+
+/** Referência ausente ou de outro tipo não invalida o movimento. */
+const toOrderId = (reference: unknown): string | null =>
+  isRecord(reference) && reference.type === 'sales_order' && typeof reference.id === 'string'
+    ? reference.id
+    : null
 
 /** Resultado de definir o estoque da variante pedida, ou `null` fora do contrato. */
 function toSetResult(body: unknown, variantId: string): StockSetResult | null {

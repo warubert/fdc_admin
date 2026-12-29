@@ -93,6 +93,8 @@ describe('Redux store', () => {
       'materialCategories',
       'materialStock',
       'materials',
+      'notifications',
+      'orders',
       'products',
       'session',
       'shipping',

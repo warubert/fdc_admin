@@ -86,6 +86,7 @@ describe('áreas "Vitrine" e "Frete"', () => {
       'materials',
       'storefront',
       'shipping',
+      'orders',
       'team',
     ])
   })
@@ -104,6 +105,33 @@ describe('áreas "Vitrine" e "Frete"', () => {
   ])('%s vê só as áreas permitidas', (_, permissions, expected) => {
     const ids = navigationAreas(membership(permissions)).map((item) => item.id)
     expect(ids.filter((id) => id === 'storefront' || id === 'shipping')).toEqual(expected)
+  })
+})
+
+describe('área "Pedidos"', () => {
+  it('leva a /pedidos, exige sales.orders.read e fica entre "Frete" e "Equipe"', () => {
+    expect(area('orders')).toEqual({
+      id: 'orders',
+      label: 'Pedidos',
+      href: '/pedidos',
+      requiredPermission: 'sales.orders.read',
+    })
+    const ids = ADMIN_AREAS.map((item) => item.id)
+    expect(ids.indexOf('orders')).toBe(ids.indexOf('shipping') + 1)
+    expect(ids.indexOf('team')).toBe(ids.indexOf('orders') + 1)
+    expect(isAreaActive(area('orders'), '/pedidos/abc')).toBe(true)
+  })
+
+  it.each([
+    ['owner', ['sales.orders.read', 'sales.orders.manage'], true],
+    ['administrator', ['sales.orders.read', 'sales.orders.manage'], true],
+    ['customer_manager', ['sales.orders.read', 'sales.orders.manage'], true],
+    ['auditor', ['sales.orders.read'], true],
+    ['catalog_manager', [], false],
+    ['inventory_manager', [], false],
+  ])('%s → visível: %s', (_, permissions, visible) => {
+    const ids = navigationAreas(membership(permissions)).map((item) => item.id)
+    expect(ids.includes('orders')).toBe(visible)
   })
 })
 
@@ -132,7 +160,7 @@ describe('área "Equipe"', () => {
 })
 
 describe('áreas extintas (ADR-027)', () => {
-  it('o painel só tem visão geral, categorias, produtos, materiais, vitrine, frete e equipe', () => {
+  it('o painel só tem visão geral, categorias, produtos, materiais, vitrine, frete, pedidos e equipe', () => {
     expect(ADMIN_AREAS.map((item) => item.id)).toEqual([
       'overview',
       'categories',
@@ -140,6 +168,7 @@ describe('áreas extintas (ADR-027)', () => {
       'materials',
       'storefront',
       'shipping',
+      'orders',
       'team',
     ])
   })

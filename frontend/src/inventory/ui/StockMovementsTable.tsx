@@ -1,7 +1,9 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import Link from 'next/link'
 import { isBeyondOffsetLimit } from '../../catalog/domain/listPagination'
 import {
   CATALOG_MESSAGE_CLASS,
+  MESSAGE_LINK_CLASS,
   PAGINATION_CLASS,
   SECTION_TITLE_CLASS,
   TABLE_CELL_CLASS,
@@ -10,6 +12,7 @@ import {
   TABLE_HEADER_CLASS,
   TABLE_ROW_CLASS,
 } from '../../catalog/ui/catalogStyles'
+import { orderPath } from '../../orders/ui/orderRoute'
 import { buttonClass } from '../../shared/ui/styles'
 import { MOVEMENTS_PAGE_SIZE } from '../application/stockThunks'
 import {
@@ -26,10 +29,17 @@ export interface StockMovementsTableProps {
   movements: MovementsState
   onNavigate: (page: number) => void
   onRetry: () => void
+  /** Com `sales.orders.read`, a venda liga ao pedido. */
+  canReadOrders?: boolean
 }
 
 /** Histórico paginado de movimentos da variante (contracts/ui-stock.md, seção 3). */
-export function StockMovementsTable({ movements, onNavigate, onRetry }: StockMovementsTableProps) {
+export function StockMovementsTable({
+  movements,
+  onNavigate,
+  onRetry,
+  canReadOrders = false,
+}: StockMovementsTableProps) {
   const { status, items, page, hasNext } = movements
   const canGoOlder = hasNext && !isBeyondOffsetLimit(page + 1, MOVEMENTS_PAGE_SIZE)
 
@@ -80,7 +90,17 @@ export function StockMovementsTable({ movements, onNavigate, onRetry }: StockMov
                 {formatDelta(item.delta)}
               </td>
               <td data-label="Motivo" className={TABLE_CELL_CLASS}>
-                {reasonLabel(item.reason)}
+                {canReadOrders && item.orderId ? (
+                  <Link
+                    href={orderPath(item.orderId)}
+                    className={MESSAGE_LINK_CLASS}
+                    aria-label={`${reasonLabel(item.reason)}, ver pedido`}
+                  >
+                    {reasonLabel(item.reason)} (pedido)
+                  </Link>
+                ) : (
+                  reasonLabel(item.reason)
+                )}
               </td>
               <td data-label="Observação" className={`${TABLE_CELL_CLASS} wrap-anywhere`}>
                 {item.note ?? '—'}
