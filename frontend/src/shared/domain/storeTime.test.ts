@@ -4,6 +4,7 @@ import {
   STORE_TIME_ZONE,
   storeLocalToUnixSeconds,
   unixToStoreLocalInput,
+  formatStoreUnix,
 } from './storeTime'
 
 describe('storeTime', () => {
@@ -34,5 +35,15 @@ describe('storeTime', () => {
     const text = unixToStoreLocalInput(seconds, STORE_TIME_ZONE)
     expect(text).toBe('2026-12-29T10:05:09')
     expect(storeLocalToUnixSeconds(text, STORE_TIME_ZONE)).toBe(seconds)
+  })
+})
+
+describe('formatStoreUnix', () => {
+  it('formata segundos Unix no fuso informado, sem depender do TZ do ambiente', () => {
+    // 2026-12-29T02:37:58Z
+    expect(formatStoreUnix(1_798_511_878, 'America/Sao_Paulo')).toBe('28/12/2026, 23:37')
+    expect(formatStoreUnix(1_798_511_878, 'America/Noronha')).toBe('29/12/2026, 00:37')
+    expect(formatStoreUnix(1_798_511_878, 'America/Recife')).toBe('28/12/2026, 23:37')
+    expect(formatStoreUnix(1_798_511_878, 'America/Manaus')).toBe('28/12/2026, 22:37')
   })
 })

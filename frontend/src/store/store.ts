@@ -9,6 +9,9 @@ import { createHttpVariantPhotoGateway } from '../catalog/infrastructure/httpVar
 import { categoriesSlice } from '../catalog/state/categoriesSlice'
 import { productsSlice } from '../catalog/state/productsSlice'
 import { variantsSlice } from '../catalog/state/variantsSlice'
+import type { ContentDeps } from '../content/application/ports'
+import { createHttpContentGateway } from '../content/infrastructure/httpContentGateway'
+import { contentSlice } from '../content/state/contentSlice'
 import type { MaterialsDeps } from '../materials/application/ports'
 import { createHttpMaterialCategoryGateway } from '../materials/infrastructure/httpMaterialCategoryGateway'
 import { createHttpMaterialGateway } from '../materials/infrastructure/httpMaterialGateway'
@@ -59,6 +62,7 @@ export const rootReducer = combineSlices(
   materialStockSlice,
   teamSlice,
   storefrontSlice,
+  contentSlice,
   shippingSlice,
   ordersSlice,
   notificationsSlice,
@@ -75,6 +79,7 @@ export type StoreDeps = IdentityDeps &
   EntityPhotoDeps &
   TeamDeps &
   StorefrontDeps &
+  ContentDeps &
   ShippingDeps &
   OrdersDeps &
   NotificationsDeps
@@ -116,6 +121,7 @@ export function makeStore(deps: Partial<StoreDeps> = {}) {
     materialStockGateway: deps.materialStockGateway ?? createHttpMaterialStockGateway(http),
     teamGateway: deps.teamGateway ?? createHttpTeamGateway(http),
     storefrontGateway: deps.storefrontGateway ?? createHttpStorefrontGateway(http),
+    contentGateway: deps.contentGateway ?? createHttpContentGateway(http),
     shippingGateway: deps.shippingGateway ?? createHttpShippingGateway(http),
     ordersGateway: deps.ordersGateway ?? createHttpOrdersGateway(http),
     notificationsGateway: deps.notificationsGateway ?? createHttpNotificationsGateway(http),

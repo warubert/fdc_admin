@@ -169,6 +169,46 @@ nas mesmas camadas da identidade:
 Formulários e mensagens seguem
 [`specs/002-categorias-catalogo/contracts/ui-routes.md`](../specs/002-categorias-catalogo/contracts/ui-routes.md).
 
+## Vitrine
+
+A área "Vitrine" (`/vitrine`, etapas 20 e 22) reúne, sob uma navegação própria,
+o que a loja pública mostra. Os dados ficam em dois módulos, nas mesmas camadas
+do restante (`domain/`, `application/`, `infrastructure/`, `state/`, `ui/`):
+
+- `src/content/`: informações da loja com logo, páginas e banners com imagem.
+- `src/storefront/`: produtos publicados, coleções, homepage, configurações e
+  domínios.
+
+| Rota                                         | Conteúdo                               |
+| -------------------------------------------- | -------------------------------------- |
+| `/vitrine`                                   | produtos publicados                    |
+| `/vitrine/informacoes`                       | informações da loja e logo             |
+| `/vitrine/paginas`, `/nova`, `/[paginaId]`   | páginas                                |
+| `/vitrine/banners`, `/novo`, `/[bannerId]`   | banners                                |
+| `/vitrine/colecoes`, `/nova`, `/[colecaoId]` | coleções e ordem dos produtos          |
+| `/vitrine/homepage`                          | seções em rascunho e publicadas        |
+| `/vitrine/configuracoes`                     | vitrine aberta/fechada, fuso, domínios |
+
+Permissões: `storefront.content.read` permite ver todas as telas;
+`storefront.content.manage`, alterar o conteúdo; `storefront.settings.manage`,
+alterar configurações e domínios. A permissão só orienta a interface: o backend
+é a autoridade.
+
+- Rascunho e publicado são separados; publicar, agendar e retirar ficam
+  indisponíveis enquanto há alteração não salva.
+- Imagens (JPEG, PNG ou WebP até 5 MB) são baixadas com o token e exibidas por
+  URL de objeto, revogada ao trocar a imagem, sair da tela ou trocar de loja.
+- A ordem (produtos de coleção e de seção, seções da homepage) usa `dnd-kit`,
+  com mouse, toque e teclado (`src/shared/ui/SortableList.tsx`), e só vai ao
+  servidor em "Salvar ordem".
+- Criações não são repetidas: numa resposta ambígua a tela relê a lista.
+- Datas usam o fuso das configurações da vitrine.
+
+Contratos em
+[`specs/017-vitrine/contracts/`](../specs/017-vitrine/contracts/) e roteiro
+manual em
+[`specs/017-vitrine/quickstart.md`](../specs/017-vitrine/quickstart.md).
+
 ## Verificações
 
 ```bash

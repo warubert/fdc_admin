@@ -60,3 +60,12 @@ export function storeLocalToUnixSeconds(text: string, timeZone: string): number 
 export function unixToStoreLocalInput(seconds: number, timeZone: string): string {
   return new Date(wallClock(seconds * 1000, timeZone)).toISOString().slice(0, 19)
 }
+
+/** Segundos Unix → `"28/12/2026, 23:38"` no fuso informado. */
+export function formatStoreUnix(seconds: number, timeZone: string): string {
+  return new Intl.DateTimeFormat('pt-BR', {
+    timeZone,
+    dateStyle: 'short',
+    timeStyle: 'short',
+  }).format(seconds * 1000)
+}

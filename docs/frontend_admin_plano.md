@@ -84,7 +84,7 @@ ordens de produção, disponibilidade de material e valorização do estoque.
 | 19. Compatibilidade com a Parte 2 (concluída) | Sincronizar `docs/` com o backend (feito em 29/12/2026, `main` em `05abb96`); enviar `requires_height` no `PUT` do produto e oferecê-lo no formulário ("Pedir a altura no checkout"); rótulo "Venda" para o motivo `sale` no histórico do estoque; gerar os tipos de vitrine, frete e pedidos ([mudanças](frontend_simplificacao.md#parte-2-loja-e-vendas)). A ligação da venda ao pedido pela `reference` fica para a etapa 21, que cria a tela do pedido. | Salvar um produto preserva `requires_height`; o histórico mostra a venda; `api:generate` inclui os contratos novos; testes, lint e build passam. |
 | 20. Publicação de produto e frete (concluída) | Na página do produto, estado na vitrine com publicar e retirar (`/admin/storefront/products/{id}/publish` e `unpublish`); lista dos produtos publicados. Área "Frete": dias de preparo e regiões por faixa de CEP com métodos, tarifa, frete grátis acima de um subtotal e prazo (`GET` e `PUT /admin/shipping/settings`). | Só produto `active` é publicável e a recusa aparece com mensagem própria; o `PUT` do frete envia a configuração inteira e faixas sobrepostas são mostradas no campo; ações só com `storefront.content.manage` e `shipping.manage`. |
 | 21. Pedidos (concluída) | Lista com filtros (estado, atendimento, período, número e cliente), detalhe com itens, totais, endereço, expedição e eventos; confirmar, cancelar com motivo, expedir e acrescentar evento de rastreio; aviso de pedido novo ligado ao detalhe; no histórico do estoque, a venda liga ao pedido pela `reference`. | Pedido, pagamento e atendimento aparecem como estados separados e nenhum texto diz que o pedido foi pago; expedir e acrescentar evento usam `Idempotency-Key` reutilizada no reenvio; `409` e falta de saldo têm mensagem própria; ações só com `sales.orders.manage`. |
-| 22. Vitrine | Informações da loja e logo, homepage (seções e ordem), banners e imagem, páginas, coleções e ordem dos produtos, configurações públicas e domínios, com rascunho, publicação, agendamento e retirada. | Rascunho e versão publicada são distinguíveis; imagens conferidas antes do envio e baixadas com o token; configurações só com `storefront.settings.manage`. |
+| 22. Vitrine (concluída) | Informações da loja e logo, homepage (seções e ordem), banners e imagem, páginas, coleções e ordem dos produtos, configurações públicas e domínios, com rascunho, publicação, agendamento e retirada. | Rascunho e versão publicada são distinguíveis; imagens conferidas antes do envio e baixadas com o token; configurações só com `storefront.settings.manage`. |
 | 23. Indicadores de vendas | Painel com período (até 366 dias): quantidade, total, ticket médio, pedidos por estado e produtos mais vendidos (`GET /admin/sales/metrics`). | Valores vêm do backend, sem cálculo no cliente; nenhum rótulo sugere dinheiro recebido; período vazio é exibido sem erro. |
 | 24. Validação da Parte 2 | Roteiro no navegador com o backend local e a loja pública: publicar, configurar frete, comprar na loja, operar o pedido no painel e conferir estoque, avisos e indicadores, nos papéis e com troca de loja. | Jornada completa da venda sem pagamento; problemas que bloqueiam corrigidos. |
 
@@ -1504,6 +1504,40 @@ Gates em `frontend/`: `npm ci`, lint, formatação, `npm test` (256 arquivos, 3.
 
 Pendências: commit, branch e PR; pedidos, contas e cupom de validação continuam na base dedicada;
 o backend desempata pedidos do mesmo segundo por identificador, não pelo número.
+
+### Evidências da etapa 22
+
+Em 29/12/2026, com o backend local em `main` (`741c028`) e a base dedicada, o
+[roteiro](../specs/017-vitrine/quickstart.md) rodou no navegador (Chromium pelo Playwright), com o
+proprietário, o gestor de catálogo e o auditor.
+
+| Passo | Resultado |
+| ----- | --------- |
+| 1     | "Vitrine" com as sete seções, a atual destacada; publicados como na etapa 20. |
+| 2     | UF com 3 letras e link sem `https://` apontados no campo, sem envio; `.txt` e imagem > 5 MB recusados antes do envio; logo enviado, publicado e exibido; a edição seguinte ficou só no rascunho. |
+| 3     | Endereço duplicado recusado no campo; publicada com endereço bloqueado; fim antes do início recusado; "Agendada" e "Fora do ar"; retirar, excluir e filtrar por situação. |
+| 4     | Sem imagem, publicar e agendar indisponíveis; destino `www.x.com` recusado; imagem enviada, publicado, outro agendado, primeiro retirado. |
+| 5     | Três produtos pelo seletor ("Já incluído" nos presentes), ordem arrastada com o mouse e mantida ao recarregar, publicada; produto arquivado marcado "Não aparece na loja" e reativado. |
+| 6     | Publicar indisponível sem seções; quatro tipos acrescentados, ordem só por teclado, publicada; exclusão da coleção usada recusada. |
+| 7     | Envio de banner sem rede: mensagem para conferir a lista, um único `POST`, nada reenviado ao voltar a rede. |
+| 8     | Fechar e reabrir com confirmação; agendamento exibido no fuso escolhido (Recife e Manaus) e restaurado; domínio cadastrado e removido; esquema e `localhost` recusados no campo. |
+| 9     | Gestor de catálogo edita e publica conteúdo; "Configurações" só em leitura. |
+| 10    | Auditor sem nenhum botão de ação nem campo editável; imagens de rascunho visíveis. |
+| 11    | Página alterada e troca para a Loja Beta: pedido de descarte; detalhe "Página não encontrada." e nada da Loja Alfa nas abas. |
+| 12    | 360 px com toque: abas, listas, formulários e diálogos sem rolagem horizontal; ordem dos produtos arrastada com o dedo. |
+
+O roteiro encontrou um problema, corrigido com teste: a imagem baixada ia como `Blob` no `payload`
+de uma ação do Redux; a ação passou a levar só a URL de objeto. Depois da correção o console não
+registrou erros. Implementação e convergência levaram duas rodadas; a primeira acrescentou os nomes
+dos produtos destacados na homepage (T092) e a recusa `422` de domínio no campo (T093). As decisões
+estão em [decisoes-autonomas.md](../specs/017-vitrine/decisoes-autonomas.md).
+
+Gates em `frontend/`: `npm ci`, lint, formatação, `npm test` (304 arquivos, 3.601 testes),
+`api:generate` sem diferença e `npm run build`, todos sem erro. Dependências novas:
+`@dnd-kit/core`, `@dnd-kit/sortable` e `@dnd-kit/utilities`.
+
+Pendências: commit, branch e PR; o conteúdo criado na validação continua na base dedicada (inclusive
+três produtos publicados e um banner agendado).
 
 ## Regras importantes
 

@@ -12,6 +12,7 @@ import {
   type StatusMap,
 } from '../../catalog/infrastructure/catalogHttp'
 import type { CredentialStore } from '../../identity/application/ports'
+import { rawBody } from '../../shared/infrastructure/rawBody'
 import type { EntityPhotoGateway, Result } from '../application/ports'
 import type { EntityPhoto } from '../domain/entityPhoto'
 import { toEntityPhoto } from './entityPhotoDto'
@@ -38,13 +39,6 @@ interface PhotoRoute {
   put(id: string, file: Blob): Promise<Reply>
   delete(id: string): Promise<Reply>
 }
-
-/** Envio do arquivo cru como corpo, sem multipart; o servidor lê o tipo pela assinatura. */
-const rawBody = (file: Blob) => ({
-  body: file as never,
-  bodySerializer: (body: unknown) => body as Blob,
-  headers: { 'Content-Type': file.type || 'application/octet-stream' },
-})
 
 function photoGateway(route: PhotoRoute): EntityPhotoGateway {
   return {

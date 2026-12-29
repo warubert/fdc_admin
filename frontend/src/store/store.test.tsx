@@ -89,6 +89,7 @@ describe('Redux store', () => {
     expect(first).not.toBe(second)
     expect(Object.keys(first.getState()).sort()).toEqual([
       'categories',
+      'content',
       'identity',
       'materialCategories',
       'materialStock',
