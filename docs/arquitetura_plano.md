@@ -343,7 +343,9 @@ tenant ativo. - Autenticar e encerrar sessão.
 Regras: - Um usuário pode pertencer a mais de um tenant. - A membership
 determina o vínculo e o papel do usuário. - Toda operação administrativa
 deve verificar identidade, tenant e permissão. - Não confundir usuário
-da plataforma com usuário de uma loja.
+da plataforma com usuário de uma loja. A identidade do consumidor é o
+contexto separado `consumers` (conta, sessão e recuperação por loja), definido
+no [ADR-031](decisions/ADR-031-identidade-e-conta-do-consumidor.md).
 
 ### 5.2 Catalog
 
@@ -391,6 +393,13 @@ expor produtos/variantes válidos e publicáveis. - A ordem de exibição é
 responsabilidade da vitrine, não do catálogo. - Coleções de
 merchandising não devem ser confundidas com categorias taxonômicas.
 
+Modelo, estados, permissões e identidade pública da loja:
+[ADR-028](decisions/ADR-028-conteudo-e-identidade-publica-da-vitrine.md).
+Imagens, leitura pública e cache:
+[ADR-029](decisions/ADR-029-midia-e-leitura-publica-da-vitrine.md).
+Publicação de produto e catálogo público:
+[ADR-030](decisions/ADR-030-catalogo-publico-e-publicacao-de-produto.md).
+
 ### 5.4 Content Management
 
 **Responsabilidade:** conteúdo institucional e editorial da loja.
@@ -407,6 +416,11 @@ Regras: - Banners podem ter período de publicação e status. - Validar
 URL de destino e referências de mídia. - Imagens ficam no storage; o
 banco guarda referência e metadados. - Conteúdo publicado deve ser
 separado de rascunho. - StoreInformation pertence ao tenant.
+
+Modelo, estados, permissões e identidade pública da loja:
+[ADR-028](decisions/ADR-028-conteudo-e-identidade-publica-da-vitrine.md).
+Imagens, leitura pública e cache:
+[ADR-029](decisions/ADR-029-midia-e-leitura-publica-da-vitrine.md).
 
 ### 5.5 Promotions
 
@@ -426,6 +440,9 @@ cumulatividade. - Determinar prioridade e conflito entre promoções. -
 Validar no backend no momento apropriado do checkout. - Registrar o
 desconto aplicado no pedido como snapshot histórico. - Evitar que duas
 requisições concorrentes ultrapassem limites de uso.
+
+A avaliação do cupom no carrinho e o resgate idempotente estão definidos no
+[ADR-032](decisions/ADR-032-carrinho-e-cupons.md).
 
 ### 5.6 Materials
 
@@ -491,6 +508,11 @@ de compra deve solicitar movimentos ao Inventory, não editar tabelas de saldo p
 estoque negativo; padrão recomendado é não permitir, salvo decisão
 explícita por operação.
 
+A reserva de variantes por pedido, sua expiração e liberação estão no
+[ADR-034](decisions/ADR-034-checkout-pedidos-e-reservas.md). A baixa
+física da venda, na expedição, está no
+[ADR-035](decisions/ADR-035-operacao-de-pedidos-expedicao-e-indicadores.md).
+
 As reservas de materiais para ordens de produção, a disponibilidade de
 material e a valorização do estoque foram removidas pelo
 [ADR-027](decisions/ADR-027-simplificacao-do-modelo.md). O Inventory não
@@ -551,6 +573,10 @@ Casos de uso: - Criar/atualizar cliente. - Gerenciar endereços. -
 Consultar histórico permitido. - Solicitar atualização/correção de
 dados.
 
+O perfil do comprador (nome, telefone e endereços) é do Customers; a conta de
+acesso é do contexto `consumers`
+([ADR-031](decisions/ADR-031-identidade-e-conta-do-consumidor.md)).
+
 Regras: - Definir claramente a propriedade do cadastro do cliente para
 evitar duplicidade entre Sales e Customers. - Customers é responsável
 pelo perfil; Sales referencia `CustomerId`. - O pedido guarda snapshots
@@ -581,6 +607,18 @@ concorrente-segura. - Não confiar em totais enviados pelo frontend. -
 Definir transições válidas de status; não permitir mudanças
 arbitrárias. - Separar pedido, pagamento e expedição em contextos
 próprios.
+
+O carrinho por loja, de convidado ou de consumidor, está definido no
+[ADR-032](decisions/ADR-032-carrinho-e-cupons.md). Checkout, estados do pedido e
+do pagamento, snapshots e expiração estão no
+[ADR-034](decisions/ADR-034-checkout-pedidos-e-reservas.md). Confirmação,
+cancelamento e consulta pela loja estão no
+[ADR-035](decisions/ADR-035-operacao-de-pedidos-expedicao-e-indicadores.md).
+
+As cotas das rotas públicas da loja, o teto de pedidos aguardando pagamento e a
+limpeza de vencidos estão no
+[ADR-036](decisions/ADR-036-protecao-da-loja-publica-e-saida-da-parte-2.md), e a
+entrega da Parte 2 no [relatório de saída](saida-parte-2-loja.md).
 
 ### 5.16 Tenant Payments
 
@@ -740,6 +778,12 @@ contratação devem ter estados explícitos. - Eventos de rastreio não
 devem sobrescrever o histórico. - Integrações externas ficam atrás de
 portas/adaptadores. - Separar embalagem de produção de embalagem
 logística.
+
+As regras de entrega por faixa de CEP e a cotação do carrinho, sem
+transportadora, estão no
+[ADR-033](decisions/ADR-033-frete-e-estimativa-de-entrega.md). A expedição
+manual e o rastreio informado pela loja estão no
+[ADR-035](decisions/ADR-035-operacao-de-pedidos-expedicao-e-indicadores.md).
 
 ### 5.19 SaaS Management
 
@@ -921,6 +965,9 @@ dados. - Começar com queries e projeções simples. - Não duplicar regras
 de negócio dentro de gráficos. - Respeitar tenant, papel e sensibilidade
 dos dados. - Evoluir para read models/materialized views quando volume
 justificar.
+
+Os indicadores de vendas e suas definições estão no
+[ADR-035](decisions/ADR-035-operacao-de-pedidos-expedicao-e-indicadores.md).
 
 ---
 

@@ -7,6 +7,9 @@
 > o escopo industrial (recursos, ficha técnica, custeio e produção) deixou de
 > existir: o custo da peça vem dos materiais, da mão de obra, da máquina e da
 > perda informados na própria variante, e o backend calcula o custo e a margem.
+> Com a Parte 2 do backend entregue, as etapas 19 a 24 levam ao painel a
+> publicação na vitrine, o frete, os pedidos e os indicadores de vendas; a loja
+> pública fica num repositório próprio (veja [Parte 2](#parte-2-loja-e-vendas)).
 
 Este plano segue os contratos de [identidade](openapi-admin-identity.yaml),
 [catálogo](openapi-admin-catalog.yaml), [estoque](openapi-admin-inventory.yaml)
@@ -37,8 +40,9 @@ integração real precisa ser confirmada no início.
   convite por e-mail e remoção (etapa 18).
 - Tratamento de permissões, erros, carregamento e listas vazias.
 
-Ficam fora compras e recebimentos, clientes, cupons, notificações, vitrine,
-checkout e pedidos. Na equipe, ficam fora a listagem de convites pendentes, a
+Ficam fora compras e recebimentos, clientes, cupons e notificações. A vitrine,
+o frete, os pedidos e os indicadores entram com a Parte 2 (etapas 19 a 24); o
+checkout é da loja pública, fora deste repositório. Na equipe, ficam fora a listagem de convites pendentes, a
 tela de aceite de convite, a transferência de propriedade e o histórico de
 auditoria. Sem compras no painel, o custo unitário do
 material é editado à mão; o próximo recebimento de compra o substitui. Também
@@ -77,6 +81,12 @@ ordens de produção, disponibilidade de material e valorização do estoque.
 | 17.6 Validação (concluída)                            | Roteiro no navegador com o backend local, nos papéis do painel e com troca de loja.                                                                                                                                                                                                                                                                          | Fluxos completos; problemas que bloqueiam corrigidos.                                                                                                                                                                                |
 | 17.7 Documentação (concluída)                         | Plano, instruções do frontend e constituição alinhados ao modelo novo.                                                                                                                                                                                                                                                                                       | Links relativos de `docs/` conferidos.                                                                                                                                                                                               |
 | 18. Equipe (concluída)                                | Área "Equipe": membros com e-mail, papel, proprietário e permissões; o proprietário troca papéis, convida por e-mail e remove membros ([spec](../specs/014-pagina-equipe/spec.md)).                                                                                                                                                                          | Ações só com `team.manage` e nunca sobre o proprietário; recusas documentadas com mensagem própria; troca de loja descarta a lista; validação manual com o backend local.                                                            |
+| 19. Compatibilidade com a Parte 2 | Sincronizar `docs/` com o backend (feito em 29/12/2026, `main` em `05abb96`); enviar `requires_height` no `PUT` do produto e oferecê-lo no formulário ("Pedir a altura no checkout"); rótulo "Venda" para o motivo `sale` e ligação ao pedido pela `reference` no histórico do estoque; gerar os tipos de vitrine, frete e pedidos ([mudanças](frontend_simplificacao.md#parte-2-loja-e-vendas)). | Salvar um produto preserva `requires_height`; o histórico mostra a venda; `api:generate` inclui os contratos novos; testes, lint e build passam. |
+| 20. Publicação de produto e frete | Na página do produto, estado na vitrine com publicar e retirar (`/admin/storefront/products/{id}/publish` e `unpublish`); lista dos produtos publicados. Área "Frete": dias de preparo e regiões por faixa de CEP com métodos, tarifa, frete grátis acima de um subtotal e prazo (`GET` e `PUT /admin/shipping/settings`). | Só produto `active` é publicável e a recusa aparece com mensagem própria; o `PUT` do frete envia a configuração inteira e faixas sobrepostas são mostradas no campo; ações só com `storefront.content.manage` e `shipping.manage`. |
+| 21. Pedidos | Lista com filtros (estado, atendimento, período, número e cliente), detalhe com itens, totais, endereço, expedição e eventos; confirmar, cancelar com motivo, expedir e acrescentar evento de rastreio; aviso de pedido novo ligado ao detalhe. | Pedido, pagamento e atendimento aparecem como estados separados e nenhum texto diz que o pedido foi pago; expedir e acrescentar evento usam `Idempotency-Key` reutilizada no reenvio; `409` e falta de saldo têm mensagem própria; ações só com `sales.orders.manage`. |
+| 22. Vitrine | Informações da loja e logo, homepage (seções e ordem), banners e imagem, páginas, coleções e ordem dos produtos, configurações públicas e domínios, com rascunho, publicação, agendamento e retirada. | Rascunho e versão publicada são distinguíveis; imagens conferidas antes do envio e baixadas com o token; configurações só com `storefront.settings.manage`. |
+| 23. Indicadores de vendas | Painel com período (até 366 dias): quantidade, total, ticket médio, pedidos por estado e produtos mais vendidos (`GET /admin/sales/metrics`). | Valores vêm do backend, sem cálculo no cliente; nenhum rótulo sugere dinheiro recebido; período vazio é exibido sem erro. |
+| 24. Validação da Parte 2 | Roteiro no navegador com o backend local e a loja pública: publicar, configurar frete, comprar na loja, operar o pedido no painel e conferir estoque, avisos e indicadores, nos papéis e com troca de loja. | Jornada completa da venda sem pagamento; problemas que bloqueiam corrigidos. |
 
 Seguindo o ritmo do plano existente, cada etapa deve ser dividida em sessões de
 30–60 minutos; a quantidade depende principalmente da integração e das lacunas
@@ -97,6 +107,31 @@ A ordem priorizou colocar o produto à venda (preço e estoque) antes do escopo
 industrial. As etapas 10 a 14 foram removidas pelo ADR-027 na etapa 17, e a 9
 perdeu a disponibilidade e o custo nos movimentos; suas evidências ficam abaixo
 como histórico.
+
+## Parte 2: loja e vendas
+
+A Parte 2 do backend ([plano](backend_parte_2_loja.md),
+[relatório de saída](saida-parte-2-loja.md)) entregou as APIs da loja pública e
+da operação das vendas, sem pagamento: todo pedido fica com
+`payment_status = pending`. As mudanças de contrato estão em
+[Mudanças de API para o frontend Admin](frontend_simplificacao.md#parte-2-loja-e-vendas).
+
+A ordem das etapas 19 a 24 põe primeiro o que a loja precisa para vender: sem
+produto publicado e regras de frete, a loja não tem o que oferecer, e sem a
+tela de pedidos ninguém confirma, cancela ou expede uma compra. A vitrine
+(etapa 22) é a maior área, com 51 rotas, e a loja funciona sem ela no começo;
+os indicadores (etapa 23) vêm por último.
+
+A loja pública (catálogo, conta do consumidor, carrinho, frete, checkout e
+consulta do pedido, em [openapi-public-storefront.yaml](openapi-public-storefront.yaml))
+fica num repositório próprio, como já acontece com o backend e o painel. Ela
+tem outro público, outra identidade (token do consumidor por loja, sem cookie),
+necessidade de SEO, renderização no servidor e cache, e não deve levar código
+do painel ao site público. O [plano de arquitetura](arquitetura_plano.md)
+sugere um monorepo com `frontend/apps/storefront`; a separação troca o
+compartilhamento de poucas peças (geração de tipos, formatação de dinheiro)
+por repositórios independentes. A loja pode começar em paralelo à etapa 21,
+para que a etapa 24 teste a jornada de ponta a ponta.
 
 ## Preparação local
 
@@ -1523,6 +1558,17 @@ e sem leitura de materiais), com `inventory_manager` (estoque sem escrita de
 catálogo) e com duas lojas, para verificar permissões e troca de contexto.
 Registrar dificuldades observadas e decidir as correções antes de iniciar a
 Parte 2.
+
+Na Parte 2 (etapa 24), executar também a jornada da venda:
+
+publicar o produto na vitrine → configurar o frete → comprar na loja pública
+→ ver o aviso e o pedido no painel → confirmar → expedir e conferir a baixa do
+estoque → acrescentar um evento de rastreio → cancelar outro pedido com motivo
+→ conferir os indicadores do período.
+
+Repetir com `customer_manager` (pedidos sem vitrine nem frete),
+`catalog_manager` (vitrine sem pedidos nem frete), `auditor` (só leitura) e
+`inventory_manager` (sem nenhuma das áreas novas).
 
 > Até a etapa 17, o gate tinha também a jornada de fabricação (ficha técnica,
 > ordens, apontamentos e custo real), removida com o escopo industrial
