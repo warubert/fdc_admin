@@ -31,6 +31,12 @@ import { renewSession } from '../identity/application/thunks'
 import { createHttpIdentityGateway } from '../identity/infrastructure/httpIdentityGateway'
 import { identitySlice } from '../identity/state/identitySlice'
 import { sessionSlice } from '../identity/state/sessionSlice'
+import type { ShippingDeps } from '../shipping/application/ports'
+import { createHttpShippingGateway } from '../shipping/infrastructure/httpShippingGateway'
+import { shippingSlice } from '../shipping/state/shippingSlice'
+import type { StorefrontDeps } from '../storefront/application/ports'
+import { createHttpStorefrontGateway } from '../storefront/infrastructure/httpStorefrontGateway'
+import { storefrontSlice } from '../storefront/state/storefrontSlice'
 import type { TeamDeps } from '../team/application/ports'
 import { createHttpTeamGateway } from '../team/infrastructure/httpTeamGateway'
 import { teamSlice } from '../team/state/teamSlice'
@@ -46,6 +52,8 @@ export const rootReducer = combineSlices(
   materialsSlice,
   materialStockSlice,
   teamSlice,
+  storefrontSlice,
+  shippingSlice,
 )
 
 export type RootState = ReturnType<typeof rootReducer>
@@ -57,7 +65,9 @@ export type StoreDeps = IdentityDeps &
   MaterialsDeps &
   MaterialStockDeps &
   EntityPhotoDeps &
-  TeamDeps
+  TeamDeps &
+  StorefrontDeps &
+  ShippingDeps
 
 // Cria um store novo por requisição no servidor e por sessão no navegador;
 // nunca compartilhe uma instância global entre usuários.
@@ -95,6 +105,8 @@ export function makeStore(deps: Partial<StoreDeps> = {}) {
     materialGateway: deps.materialGateway ?? createHttpMaterialGateway(http),
     materialStockGateway: deps.materialStockGateway ?? createHttpMaterialStockGateway(http),
     teamGateway: deps.teamGateway ?? createHttpTeamGateway(http),
+    storefrontGateway: deps.storefrontGateway ?? createHttpStorefrontGateway(http),
+    shippingGateway: deps.shippingGateway ?? createHttpShippingGateway(http),
     newIdempotencyKey: deps.newIdempotencyKey ?? (() => crypto.randomUUID()),
   }
 

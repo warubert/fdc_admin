@@ -19,12 +19,16 @@ describe('rótulos das permissões', () => {
     ['promotions.manage', 'Gerir promoções'],
     ['notifications.read', 'Ver notificações'],
     ['audit.read', 'Ver a auditoria'],
+    ['storefront.content.read', 'Ver a vitrine'],
+    ['storefront.content.manage', 'Gerir a vitrine'],
+    ['shipping.read', 'Ver o frete'],
+    ['shipping.manage', 'Gerir o frete'],
   ])('%s → %s', (key, label) => {
     expect(permissionLabel(key)).toBe(label)
   })
 
-  it('cobre as 16 permissões do backend', () => {
-    expect(Object.keys(PERMISSION_LABELS)).toHaveLength(16)
+  it('cobre as 20 permissões rotuladas', () => {
+    expect(Object.keys(PERMISSION_LABELS)).toHaveLength(20)
   })
 
   it('chave desconhecida volta como veio', () => {

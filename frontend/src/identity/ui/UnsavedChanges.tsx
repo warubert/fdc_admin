@@ -32,6 +32,7 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
         if (dirty) dirtyIds.current.add(id)
         else dirtyIds.current.delete(id)
       },
+      isDirty: () => dirtyIds.current.size > 0,
       confirmDiscard() {
         if (dirtyIds.current.size === 0) return Promise.resolve(true)
         const active = document.activeElement

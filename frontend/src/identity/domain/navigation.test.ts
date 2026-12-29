@@ -67,6 +67,46 @@ describe('área "Materiais"', () => {
   })
 })
 
+describe('áreas "Vitrine" e "Frete"', () => {
+  it('levam a /vitrine e /frete, entre "Materiais" e "Equipe"', () => {
+    expect(area('storefront')).toEqual({
+      id: 'storefront',
+      label: 'Vitrine',
+      href: '/vitrine',
+      requiredPermission: 'storefront.content.read',
+    })
+    expect(area('shipping')).toEqual({
+      id: 'shipping',
+      label: 'Frete',
+      href: '/frete',
+      requiredPermission: 'shipping.read',
+    })
+    const ids = ADMIN_AREAS.map((item) => item.id)
+    expect(ids.slice(ids.indexOf('materials'))).toEqual([
+      'materials',
+      'storefront',
+      'shipping',
+      'team',
+    ])
+  })
+
+  const STOREFRONT = 'storefront.content.read'
+  const SHIPPING = 'shipping.read'
+
+  // Permissões da Parte 2 por papel (contracts/ui-routes.md).
+  it.each([
+    ['owner', [STOREFRONT, SHIPPING], ['storefront', 'shipping']],
+    ['administrator', [STOREFRONT, SHIPPING], ['storefront', 'shipping']],
+    ['catalog_manager', [STOREFRONT], ['storefront']],
+    ['customer_manager', [], []],
+    ['auditor', [STOREFRONT, SHIPPING], ['storefront', 'shipping']],
+    ['inventory_manager', [], []],
+  ])('%s vê só as áreas permitidas', (_, permissions, expected) => {
+    const ids = navigationAreas(membership(permissions)).map((item) => item.id)
+    expect(ids.filter((id) => id === 'storefront' || id === 'shipping')).toEqual(expected)
+  })
+})
+
 describe('área "Equipe"', () => {
   it('leva a /equipe, exige team.read e é a última', () => {
     expect(area('team')).toEqual({
@@ -92,12 +132,14 @@ describe('área "Equipe"', () => {
 })
 
 describe('áreas extintas (ADR-027)', () => {
-  it('o painel só tem visão geral, categorias, produtos, materiais e equipe', () => {
+  it('o painel só tem visão geral, categorias, produtos, materiais, vitrine, frete e equipe', () => {
     expect(ADMIN_AREAS.map((item) => item.id)).toEqual([
       'overview',
       'categories',
       'products',
       'materials',
+      'storefront',
+      'shipping',
       'team',
     ])
   })

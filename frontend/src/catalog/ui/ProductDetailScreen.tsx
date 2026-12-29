@@ -20,6 +20,8 @@ import {
   selectProductsBackHref,
 } from '../state/productSelectors'
 import { EntityPhotoSection } from '../../media/ui/EntityPhotoSection'
+import { selectCanReadStorefront } from '../../storefront/state/storefrontSelectors'
+import { ProductPublicationSection } from '../../storefront/ui/ProductPublicationSection'
 import { CATALOG_MESSAGE_CLASS, CATALOG_STATUS_CLASS } from './catalogStyles'
 import { ProductCategoriesDialog } from './ProductCategoriesDialog'
 import { ProductCategoriesSection } from './ProductCategoriesSection'
@@ -50,6 +52,7 @@ function ProductDetailContent() {
   const validId = isProductId(productId)
   const dispatch = useAppDispatch()
   const canWrite = useAppSelector(selectCanWriteProducts)
+  const canReadStorefront = useAppSelector(selectCanReadStorefront)
   const switching = useAppSelector(selectIsSwitchingTenant)
   const listRequired = useAppSelector(selectProductListRequired)
   const backHref = useAppSelector(selectProductsBackHref)
@@ -182,6 +185,14 @@ function ProductDetailContent() {
           titleRef={titleRef}
         />
         {statusRegion}
+        {canReadStorefront && (
+          <ProductPublicationSection
+            productId={product.id}
+            productName={product.name}
+            catalogStatus={product.status}
+            onStatus={setStatus}
+          />
+        )}
         <EntityPhotoSection
           owner="product"
           id={product.id}
