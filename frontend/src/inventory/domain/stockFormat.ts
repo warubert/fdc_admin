@@ -1,7 +1,7 @@
+import { STORE_TIME_ZONE } from '../../shared/domain/storeTime'
 import type { MovementType } from './stock'
 
-/** Fuso da loja (decisoes-autonomas.md D4): o contrato de identidade ainda não o expõe. */
-export const STORE_TIME_ZONE = 'America/Sao_Paulo'
+export { STORE_TIME_ZONE }
 
 const REASON_LABELS: Record<string, string> = {
   opening_stock: 'Estoque inicial',

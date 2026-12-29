@@ -42,6 +42,8 @@ export interface StockMovement {
   readonly note: string | null
   readonly balanceAfter: number
   readonly occurredAt: string
+  /** Pedido que originou a baixa de venda (`reference` do movimento). */
+  readonly orderId: string | null
 }
 
 /** Pedido já validado de "definir a quantidade" do estoque. */

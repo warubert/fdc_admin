@@ -1,9 +1,18 @@
 'use client'
 
-import { FolderTree, LayoutGrid, Package, Store, Truck, type LucideIcon } from 'lucide-react'
+import {
+  FolderTree,
+  LayoutGrid,
+  Package,
+  ShoppingBag,
+  Store,
+  Truck,
+  type LucideIcon,
+} from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import type { ReactNode } from 'react'
+import { NotificationBell } from '../../notifications/ui/NotificationBell'
 import { useAppSelector } from '../../store/hooks'
 import { roleLabel } from '../domain/identity'
 import { isAreaActive } from '../domain/navigation'
@@ -25,6 +34,7 @@ const AREA_ICONS: Record<string, LucideIcon> = {
   products: Package,
   storefront: Store,
   shipping: Truck,
+  orders: ShoppingBag,
 }
 
 export function AdminShell({ children }: { children: ReactNode }) {
@@ -72,6 +82,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             )}
             {membership && <span className="text-muted">{roleLabel(membership.role)}</span>}
           </div>
+          <NotificationBell />
           <LogoutButton />
         </div>
       </header>

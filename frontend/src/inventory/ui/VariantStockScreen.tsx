@@ -25,6 +25,7 @@ import {
   selectStockEntry,
   selectStockMovements,
 } from '../state/stockSelectors'
+import { selectCanReadOrders } from '../../orders/state/ordersSelectors'
 import { StockMovementsTable } from './StockMovementsTable'
 import { StockQuantityDialog } from './StockQuantityDialog'
 import {
@@ -51,6 +52,7 @@ function VariantStockContent({ leftRef }: { leftRef: RefObject<boolean> }) {
   const movements = useAppSelector(selectStockMovements)
   const entry = useAppSelector((state) => selectStockEntry(state, variantId))
   const canAdjust = useAppSelector(selectCanAdjustStock)
+  const canReadOrders = useAppSelector(selectCanReadOrders)
   const [historyPage, setPage] = useState(1)
   const [balanceReloads, setBalanceReloads] = useState(0)
   const [historyReloads, setHistoryReloads] = useState(0)
@@ -157,6 +159,7 @@ function VariantStockContent({ leftRef }: { leftRef: RefObject<boolean> }) {
           )}
         </div>
         <StockMovementsTable
+          canReadOrders={canReadOrders}
           movements={movements}
           onNavigate={setPage}
           onRetry={() => setHistoryReloads((count) => count + 1)}

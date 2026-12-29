@@ -36,6 +36,7 @@ export function stockMovement(overrides: Partial<StockMovement> = {}): StockMove
     note: null,
     balanceAfter: 10,
     occurredAt: '2026-12-18T17:05:00Z',
+    orderId: null,
     ...overrides,
   }
 }

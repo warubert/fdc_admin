@@ -83,7 +83,7 @@ ordens de produção, disponibilidade de material e valorização do estoque.
 | 18. Equipe (concluída)                                | Área "Equipe": membros com e-mail, papel, proprietário e permissões; o proprietário troca papéis, convida por e-mail e remove membros ([spec](../specs/014-pagina-equipe/spec.md)).                                                                                                                                                                          | Ações só com `team.manage` e nunca sobre o proprietário; recusas documentadas com mensagem própria; troca de loja descarta a lista; validação manual com o backend local.                                                            |
 | 19. Compatibilidade com a Parte 2 (concluída) | Sincronizar `docs/` com o backend (feito em 29/12/2026, `main` em `05abb96`); enviar `requires_height` no `PUT` do produto e oferecê-lo no formulário ("Pedir a altura no checkout"); rótulo "Venda" para o motivo `sale` no histórico do estoque; gerar os tipos de vitrine, frete e pedidos ([mudanças](frontend_simplificacao.md#parte-2-loja-e-vendas)). A ligação da venda ao pedido pela `reference` fica para a etapa 21, que cria a tela do pedido. | Salvar um produto preserva `requires_height`; o histórico mostra a venda; `api:generate` inclui os contratos novos; testes, lint e build passam. |
 | 20. Publicação de produto e frete (concluída) | Na página do produto, estado na vitrine com publicar e retirar (`/admin/storefront/products/{id}/publish` e `unpublish`); lista dos produtos publicados. Área "Frete": dias de preparo e regiões por faixa de CEP com métodos, tarifa, frete grátis acima de um subtotal e prazo (`GET` e `PUT /admin/shipping/settings`). | Só produto `active` é publicável e a recusa aparece com mensagem própria; o `PUT` do frete envia a configuração inteira e faixas sobrepostas são mostradas no campo; ações só com `storefront.content.manage` e `shipping.manage`. |
-| 21. Pedidos | Lista com filtros (estado, atendimento, período, número e cliente), detalhe com itens, totais, endereço, expedição e eventos; confirmar, cancelar com motivo, expedir e acrescentar evento de rastreio; aviso de pedido novo ligado ao detalhe; no histórico do estoque, a venda liga ao pedido pela `reference`. | Pedido, pagamento e atendimento aparecem como estados separados e nenhum texto diz que o pedido foi pago; expedir e acrescentar evento usam `Idempotency-Key` reutilizada no reenvio; `409` e falta de saldo têm mensagem própria; ações só com `sales.orders.manage`. |
+| 21. Pedidos (concluída) | Lista com filtros (estado, atendimento, período, número e cliente), detalhe com itens, totais, endereço, expedição e eventos; confirmar, cancelar com motivo, expedir e acrescentar evento de rastreio; aviso de pedido novo ligado ao detalhe; no histórico do estoque, a venda liga ao pedido pela `reference`. | Pedido, pagamento e atendimento aparecem como estados separados e nenhum texto diz que o pedido foi pago; expedir e acrescentar evento usam `Idempotency-Key` reutilizada no reenvio; `409` e falta de saldo têm mensagem própria; ações só com `sales.orders.manage`. |
 | 22. Vitrine | Informações da loja e logo, homepage (seções e ordem), banners e imagem, páginas, coleções e ordem dos produtos, configurações públicas e domínios, com rascunho, publicação, agendamento e retirada. | Rascunho e versão publicada são distinguíveis; imagens conferidas antes do envio e baixadas com o token; configurações só com `storefront.settings.manage`. |
 | 23. Indicadores de vendas | Painel com período (até 366 dias): quantidade, total, ticket médio, pedidos por estado e produtos mais vendidos (`GET /admin/sales/metrics`). | Valores vêm do backend, sem cálculo no cliente; nenhum rótulo sugere dinheiro recebido; período vazio é exibido sem erro. |
 | 24. Validação da Parte 2 | Roteiro no navegador com o backend local e a loja pública: publicar, configurar frete, comprar na loja, operar o pedido no painel e conferir estoque, avisos e indicadores, nos papéis e com troca de loja. | Jornada completa da venda sem pagamento; problemas que bloqueiam corrigidos. |
@@ -1466,6 +1466,44 @@ a 3 dias) e o produto de teste continua publicado.
 
 Gates em `frontend/`: `npm ci`, lint, formatação, `npm test` (230 arquivos, 3.028 testes),
 `api:generate` sem diferença e `npm run build`, todos sem erro.
+
+### Evidências da etapa 21
+
+Em 29/12/2026, com o backend local em `main` (`05abb96`) e a base dedicada, o
+[roteiro](../specs/016-pedidos/quickstart.md) rodou no navegador (Chromium pelo Playwright), com o
+proprietário, o gestor de clientes, o auditor e o gestor de catálogo e pedidos criados pela API
+pública.
+
+| Passo | Resultado |
+| ----- | --------- |
+| 1     | "Pedidos" no menu; lista na ordem do servidor, por criação decrescente, com pedido, pagamento "Pendente" e atendimento; nada afirma pagamento. |
+| 2     | Filtros por estado, período e número no endereço, mantidos ao recarregar; data final anterior mostra erro e nada é consultado. |
+| 3     | Pedido com cupom: itens, altura, totais (25,00 − 5,00 + 10,00 = 30,00), contato, endereço, frete e prazo iguais aos da compra. |
+| 4     | Confirmar: "Confirmado" com data, sem prazo, pagamento "Pendente". |
+| 5     | "Outro" sem observação não envia; com observação, "Cancelado" com motivo e observação. |
+| 6     | Cancelado em outra aba: mensagem de transição não permitida e pedido atualizado. |
+| 7     | Expedido com um único `POST …/shipment` com `Idempotency-Key`. |
+| 8     | Evento sem rede e com a resposta perdida depois de gravada: reenvio com a mesma chave, sem duplicar. |
+| 9     | Instante futuro recusado no campo; "Entregue" encerra a expedição. |
+| 10    | Sem saldo: mensagem de falta de estoque e pedido inalterado. |
+| 11    | No histórico do estoque, "Venda" liga ao pedido expedido. |
+| 12    | Sino com contador; abrir o aviso de pedido novo leva ao detalhe e diminui o contador. |
+| 13    | "Ver pedidos deste cliente" filtra só pelo identificador no endereço; o filtro é removível. |
+| 14    | Gestor de clientes vê as ações e confirma. |
+| 15    | Auditor lê pedidos e sino, sem botões de ação. |
+| 16    | Gestor de catálogo sem "Pedidos" no menu e `/pedidos` negado; o papel também não lê o estoque. |
+| 17    | Troca para a Loja Beta: lista sem filtros nem pedidos da Alfa, detalhe "Pedido não encontrado." e sino relido. |
+| 18    | 360 px sem rolagem horizontal na lista, no detalhe, no diálogo e no sino. |
+
+O navegador não registrou erro de página. Implementação e convergência levaram duas rodadas; a
+primeira acrescentou a espera do `429` no sino (T063). As decisões estão em
+[decisoes-autonomas.md](../specs/016-pedidos/decisoes-autonomas.md).
+
+Gates em `frontend/`: `npm ci`, lint, formatação, `npm test` (256 arquivos, 3.291 testes),
+`api:generate` sem diferença e `npm run build`, todos sem erro.
+
+Pendências: commit, branch e PR; pedidos, contas e cupom de validação continuam na base dedicada;
+o backend desempata pedidos do mesmo segundo por identificador, não pelo número.
 
 ## Regras importantes
 

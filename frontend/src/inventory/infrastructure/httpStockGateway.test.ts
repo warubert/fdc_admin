@@ -132,10 +132,23 @@ describe('listMovements', () => {
           note: null,
           balanceAfter: 10,
           occurredAt: '2026-12-18T17:05:00Z',
+          orderId: null,
         },
         expect.objectContaining({ id: 'm2', type: 'outbound', delta: -3 }),
       ],
     })
+  })
+
+  it.each([
+    ['venda', { type: 'sales_order', id: 'pedido-1' }, 'pedido-1'],
+    ['sem referência', null, null],
+    ['ausente', undefined, null],
+    ['de outro tipo', { type: 'purchase', id: 'x' }, null],
+    ['sem id', { type: 'sales_order' }, null],
+  ])('referência (%s) → orderId', async (_name, reference, orderId) => {
+    const { gateway } = setup(() => Response.json([{ ...movementDto, reference }]))
+    const result = await gateway.listMovements(VARIANT_ID, { limit: 25, offset: 0 })
+    expect(result).toMatchObject({ ok: true, value: [{ orderId }] })
   })
 
   it('preserva motivo desconhecido como texto', async () => {

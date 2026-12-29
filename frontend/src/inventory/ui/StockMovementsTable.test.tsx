@@ -150,3 +150,32 @@ describe('StockMovementsTable', () => {
     expect(screen.getByRole('button', { name: 'Mais recentes' })).toBeTruthy()
   })
 })
+
+describe('StockMovementsTable: venda e pedido', () => {
+  const sale = [stockMovement({ id: 's', reason: 'sale', delta: -1, orderId: 'pedido-1' })]
+  const render_ = (items = sale, canReadOrders?: boolean) =>
+    render(
+      <StockMovementsTable
+        movements={movements({ items })}
+        canReadOrders={canReadOrders}
+        onNavigate={vi.fn()}
+        onRetry={vi.fn()}
+      />,
+    )
+
+  it('liga a venda ao pedido para quem lê pedidos', () => {
+    render_(sale, true)
+    const link = screen.getByRole('link', { name: 'Venda, ver pedido' })
+    expect(link.getAttribute('href')).toBe('/pedidos/pedido-1')
+    expect(link.textContent).toBe('Venda (pedido)')
+  })
+
+  it.each([
+    ['sem permissão', sale, false],
+    ['sem pedido', [stockMovement({ reason: 'sale', delta: -1 })], true],
+  ])('%s: só o texto', (_name, items, canReadOrders) => {
+    render_(items, canReadOrders)
+    expect(screen.getByText('Venda')).toBeTruthy()
+    expect(screen.queryByRole('link')).toBeNull()
+  })
+})
