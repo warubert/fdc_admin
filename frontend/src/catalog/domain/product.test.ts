@@ -22,6 +22,7 @@ const product: Product = {
   status: 'draft',
   activeVariantCount: 0,
   photo: null,
+  requiresHeight: false,
 }
 
 const draft = (overrides: Partial<ProductDraft> = {}): ProductDraft => ({
@@ -29,6 +30,7 @@ const draft = (overrides: Partial<ProductDraft> = {}): ProductDraft => ({
   slug: '',
   description: '',
   price: '',
+  requiresHeight: true,
   ...overrides,
 })
 
@@ -68,7 +70,12 @@ describe('toCreateProductInput', () => {
       slug: null,
       description: null,
       price: null,
+      requiresHeight: true,
     })
+  })
+
+  it('envia a opção de pedir a altura como está no rascunho', () => {
+    expect(toCreateProductInput(draft({ requiresHeight: false })).requiresHeight).toBe(false)
   })
 
   it('envia nome, slug e descrição como digitados e o preço no formato do contrato', () => {
@@ -76,7 +83,13 @@ describe('toCreateProductInput', () => {
       toCreateProductInput(
         draft({ name: ' Camiseta ', slug: 'cam', description: ' Macia ', price: '89,9' }),
       ),
-    ).toEqual({ name: ' Camiseta ', slug: 'cam', description: ' Macia ', price: '89.9' })
+    ).toEqual({
+      name: ' Camiseta ',
+      slug: 'cam',
+      description: ' Macia ',
+      price: '89.9',
+      requiresHeight: true,
+    })
   })
 })
 
@@ -96,12 +109,14 @@ describe('toUpdateProductInput', () => {
       slug: null,
       description: 'Algodão orgânico.',
       price: '89.90',
+      requiresHeight: false,
     })
     expect(toUpdateProductInput(draft({ name: 'Nova' }), product)).toEqual({
       name: 'Nova',
       slug: null,
       description: null,
       price: null,
+      requiresHeight: true,
     })
   })
 })
@@ -113,6 +128,7 @@ describe('draftFromProduct e isProductDraftDirty', () => {
       slug: 'camiseta-basica',
       description: 'Algodão orgânico.',
       price: '89,90',
+      requiresHeight: false,
     })
   })
 
@@ -130,6 +146,7 @@ describe('draftFromProduct e isProductDraftDirty', () => {
     expect(isProductDraftDirty({ ...baseline, slug: 'outra' }, baseline)).toBe(true)
     expect(isProductDraftDirty({ ...baseline, description: 'x' }, baseline)).toBe(true)
     expect(isProductDraftDirty({ ...baseline, price: '1' }, baseline)).toBe(true)
+    expect(isProductDraftDirty({ ...baseline, requiresHeight: true }, baseline)).toBe(true)
   })
 })
 

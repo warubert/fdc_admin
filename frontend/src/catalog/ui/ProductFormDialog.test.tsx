@@ -35,6 +35,7 @@ const editing = product({
   slug: 'camiseta-basica',
   description: 'Algodão orgânico.',
   price: '89.90',
+  requiresHeight: false,
 })
 
 async function setup(
@@ -63,6 +64,8 @@ const slugInput = () => screen.getByRole('textbox', { name: /Slug/ }) as HTMLInp
 const descriptionInput = () =>
   screen.getByRole('textbox', { name: /Descrição/ }) as HTMLTextAreaElement
 const priceInput = () => screen.getByRole('textbox', { name: /Preço/ }) as HTMLInputElement
+const heightCheckbox = () =>
+  screen.getByRole('checkbox', { name: 'Pedir a altura no checkout' }) as HTMLInputElement
 const createButton = () =>
   screen.getByRole('button', { name: 'Criar produto' }) as HTMLButtonElement
 const saveButton = () =>
@@ -93,7 +96,7 @@ describe('ProductFormDialog — criação', () => {
     await user.type(nameInput(), 'Camiseta básica')
     await user.click(createButton())
     expect(productGateway.calls.create).toEqual([
-      { name: 'Camiseta básica', slug: null, description: null, price: null },
+      { name: 'Camiseta básica', slug: null, description: null, price: null, requiresHeight: true },
     ])
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith({ kind: 'created', id: 'novo' }))
   })
@@ -105,8 +108,27 @@ describe('ProductFormDialog — criação', () => {
     await user.type(priceInput(), '1.234,5')
     await user.click(createButton())
     expect(productGateway.calls.create).toEqual([
-      { name: 'Camiseta', slug: null, description: 'Algodão', price: '1234.5' },
+      {
+        name: 'Camiseta',
+        slug: null,
+        description: 'Algodão',
+        price: '1234.5',
+        requiresHeight: true,
+      },
     ])
+  })
+
+  it('pedir a altura vem marcado, com a explicação, e pode ser desmarcado', async () => {
+    const { user, productGateway } = await setup('create', { create: okResult({ id: 'novo' }) })
+    expect(heightCheckbox().checked).toBe(true)
+    const describedBy = heightCheckbox().getAttribute('aria-describedby')!
+    expect(document.getElementById(describedBy)?.textContent).toBe(
+      'O checkout pede a altura de quem vai usar a peça. Desmarque para peças sem tamanho.',
+    )
+    await user.type(nameInput(), 'Chaveiro')
+    await user.click(heightCheckbox())
+    await user.click(createButton())
+    expect(productGateway.calls.create[0].requiresHeight).toBe(false)
   })
 
   it('preço inválido bloqueia o envio com erro no campo', async () => {
@@ -272,10 +294,19 @@ describe('ProductFormDialog — edição', () => {
           slug: null,
           description: 'Algodão orgânico.',
           price: '89.90',
+          requiresHeight: false,
         },
       },
     ])
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith({ kind: 'updated', id: 'p1' }))
+  })
+
+  it('mostra a opção de pedir a altura como está no produto e envia a mudança', async () => {
+    const { user, productGateway } = await setup('edit')
+    expect(heightCheckbox().checked).toBe(false)
+    await user.click(heightCheckbox())
+    await user.click(saveButton())
+    expect(productGateway.calls.update[0].input.requiresHeight).toBe(true)
   })
 
   it('limpar o preço envia price nulo', async () => {

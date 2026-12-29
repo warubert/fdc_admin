@@ -33,11 +33,19 @@ import { selectCanWriteProducts } from '../state/productSelectors'
 import { PRICE_INPUT_ERRORS } from './priceMessages'
 import { productErrorMessage, type ProductMessage } from './productMessages'
 
-const EMPTY_DRAFT: ProductDraft = { name: '', slug: '', description: '', price: '' }
+const EMPTY_DRAFT: ProductDraft = {
+  name: '',
+  slug: '',
+  description: '',
+  price: '',
+  requiresHeight: true,
+}
 const NAME_REQUIRED = 'Informe o nome.'
 const DESCRIPTION_TOO_LONG = `Use no máximo ${DESCRIPTION_MAX_LENGTH} caracteres.`
 const PRICE_HINT_PRODUCT =
   'Opcional. Usado pelas variantes sem preço próprio. Use vírgula para os centavos. Ex.: 129,90'
+const HEIGHT_HINT =
+  'O checkout pede a altura de quem vai usar a peça. Desmarque para peças sem tamanho.'
 const SLUG_HINT_CREATE = 'Opcional. Em branco, será gerado a partir do nome.'
 const SLUG_HINT_EDIT = 'Alterar o nome não altera o slug. Em branco, o slug atual é mantido.'
 
@@ -96,6 +104,7 @@ export function ProductFormDialog(props: ProductFormDialogProps) {
     price: useId(),
     priceHint: useId(),
     priceError: useId(),
+    heightHint: useId(),
   }
 
   // Após uma recusa, o foco vai ao campo com erro ou volta ao botão de envio.
@@ -288,6 +297,20 @@ export function ProductFormDialog(props: ProductFormDialogProps) {
           )}
           <p id={ids.priceHint} className={fieldHintClass}>
             {PRICE_HINT_PRODUCT}
+          </p>
+        </div>
+        <div className={fieldClass}>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={draft.requiresHeight}
+              aria-describedby={ids.heightHint}
+              onChange={(event) => update({ requiresHeight: event.target.checked })}
+            />
+            Pedir a altura no checkout
+          </label>
+          <p id={ids.heightHint} className={fieldHintClass}>
+            {HEIGHT_HINT}
           </p>
         </div>
         {generalMessage && (

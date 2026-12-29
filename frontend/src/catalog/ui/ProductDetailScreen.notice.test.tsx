@@ -29,7 +29,13 @@ describe('ProductDetailScreen — aviso de criação', () => {
     const { store, unmount, rerender } = await renderProducts(<p>lista</p>, { productGateway })
     await act(() =>
       store.dispatch(
-        createProduct({ name: 'Camiseta básica', slug: null, description: null, price: null }),
+        createProduct({
+          name: 'Camiseta básica',
+          slug: null,
+          description: null,
+          price: null,
+          requiresHeight: true,
+        }),
       ),
     )
     rerender(
@@ -54,7 +60,15 @@ describe('ProductDetailScreen — aviso de criação', () => {
     })
     const { store, rerender } = await renderProducts(<p>lista</p>, { productGateway })
     await act(() =>
-      store.dispatch(createProduct({ name: 'X', slug: null, description: null, price: null })),
+      store.dispatch(
+        createProduct({
+          name: 'X',
+          slug: null,
+          description: null,
+          price: null,
+          requiresHeight: true,
+        }),
+      ),
     )
     rerender(
       <UnsavedChangesProvider>

@@ -81,9 +81,9 @@ ordens de produção, disponibilidade de material e valorização do estoque.
 | 17.6 Validação (concluída)                            | Roteiro no navegador com o backend local, nos papéis do painel e com troca de loja.                                                                                                                                                                                                                                                                          | Fluxos completos; problemas que bloqueiam corrigidos.                                                                                                                                                                                |
 | 17.7 Documentação (concluída)                         | Plano, instruções do frontend e constituição alinhados ao modelo novo.                                                                                                                                                                                                                                                                                       | Links relativos de `docs/` conferidos.                                                                                                                                                                                               |
 | 18. Equipe (concluída)                                | Área "Equipe": membros com e-mail, papel, proprietário e permissões; o proprietário troca papéis, convida por e-mail e remove membros ([spec](../specs/014-pagina-equipe/spec.md)).                                                                                                                                                                          | Ações só com `team.manage` e nunca sobre o proprietário; recusas documentadas com mensagem própria; troca de loja descarta a lista; validação manual com o backend local.                                                            |
-| 19. Compatibilidade com a Parte 2 | Sincronizar `docs/` com o backend (feito em 29/12/2026, `main` em `05abb96`); enviar `requires_height` no `PUT` do produto e oferecê-lo no formulário ("Pedir a altura no checkout"); rótulo "Venda" para o motivo `sale` e ligação ao pedido pela `reference` no histórico do estoque; gerar os tipos de vitrine, frete e pedidos ([mudanças](frontend_simplificacao.md#parte-2-loja-e-vendas)). | Salvar um produto preserva `requires_height`; o histórico mostra a venda; `api:generate` inclui os contratos novos; testes, lint e build passam. |
+| 19. Compatibilidade com a Parte 2 (concluída) | Sincronizar `docs/` com o backend (feito em 29/12/2026, `main` em `05abb96`); enviar `requires_height` no `PUT` do produto e oferecê-lo no formulário ("Pedir a altura no checkout"); rótulo "Venda" para o motivo `sale` no histórico do estoque; gerar os tipos de vitrine, frete e pedidos ([mudanças](frontend_simplificacao.md#parte-2-loja-e-vendas)). A ligação da venda ao pedido pela `reference` fica para a etapa 21, que cria a tela do pedido. | Salvar um produto preserva `requires_height`; o histórico mostra a venda; `api:generate` inclui os contratos novos; testes, lint e build passam. |
 | 20. Publicação de produto e frete | Na página do produto, estado na vitrine com publicar e retirar (`/admin/storefront/products/{id}/publish` e `unpublish`); lista dos produtos publicados. Área "Frete": dias de preparo e regiões por faixa de CEP com métodos, tarifa, frete grátis acima de um subtotal e prazo (`GET` e `PUT /admin/shipping/settings`). | Só produto `active` é publicável e a recusa aparece com mensagem própria; o `PUT` do frete envia a configuração inteira e faixas sobrepostas são mostradas no campo; ações só com `storefront.content.manage` e `shipping.manage`. |
-| 21. Pedidos | Lista com filtros (estado, atendimento, período, número e cliente), detalhe com itens, totais, endereço, expedição e eventos; confirmar, cancelar com motivo, expedir e acrescentar evento de rastreio; aviso de pedido novo ligado ao detalhe. | Pedido, pagamento e atendimento aparecem como estados separados e nenhum texto diz que o pedido foi pago; expedir e acrescentar evento usam `Idempotency-Key` reutilizada no reenvio; `409` e falta de saldo têm mensagem própria; ações só com `sales.orders.manage`. |
+| 21. Pedidos | Lista com filtros (estado, atendimento, período, número e cliente), detalhe com itens, totais, endereço, expedição e eventos; confirmar, cancelar com motivo, expedir e acrescentar evento de rastreio; aviso de pedido novo ligado ao detalhe; no histórico do estoque, a venda liga ao pedido pela `reference`. | Pedido, pagamento e atendimento aparecem como estados separados e nenhum texto diz que o pedido foi pago; expedir e acrescentar evento usam `Idempotency-Key` reutilizada no reenvio; `409` e falta de saldo têm mensagem própria; ações só com `sales.orders.manage`. |
 | 22. Vitrine | Informações da loja e logo, homepage (seções e ordem), banners e imagem, páginas, coleções e ordem dos produtos, configurações públicas e domínios, com rascunho, publicação, agendamento e retirada. | Rascunho e versão publicada são distinguíveis; imagens conferidas antes do envio e baixadas com o token; configurações só com `storefront.settings.manage`. |
 | 23. Indicadores de vendas | Painel com período (até 366 dias): quantidade, total, ticket médio, pedidos por estado e produtos mais vendidos (`GET /admin/sales/metrics`). | Valores vêm do backend, sem cálculo no cliente; nenhum rótulo sugere dinheiro recebido; período vazio é exibido sem erro. |
 | 24. Validação da Parte 2 | Roteiro no navegador com o backend local e a loja pública: publicar, configurar frete, comprar na loja, operar o pedido no painel e conferir estoque, avisos e indicadores, nos papéis e com troca de loja. | Jornada completa da venda sem pagamento; problemas que bloqueiam corrigidos. |
@@ -1410,6 +1410,29 @@ removido ao final.
 Gates em `frontend/`, numa cópia da árvore (para não derrubar o `next dev` em uso):
 `npm ci`, lint, formatação, `npm test` (197 arquivos, 2.624 testes), `api:generate` sem
 diferença e `npm run build`, todos sem erro.
+
+### Evidências da etapa 19
+
+Em 29/12/2026, com o backend local em `main` (`05abb96`, migrações até a 45) e a base
+dedicada, o roteiro rodou no navegador (Chromium pelo Playwright), com o proprietário, o
+gestor de catálogo e o auditor da Loja Alfa. A venda foi feita pela API pública e pela API
+de pedidos, porque o painel ainda não tem essas telas.
+
+| Passo | Resultado                                                                                                                 |
+| ----- | ------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Novo produto: "Pedir a altura no checkout" vem marcada, com a explicação; desmarcada, a API gravou `requires_height: false`. |
+| 2     | Edição: a caixa mostra o valor do produto (desmarcada); renomear sem tocá-la manteve `false` na API.                      |
+| 3     | Pela API: variante, estoque 3, ativação, loja aberta, frete, publicação, carrinho, cotação e checkout sem altura (pedido `awaiting_payment`), confirmação e expedição. |
+| 4     | Histórico do estoque: a saída de 1 aparece como "Venda", com saldo 2; nenhum "Outro motivo".                              |
+| 5     | Gestor de catálogo marcou a caixa e a API gravou `true`.                                                                  |
+| 6     | Auditor sem "Editar produto" e com "Venda" no histórico.                                                                  |
+
+Nenhum problema foi encontrado e o navegador não registrou erro de página. A base de
+validação ficou com a Loja Alfa aberta, frete para os CEPs 01000000 a 01999999, o produto
+de teste publicado e um pedido expedido.
+
+Gates em `frontend/`: `npm ci`, lint, formatação, `npm test` (206 arquivos, 2.722 testes),
+`api:generate` sem diferença além dos três tipos novos e `npm run build`, todos sem erro.
 
 ## Regras importantes
 

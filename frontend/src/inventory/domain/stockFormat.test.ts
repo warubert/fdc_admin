@@ -44,6 +44,7 @@ describe('reasonLabel', () => {
     ['internal_use', 'Uso interno'],
     ['return', 'Devolução'],
     ['other', 'Outro'],
+    ['sale', 'Venda'],
     ['production_output', 'Outro motivo'],
     ['qualquer_coisa', 'Outro motivo'],
   ])('%s → %s', (reason, label) => expect(reasonLabel(reason)).toBe(label))

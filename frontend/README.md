@@ -29,8 +29,9 @@ backend e as instruções de bootstrap estão descritos no
 A variável é pública e incorporada ao build. Quem usava `VITE_API_BASE_URL`
 precisa atualizar seu arquivo de ambiente local para `NEXT_PUBLIC_API_BASE_URL`.
 
-O cliente usa tipos gerados dos contratos OpenAPI de identidade, catálogo e
-estoque. Após alterar qualquer um deles, regenere e versione os tipos:
+O cliente usa tipos gerados dos contratos OpenAPI de identidade, catálogo,
+estoque, matérias-primas, vitrine, frete e pedidos. Após alterar qualquer um
+deles, regenere e versione os tipos:
 
 ```bash
 npm run api:generate

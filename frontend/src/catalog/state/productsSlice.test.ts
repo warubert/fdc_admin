@@ -65,6 +65,7 @@ const created = (id: string) =>
     slug: null,
     description: null,
     price: null,
+    requiresHeight: true,
   })
 
 describe('estado inicial', () => {

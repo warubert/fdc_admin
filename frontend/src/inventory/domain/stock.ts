@@ -17,8 +17,11 @@ export const MANUAL_REASONS = [
 
 export type ManualReason = (typeof MANUAL_REASONS)[number]
 
-/** Motivos que o histórico pode mostrar (desde o ADR-027, só os manuais). */
-export type RecordedReason = ManualReason
+/**
+ * Motivos que o histórico pode mostrar: os manuais e `sale`, a baixa gravada pela expedição de
+ * um pedido (ADR-035), nunca registrada pelo painel.
+ */
+export type RecordedReason = ManualReason | 'sale'
 
 export const isManualReason = (value: unknown): value is ManualReason =>
   typeof value === 'string' && (MANUAL_REASONS as readonly string[]).includes(value)

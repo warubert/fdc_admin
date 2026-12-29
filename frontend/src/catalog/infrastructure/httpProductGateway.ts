@@ -56,6 +56,7 @@ interface ProductDto {
   status: ProductStatus
   variant_count: number
   photo: unknown
+  requires_height: boolean
 }
 
 function isProductDto(value: unknown): value is ProductDto {
@@ -69,6 +70,7 @@ function isProductDto(value: unknown): value is ProductDto {
     typeof value.status === 'string' &&
     STATUSES.has(value.status) &&
     Number.isInteger(value.variant_count) &&
+    typeof value.requires_height === 'boolean' &&
     toPhotoField(value.photo) !== undefined
   )
 }
@@ -83,19 +85,19 @@ const toProduct = (dto: ProductDto): Product => ({
   activeVariantCount: dto.variant_count,
   // Já validado por `isProductDto`: nunca é `undefined` aqui.
   photo: toPhotoField(dto.photo) ?? null,
+  requiresHeight: dto.requires_height,
 })
 
 /**
- * Corpo completo: o `PUT` substitui tudo, então `description` e `price` vão sempre.
- * `requires_height` vai como `true`, o mesmo que o backend grava quando o campo falta; a
- * etapa 19 passa a preservar o valor atual e a oferecê-lo no formulário.
+ * Corpo completo: o `PUT` substitui tudo, então `description` e `price` vão sempre, e
+ * `requires_height` também, porque ausente o backend grava `true`.
  */
 const toBody = (input: ProductInput) => ({
   name: input.name,
   slug: input.slug,
   description: input.description,
   price: input.price,
-  requires_height: true,
+  requires_height: input.requiresHeight,
 })
 
 const unexpected = () => failure({ kind: 'unexpected' })
