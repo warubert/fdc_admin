@@ -2,6 +2,7 @@
 import { configureStore, type Middleware, type UnknownAction } from '@reduxjs/toolkit'
 import { rootReducer, type StoreDeps } from '../../../store/store'
 import { createCredentialStore, createRequestScope } from '../credentials'
+import { createFakeContentGateway } from '../../../content/application/testing/fakeContentGateway'
 import { createFakeCategoryGateway } from '../../../catalog/application/testing/fakeCategoryGateway'
 import { createFakeProductGateway } from '../../../catalog/application/testing/fakeProductGateway'
 import { createFakeVariantGateway } from '../../../catalog/application/testing/fakeVariantGateway'
@@ -49,6 +50,7 @@ export function createRecordingStore(overrides: Partial<StoreDeps> = {}) {
     materialStockGateway: createFakeMaterialStockGateway(),
     teamGateway: createFakeTeamGateway(),
     storefrontGateway: createFakeStorefrontGateway(),
+    contentGateway: createFakeContentGateway(),
     shippingGateway: createFakeShippingGateway(),
     ordersGateway: createFakeOrdersGateway(),
     notificationsGateway: createFakeNotificationsGateway(),

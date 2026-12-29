@@ -19,6 +19,7 @@ export const PERMISSION_LABELS: Readonly<Record<string, string>> = {
   'audit.read': 'Ver a auditoria',
   'storefront.content.read': 'Ver a vitrine',
   'storefront.content.manage': 'Gerir a vitrine',
+  'storefront.settings.manage': 'Gerir configurações da vitrine',
   'shipping.read': 'Ver o frete',
   'shipping.manage': 'Gerir o frete',
   'sales.orders.read': 'Ver pedidos',

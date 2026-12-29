@@ -29,7 +29,18 @@ export interface PublishedProduct {
 
 export interface StorefrontError {
   readonly kind: CatalogErrorKind
-  readonly reason?: 'product_not_publishable' | 'invalid_transition'
+  readonly reason?:
+    | 'product_not_publishable'
+    | 'invalid_transition'
+    | 'collection_slug_taken'
+    | 'collection_slug_locked'
+    | 'collection_in_use'
+    | 'collection_product_duplicate'
+    | 'homepage_empty'
+    | 'domain_taken'
+  readonly retryAfterSeconds?: number
+  /** Instante (ms) até o qual os envios ficam bloqueados por um `429`. */
+  readonly retryUntil?: number
 }
 
 export type PublicationView = 'not_published' | 'visible' | 'hidden'

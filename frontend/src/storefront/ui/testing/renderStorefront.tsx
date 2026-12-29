@@ -7,9 +7,14 @@ import {
   membership,
   ok,
 } from '../../../identity/application/testing/fakeIdentityGateway'
+import {
+  createFakeContentGateway,
+  type FakeContentGateway,
+} from '../../../content/application/testing/fakeContentGateway'
 import { login, selectTenant } from '../../../identity/application/thunks'
-import { makeStore, type AppStore } from '../../../store/store'
+import { makeStore, type AppStore, type StoreDeps } from '../../../store/store'
 import { renderWithStore } from '../../../test/renderWithStore'
+import { loadStorefrontSettings } from '../../application/settingsThunks'
 import {
   createFakeStorefrontGateway,
   type FakeStorefrontGateway,
@@ -17,6 +22,8 @@ import {
 
 export const READ = ['storefront.content.read']
 export const READ_MANAGE = ['storefront.content.read', 'storefront.content.manage']
+/** Proprietário e administrador. */
+export const ALL_STOREFRONT = [...READ_MANAGE, 'storefront.settings.manage']
 
 /** Loja Alfa ativa e Loja Beta disponível para a troca. */
 function identity(activeTenantId: string, permissions: string[], betaPermissions: string[]) {
@@ -41,10 +48,17 @@ export async function renderStorefront(
     permissions = READ_MANAGE,
     betaPermissions = permissions,
     storefrontGateway = createFakeStorefrontGateway(),
+    contentGateway = createFakeContentGateway(),
+    deps = {},
+    loadSettings = false,
   }: {
     permissions?: string[]
     betaPermissions?: string[]
     storefrontGateway?: FakeStorefrontGateway
+    contentGateway?: FakeContentGateway
+    deps?: Partial<StoreDeps>
+    /** Como o layout da vitrine: carrega o fuso da loja antes de renderizar. */
+    loadSettings?: boolean
   } = {},
 ) {
   const gateway = createFakeIdentityGateway({
@@ -55,13 +69,14 @@ export async function renderStorefront(
     gateway.respond('getIdentity', ok(identity(tenantId, permissions, betaPermissions)))
     return ok(identity(tenantId, permissions, betaPermissions))
   })
-  const store = makeStore({ gateway, storefrontGateway })
+  const store = makeStore({ gateway, storefrontGateway, contentGateway, ...deps })
   await store.dispatch(login({ email: 'pessoa@example.test', password: 'senha-de-teste' }))
   await waitFor(() => {
     if (store.getState().identity.identity === null) throw new Error('identidade pendente')
   })
+  if (loadSettings) await store.dispatch(loadStorefrontSettings())
   const rendered = renderWithStore(ui, { store })
-  return { ...rendered, gateway, storefrontGateway }
+  return { ...rendered, gateway, storefrontGateway, contentGateway }
 }
 
 /** Troca para a Loja Beta pelo thunk, como o seletor de loja. */
