@@ -13,6 +13,9 @@ import {
 
 export const SHIPPING_SAVED = 'Frete salvo.'
 export const NO_REGIONS = 'Nenhuma região configurada. A loja pública não entrega em nenhum CEP.'
+/** Com o SuperFrete em uso, a loja entrega mesmo sem regiões; a tabela é só a reserva. */
+export const NO_REGIONS_WITH_CARRIER =
+  'Nenhuma região configurada. Quando o SuperFrete não puder cotar, a loja não entrega.'
 export const FIX_FIELDS = 'Corrija os campos destacados.'
 export const TOO_MANY_REGIONS = `Use no máximo ${MAX_REGIONS} regiões.`
 export const TOO_MANY_METHODS = `Use no máximo ${MAX_METHODS_PER_REGION} modalidades.`

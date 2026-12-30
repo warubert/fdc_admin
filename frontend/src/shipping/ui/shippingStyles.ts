@@ -19,3 +19,6 @@ export const VIEW_LIST_CLASS = 'mt-4 flex flex-col gap-3'
 
 export const VIEW_METHOD_CLASS =
   'flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t border-line pt-2 text-sm wrap-anywhere'
+
+export const CARRIER_CLASS =
+  'mt-6 flex max-w-160 min-w-0 flex-col gap-4 rounded-md border border-line bg-white p-4'

@@ -1,6 +1,14 @@
-import { createSlice, type Draft } from '@reduxjs/toolkit'
+import { createSlice, isAnyOf, type Draft } from '@reduxjs/toolkit'
 import { sessionEnded, tenantContextReset } from '../../identity/state/events'
-import { loadShippingSettings, saveShippingSettings } from '../application/shippingThunks'
+import {
+  connectCarrier,
+  disconnectCarrier,
+  loadCarrier,
+  loadShippingSettings,
+  saveCarrier,
+  saveShippingSettings,
+} from '../application/shippingThunks'
+import type { Carrier } from '../domain/carrier'
 import type { ShippingError, ShippingSettings } from '../domain/shippingSettings'
 
 /** data-model.md → Estado (slice `shipping`). Frete da loja ativa, só em memória. */
@@ -12,10 +20,13 @@ export interface ShippingState {
     /** Última leitura aceita; respostas de pedidos anteriores são ignoradas. */
     requestId: string | null
   }
+  /** SuperFrete. Carregamento e erro ficam na tela (`useLoad`); o token nunca passa por aqui. */
+  carrier: { data: Carrier | null; requestId: string | null }
 }
 
 export const initialShippingState: ShippingState = {
   settings: { status: 'idle', data: null, error: null, requestId: null },
+  carrier: { data: null, requestId: null },
 }
 
 export const shippingSlice = createSlice({
@@ -48,6 +59,21 @@ export const shippingSlice = createSlice({
           error: null,
           requestId: null,
         }
+      })
+      .addCase(loadCarrier.pending, (state, action) => {
+        state.carrier.requestId = action.meta.requestId
+      })
+      .addCase(loadCarrier.fulfilled, (state, action) => {
+        if (state.carrier.requestId === action.meta.requestId) state.carrier.data = action.payload
+      })
+      .addCase(disconnectCarrier.fulfilled, (state) => {
+        state.carrier.requestId = null
+        if (!state.carrier.data) return
+        state.carrier.data.status = 'disconnected'
+        state.carrier.data.connectedAt = null
+      })
+      .addMatcher(isAnyOf(saveCarrier.fulfilled, connectCarrier.fulfilled), (state, action) => {
+        state.carrier = { data: action.payload, requestId: null }
       })
   },
 })

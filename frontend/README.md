@@ -209,6 +209,22 @@ Contratos em
 manual em
 [`specs/017-vitrine/quickstart.md`](../specs/017-vitrine/quickstart.md).
 
+## Frete
+
+A área "Frete" (`/frete`) fica em `src/shipping/` e tem duas partes:
+
+- **SuperFrete**: conexão por token colado pelo lojista, ativação, CEP de origem
+  e mínimo do frete grátis. Some quando a API responde `available: false`.
+- **Tabela por região**: usada sozinha ou como reserva, quando o SuperFrete não
+  pode cotar ([ADR-039](../docs/decisions/ADR-039-frete-pelo-superfrete-com-tabela-de-reserva.md)).
+
+O token só existe no campo do formulário até a resposta: vai ao thunk dentro de
+uma função, como a senha do login, e não passa pelo store nem pelas ações. Ver
+exige `shipping.read`; alterar, `shipping.manage`.
+
+O peso e as medidas do produto embalado ficam no formulário do produto. O `PUT`
+do produto apaga o que não for enviado, então `package` vai sempre.
+
 ## Cupons
 
 A área "Cupons" (etapa 25) fica em `src/promotions/`, nas mesmas camadas do

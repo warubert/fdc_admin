@@ -1,9 +1,11 @@
 import { catalogThunkCreator, settle } from '../../catalog/application/catalogThunk'
+import { gatewayThunks } from '../../shared/application/gatewayThunk'
 import type {
   ShippingError,
   ShippingSettings,
   ShippingSettingsInput,
 } from '../domain/shippingSettings'
+import type { Carrier, CarrierSettingsInput } from '../domain/carrier'
 import type { ShippingDeps } from './ports'
 
 // A consulta usa o sinal do escopo de requisições; a gravação não recebe sinal e nunca é
@@ -37,4 +39,28 @@ export const saveShippingSettings = createShippingThunk<ShippingSettings, Shippi
     if (!outcome.result.ok) return rejectWithValue(outcome.result.error, { discarded: false })
     return fulfillWithValue(outcome.result.value)
   },
+)
+
+const carrierThunk = gatewayThunks<ShippingDeps, ShippingError>()
+
+export const loadCarrier = carrierThunk<Carrier>('shipping/loadCarrier', (extra) =>
+  extra.shippingGateway.getCarrier(extra.requestScope.signal()),
+)
+
+export const saveCarrier = carrierThunk<Carrier, CarrierSettingsInput>(
+  'shipping/saveCarrier',
+  (extra, input) => extra.shippingGateway.replaceCarrier(input),
+)
+
+/**
+ * O token vai numa função, como a senha do login: `meta.arg` aparece nas ações e nas DevTools, e
+ * o valor não pode ficar lá.
+ */
+export const connectCarrier = carrierThunk<Carrier, { readonly token: () => string }>(
+  'shipping/connectCarrier',
+  (extra, { token }) => extra.shippingGateway.connectCarrier(token()),
+)
+
+export const disconnectCarrier = carrierThunk<void>('shipping/disconnectCarrier', (extra) =>
+  extra.shippingGateway.disconnectCarrier(),
 )

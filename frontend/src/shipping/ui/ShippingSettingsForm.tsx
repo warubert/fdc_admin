@@ -19,12 +19,14 @@ import {
   type ShippingDraft,
   type ShippingSettings,
 } from '../domain/shippingSettings'
+import { selectIsCarrierInUse } from '../state/shippingSelectors'
 import { RegionFields } from './RegionFields'
 import { ShippingField } from './ShippingField'
 import {
   dayErrorMessage,
   FIX_FIELDS,
   NO_REGIONS,
+  NO_REGIONS_WITH_CARRIER,
   SHIPPING_SAVED,
   shippingErrorMessage,
   TOO_MANY_REGIONS,
@@ -47,6 +49,7 @@ export function ShippingSettingsForm({ settings, canManage }: ShippingSettingsFo
   const dispatch = useAppDispatch()
   const store = useAppStore()
   const switching = useAppSelector(selectIsSwitchingTenant)
+  const carrierInUse = useAppSelector(selectIsCarrierInUse)
   const [initial] = useState(() => toShippingDraft(settings, newKey))
   const [baseline, setBaseline] = useState(initial)
   const [draft, setDraft] = useState(initial)
@@ -133,7 +136,11 @@ export function ShippingSettingsForm({ settings, canManage }: ShippingSettingsFo
             dayErrorMessage(errors.preparationDays, 'os dias de preparo', MAX_PREPARATION_DAYS)
           }
         />
-        {draft.regions.length === 0 && <p className="text-sm text-ink-soft">{NO_REGIONS}</p>}
+        {draft.regions.length === 0 && (
+          <p className="text-sm text-ink-soft">
+            {carrierInUse ? NO_REGIONS_WITH_CARRIER : NO_REGIONS}
+          </p>
+        )}
         {errors?.regions && <p className={fieldErrorClass}>{TOO_MANY_REGIONS}</p>}
         {draft.regions.map((region, index) => (
           <RegionFields
