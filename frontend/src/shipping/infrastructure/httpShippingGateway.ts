@@ -30,6 +30,7 @@ const PUT_ERRORS: StatusMap = { ...COMMON_ERRORS, 413: 'validation', 422: 'valid
 const REASONS: ReadonlySet<NonNullable<ShippingError['reason']>> = new Set([
   'shipping_regions_overlap',
   'carrier_token_invalid',
+  'carrier_origin_not_found',
   'carrier_unavailable',
   'carrier_not_configured',
 ])

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { NOTICE_CLASS } from '../../catalog/ui/catalogStyles'
 import { isAmbiguous } from '../../shared/application/gatewayThunk'
 import { errorText } from '../../shared/ui/errorText'
@@ -17,7 +17,7 @@ import {
   type CarrierDraft,
 } from '../domain/carrier'
 import type { ShippingError } from '../domain/shippingSettings'
-import { CARRIER_REASONS, MINIMUM_HINT } from './carrierMessages'
+import { CARRIER_REASONS, MINIMUM_HINT, ORIGIN_NOT_FOUND } from './carrierMessages'
 import { ShippingField } from './ShippingField'
 import { moneyErrorMessage, postalCodeErrorMessage } from './shippingMessages'
 import { FIELDS_CLASS } from './shippingStyles'
@@ -58,6 +58,12 @@ export function CarrierSettingsForm({
   const { draft, set, errors, submit, formRef } = useDraftForm(initial, validate)
   const { busy, blocked, waiting, error, run } = useAction<ShippingError>()
   const disabled = busy || !canManage
+  const unknownOrigin = error?.reason === 'carrier_origin_not_found'
+
+  // Depois da resposta: durante o envio os campos estão desabilitados e não recebem foco.
+  useEffect(() => {
+    if (unknownOrigin) formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+  }, [unknownOrigin, formRef])
 
   async function save(current: CarrierDraft) {
     const result = await run<Carrier>(() => dispatch(saveCarrier(toCarrierInput(current))))
@@ -83,7 +89,7 @@ export function CarrierSettingsForm({
         void submit(event, save)
       }}
     >
-      {error && (
+      {error && !unknownOrigin && (
         <p className={formErrorClass} role="alert">
           {errorText(error, CARRIER_REASONS, waiting)}
         </p>
@@ -109,7 +115,7 @@ export function CarrierSettingsForm({
           inputMode="numeric"
           value={draft.originPostalCode}
           onChange={(value) => set('originPostalCode', value)}
-          error={errors.originPostalCode}
+          error={errors.originPostalCode ?? (unknownOrigin ? ORIGIN_NOT_FOUND : undefined)}
         />
         <ShippingField
           label="Subtotal mínimo para frete grátis no SuperFrete (R$)"

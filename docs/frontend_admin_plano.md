@@ -1841,8 +1841,12 @@ automatizados. Os 3.905 testes e os demais gates do
       gravação; ausente, o backend apagaria as medidas.
     - **Ordem de publicação:** backend primeiro, depois este painel. O painel exige `package` na
       leitura do produto: com o backend anterior, a lista e a página do produto não abrem.
-    - **Pendente:** validar no navegador com o backend novo e um token do sandbox. A conexão por
-      OAuth não foi implementada.
+    - **CEP de origem:** o backend (PR #113) recusa com `carrier_origin_not_found` a origem que o
+      SuperFrete não conhece. O painel aponta o campo do CEP e, ao colar o token, não culpa o token.
+    - **Validação (30/12/2026):** no Chromium, com o backend local e o sandbox do SuperFrete:
+      conectar, trocar, recusas, configurar, desconectar, medidas do produto, cotação na loja,
+      auditor e 360 px. O token recusado depois de conectado e as falhas `503` só foram cobertos por
+      testes automatizados. A conexão por OAuth não foi implementada.
 
 ## Gate de entrega
 
