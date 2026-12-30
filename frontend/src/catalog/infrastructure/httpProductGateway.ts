@@ -1,9 +1,9 @@
 import { createAuthorizedClient } from '../../api/client'
-import type { paths as CatalogPaths } from '../../api/generated/catalog'
+import type { components, paths as CatalogPaths } from '../../api/generated/catalog'
 import type { CredentialStore } from '../../identity/application/ports'
 import type { CatalogErrorReason, Category } from '../domain/category'
 import { isAmount } from '../domain/money'
-import type { Product, ProductInput, ProductStatus } from '../domain/product'
+import type { Product, ProductInput, ProductPackage, ProductStatus } from '../domain/product'
 import type { ProductGateway, Result } from '../application/ports'
 import {
   attempt,
@@ -47,6 +47,8 @@ const SAVE_REASONS: ReadonlySet<CatalogErrorReason> = new Set(['active_variant_n
 /** `422` da ativação: falta preço; o resto é falta de variante ativa. */
 const ACTIVATE_REASONS: ReadonlySet<CatalogErrorReason> = new Set(['product_needs_price'])
 
+type PackageDto = components['schemas']['ProductPackage']
+
 interface ProductDto {
   id: string
   name: string
@@ -57,7 +59,29 @@ interface ProductDto {
   variant_count: number
   photo: unknown
   requires_height: boolean
+  package: PackageDto | null
 }
+
+const isPackageDto = (value: unknown): value is PackageDto =>
+  isRecord(value) &&
+  Number.isSafeInteger(value.weight_grams) &&
+  Number.isSafeInteger(value.height_cm) &&
+  Number.isSafeInteger(value.width_cm) &&
+  Number.isSafeInteger(value.length_cm)
+
+const toPackage = (dto: PackageDto): ProductPackage => ({
+  weightGrams: dto.weight_grams,
+  heightCm: dto.height_cm,
+  widthCm: dto.width_cm,
+  lengthCm: dto.length_cm,
+})
+
+const toPackageDto = (value: ProductPackage): PackageDto => ({
+  weight_grams: value.weightGrams,
+  height_cm: value.heightCm,
+  width_cm: value.widthCm,
+  length_cm: value.lengthCm,
+})
 
 function isProductDto(value: unknown): value is ProductDto {
   return (
@@ -71,6 +95,8 @@ function isProductDto(value: unknown): value is ProductDto {
     STATUSES.has(value.status) &&
     Number.isInteger(value.variant_count) &&
     typeof value.requires_height === 'boolean' &&
+    // Ausente é recusado: lido como `null`, a próxima edição apagaria as medidas.
+    (value.package === null || isPackageDto(value.package)) &&
     toPhotoField(value.photo) !== undefined
   )
 }
@@ -86,11 +112,13 @@ const toProduct = (dto: ProductDto): Product => ({
   // Já validado por `isProductDto`: nunca é `undefined` aqui.
   photo: toPhotoField(dto.photo) ?? null,
   requiresHeight: dto.requires_height,
+  package: dto.package && toPackage(dto.package),
 })
 
 /**
  * Corpo completo: o `PUT` substitui tudo, então `description` e `price` vão sempre, e
- * `requires_height` também, porque ausente o backend grava `true`.
+ * `requires_height` também, porque ausente o backend grava `true`. `package`
+ * ausente apagaria as medidas.
  */
 const toBody = (input: ProductInput) => ({
   name: input.name,
@@ -98,6 +126,7 @@ const toBody = (input: ProductInput) => ({
   description: input.description,
   price: input.price,
   requires_height: input.requiresHeight,
+  package: input.package && toPackageDto(input.package),
 })
 
 const unexpected = () => failure({ kind: 'unexpected' })

@@ -67,7 +67,14 @@ async function setup(productGateway = createFakeProductGateway()) {
   return { store, gateway, productGateway, requestScope, actions }
 }
 
-const input = { name: 'Camiseta', slug: null, description: null, price: null, requiresHeight: true }
+const input = {
+  name: 'Camiseta',
+  slug: null,
+  description: null,
+  price: null,
+  requiresHeight: true,
+  package: null,
+}
 const roupas = { id: 'c1', name: 'Roupas', slug: 'roupas', parentId: null }
 
 describe('consultas', () => {

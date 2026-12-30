@@ -47,6 +47,7 @@ export function product(overrides: Partial<Product> = {}): Product {
     activeVariantCount: 0,
     photo: null,
     requiresHeight: true,
+    package: null,
     ...overrides,
   }
 }

@@ -20,6 +20,7 @@ const productDto = {
   variant_count: 0,
   photo: null,
   requires_height: false,
+  package: { weight_grams: 300, height_cm: 4, width_cm: 25, length_cm: 30 },
 }
 const product = {
   id: PRODUCT_ID,
@@ -31,6 +32,7 @@ const product = {
   activeVariantCount: 0,
   photo: null,
   requiresHeight: false,
+  package: { weightGrams: 300, heightCm: 4, widthCm: 25, lengthCm: 30 },
 }
 const photoDto = { content_type: 'image/png', size_bytes: 2048, updated_at: '2026-12-27T12:00:00Z' }
 const categoryDto = {
@@ -45,6 +47,7 @@ const input = {
   description: null,
   price: null,
   requiresHeight: false,
+  package: null,
 }
 
 function setup(responder: Responder, onUnauthorized = vi.fn(async () => false)) {
@@ -184,6 +187,8 @@ describe('list', () => {
     ['slug ausente', [{ id: 'x', name: 'X', status: 'draft', variant_count: 0 }]],
     ['altura ausente', [{ ...productDto, requires_height: undefined }]],
     ['altura com tipo inválido', [{ ...productDto, requires_height: 'true' }]],
+    ['medidas ausentes', [{ ...productDto, package: undefined }]],
+    ['medidas incompletas', [{ ...productDto, package: { weight_grams: 300 } }]],
   ])('corpo inválido (%s) vira unexpected', async (_, body) => {
     const { gateway } = setup(() => Response.json(body))
     expect(await gateway.list({ limit: 25, offset: 0, status: null })).toEqual({
@@ -268,6 +273,7 @@ describe('create', () => {
         description: 'Macia',
         price: '89.9',
         requiresHeight: true,
+        package: { weightGrams: 300, heightCm: 4, widthCm: 25, lengthCm: 30 },
       }),
     ).toEqual({ ok: true, value: { id: 'new-id' } })
     expect(requests[0].method).toBe('POST')
@@ -278,6 +284,7 @@ describe('create', () => {
       description: 'Macia',
       price: '89.9',
       requires_height: true,
+      package: { weight_grams: 300, height_cm: 4, width_cm: 25, length_cm: 30 },
     })
   })
 
@@ -290,6 +297,7 @@ describe('create', () => {
       description: null,
       price: null,
       requires_height: false,
+      package: null,
     })
   })
 
@@ -314,6 +322,12 @@ describe('create', () => {
 })
 
 describe('update', () => {
+  it('leva as medidas no PUT', async () => {
+    const { gateway, requests } = setup(status(204))
+    await gateway.update(PRODUCT_ID, { ...input, package: product.package })
+    expect((await requests[0].json()).package).toEqual(productDto.package)
+  })
+
   it('envia PUT com todos os campos, inclusive os nulos (substitui tudo)', async () => {
     const { gateway, requests } = setup(status(204))
     expect(await gateway.update(PRODUCT_ID, { ...input, name: 'Nova' })).toEqual({
@@ -328,6 +342,7 @@ describe('update', () => {
       description: null,
       price: null,
       requires_height: false,
+      package: null,
     })
   })
 

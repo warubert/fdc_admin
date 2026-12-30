@@ -110,7 +110,13 @@ export interface paths {
                          *       "status": "active",
                          *       "variant_count": 3,
                          *       "photo": null,
-                         *       "requires_height": true
+                         *       "requires_height": true,
+                         *       "package": {
+                         *         "weight_grams": 300,
+                         *         "height_cm": 4,
+                         *         "width_cm": 25,
+                         *         "length_cm": 30
+                         *       }
                          *     }
                          */
                         "application/json": components["schemas"]["Product"];
@@ -1185,6 +1191,14 @@ export interface components {
              * @default true
              */
             requires_height: boolean;
+            /** @description Weight and size of one packed unit, for every variant (ADR-039). Absent or null clears it, and carts with this product are quoted by the regional table. */
+            package?: components["schemas"]["ProductPackage"] | null;
+        };
+        ProductPackage: {
+            weight_grams: number;
+            height_cm: number;
+            width_cm: number;
+            length_cm: number;
         };
         VariantInput: {
             /** @description Trimmed; required. */
@@ -1215,6 +1229,7 @@ export interface components {
             stock_quantity: number;
         };
         Product: {
+            package: components["schemas"]["ProductPackage"] | null;
             requires_height: boolean;
             /** Format: uuid */
             id: string;

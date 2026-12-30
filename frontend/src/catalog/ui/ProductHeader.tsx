@@ -3,6 +3,7 @@ import Link from 'next/link'
 import type { RefObject } from 'react'
 import { buttonClass, eyebrowClass, pageTitleClass, textLinkClass } from '../../shared/ui/styles'
 import {
+  formatPackage,
   needsActiveVariantHint,
   productStatusLabel,
   productTransitions,
@@ -59,6 +60,9 @@ export function ProductHeader({
             <span className={STATUS_BADGE_CLASS}>{productStatusLabel(product.status)}</span>
             <span>Variantes ativas: {product.activeVariantCount}</span>
             <span>Preço: {product.price === null ? PRICE_MISSING : formatBrl(product.price)}</span>
+            <span>
+              Embalado: {product.package === null ? 'sem medidas' : formatPackage(product.package)}
+            </span>
           </p>
           {product.description && (
             <p className="max-w-prose text-sm wrap-anywhere whitespace-pre-line text-ink-soft">

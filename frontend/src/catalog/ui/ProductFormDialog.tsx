@@ -19,6 +19,7 @@ import { createProduct, updateProduct } from '../application/productThunks'
 import type { CatalogError } from '../domain/category'
 import {
   DESCRIPTION_MAX_LENGTH,
+  EMPTY_PACKAGE_DRAFT,
   draftFromProduct,
   hasProductDraftErrors,
   isProductDraftDirty,
@@ -30,6 +31,7 @@ import {
   type ProductDraftErrors,
 } from '../domain/product'
 import { selectCanWriteProducts } from '../state/productSelectors'
+import { PackageFields } from './PackageFields'
 import { PRICE_INPUT_ERRORS } from './priceMessages'
 import { productErrorMessage, type ProductMessage } from './productMessages'
 
@@ -39,6 +41,7 @@ const EMPTY_DRAFT: ProductDraft = {
   description: '',
   price: '',
   requiresHeight: true,
+  package: EMPTY_PACKAGE_DRAFT,
 }
 const NAME_REQUIRED = 'Informe o nome.'
 const DESCRIPTION_TOO_LONG = `Use no máximo ${DESCRIPTION_MAX_LENGTH} caracteres.`
@@ -313,6 +316,11 @@ export function ProductFormDialog(props: ProductFormDialogProps) {
             {HEIGHT_HINT}
           </p>
         </div>
+        <PackageFields
+          value={draft.package}
+          errors={errors.package}
+          onChange={(next) => update({ package: next })}
+        />
         {generalMessage && (
           <p className={formErrorClass} role="alert">
             {generalMessage.text}

@@ -106,7 +106,9 @@ export function productErrorMessage(
   }
   if (error.kind === 'validation') {
     if (operation === 'save') {
-      return general('Não foi possível salvar. Verifique o nome, a descrição e o preço.')
+      return general(
+        'Não foi possível salvar. Verifique o nome, a descrição, o preço e as medidas.',
+      )
     }
     if (operation === 'activate' && error.reason === 'product_needs_price') {
       return general(

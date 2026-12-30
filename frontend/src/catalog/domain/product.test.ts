@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  EMPTY_PACKAGE_DRAFT,
+  formatPackage,
   draftFromProduct,
   isProductId,
   isProductDraftDirty,
@@ -23,6 +25,7 @@ const product: Product = {
   activeVariantCount: 0,
   photo: null,
   requiresHeight: false,
+  package: { weightGrams: 300, heightCm: 4, widthCm: 25, lengthCm: 30 },
 }
 
 const draft = (overrides: Partial<ProductDraft> = {}): ProductDraft => ({
@@ -31,6 +34,7 @@ const draft = (overrides: Partial<ProductDraft> = {}): ProductDraft => ({
   description: '',
   price: '',
   requiresHeight: true,
+  package: EMPTY_PACKAGE_DRAFT,
   ...overrides,
 })
 
@@ -63,6 +67,45 @@ describe('validateProductDraft', () => {
   })
 })
 
+describe('peso e medidas', () => {
+  const full = { weightGrams: '300', heightCm: '4', widthCm: '25', lengthCm: '30' }
+
+  it('os quatro ou nenhum', () => {
+    expect(validateProductDraft(draft({ package: full }))).toEqual({})
+    expect(validateProductDraft(draft({ package: { ...full, widthCm: ' ' } }))).toEqual({
+      package: { widthCm: 'required' },
+    })
+  })
+
+  it.each([
+    ['weightGrams', '0', 'out_of_range'],
+    ['weightGrams', '1', undefined],
+    ['weightGrams', '30000', undefined],
+    ['weightGrams', '30001', 'out_of_range'],
+    ['heightCm', '-1', 'out_of_range'],
+    ['widthCm', '200', undefined],
+    ['lengthCm', '201', 'out_of_range'],
+    ['lengthCm', '1,5', 'not_integer'],
+    ['lengthCm', '1e2', 'not_integer'],
+  ])('%s = %j → %s', (field, text, error) => {
+    expect(validateProductDraft(draft({ package: { ...full, [field]: text } }))).toEqual(
+      error ? { package: { [field]: error } } : {},
+    )
+  })
+
+  it('converte para números e apaga quando os quatro ficam em branco', () => {
+    expect(toCreateProductInput(draft({ package: full })).package).toEqual(product.package)
+    expect(
+      toUpdateProductInput({ ...draftFromProduct(product), package: EMPTY_PACKAGE_DRAFT }, product)
+        .package,
+    ).toBeNull()
+  })
+
+  it('texto de leitura', () => {
+    expect(formatPackage(product.package!)).toBe('300 g, 4 × 25 × 30 cm')
+  })
+})
+
 describe('toCreateProductInput', () => {
   it('slug, descrição e preço em branco viram null', () => {
     expect(toCreateProductInput(draft({ slug: '  ', description: ' ', price: ' ' }))).toEqual({
@@ -71,6 +114,7 @@ describe('toCreateProductInput', () => {
       description: null,
       price: null,
       requiresHeight: true,
+      package: null,
     })
   })
 
@@ -89,6 +133,7 @@ describe('toCreateProductInput', () => {
       description: ' Macia ',
       price: '89.9',
       requiresHeight: true,
+      package: null,
     })
   })
 })
@@ -110,6 +155,7 @@ describe('toUpdateProductInput', () => {
       description: 'Algodão orgânico.',
       price: '89.90',
       requiresHeight: false,
+      package: { weightGrams: 300, heightCm: 4, widthCm: 25, lengthCm: 30 },
     })
     expect(toUpdateProductInput(draft({ name: 'Nova' }), product)).toEqual({
       name: 'Nova',
@@ -117,6 +163,7 @@ describe('toUpdateProductInput', () => {
       description: null,
       price: null,
       requiresHeight: true,
+      package: null,
     })
   })
 })
@@ -129,6 +176,7 @@ describe('draftFromProduct e isProductDraftDirty', () => {
       description: 'Algodão orgânico.',
       price: '89,90',
       requiresHeight: false,
+      package: { weightGrams: '300', heightCm: '4', widthCm: '25', lengthCm: '30' },
     })
   })
 
@@ -147,6 +195,8 @@ describe('draftFromProduct e isProductDraftDirty', () => {
     expect(isProductDraftDirty({ ...baseline, description: 'x' }, baseline)).toBe(true)
     expect(isProductDraftDirty({ ...baseline, price: '1' }, baseline)).toBe(true)
     expect(isProductDraftDirty({ ...baseline, requiresHeight: true }, baseline)).toBe(true)
+    const heavier = { ...baseline.package, weightGrams: '301' }
+    expect(isProductDraftDirty({ ...baseline, package: heavier }, baseline)).toBe(true)
   })
 })
 

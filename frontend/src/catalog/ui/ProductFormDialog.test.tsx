@@ -36,6 +36,7 @@ const editing = product({
   description: 'Algodão orgânico.',
   price: '89.90',
   requiresHeight: false,
+  package: { weightGrams: 300, heightCm: 4, widthCm: 25, lengthCm: 30 },
 })
 
 async function setup(
@@ -96,7 +97,14 @@ describe('ProductFormDialog — criação', () => {
     await user.type(nameInput(), 'Camiseta básica')
     await user.click(createButton())
     expect(productGateway.calls.create).toEqual([
-      { name: 'Camiseta básica', slug: null, description: null, price: null, requiresHeight: true },
+      {
+        name: 'Camiseta básica',
+        slug: null,
+        description: null,
+        price: null,
+        requiresHeight: true,
+        package: null,
+      },
     ])
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith({ kind: 'created', id: 'novo' }))
   })
@@ -114,6 +122,7 @@ describe('ProductFormDialog — criação', () => {
         description: 'Algodão',
         price: '1234.5',
         requiresHeight: true,
+        package: null,
       },
     ])
   })
@@ -166,7 +175,11 @@ describe('ProductFormDialog — criação', () => {
 
   it.each([
     ['conflict', 'slug', 'Este slug já está em uso por outro produto.'],
-    ['validation', 'general', 'Não foi possível salvar. Verifique o nome, a descrição e o preço.'],
+    [
+      'validation',
+      'general',
+      'Não foi possível salvar. Verifique o nome, a descrição, o preço e as medidas.',
+    ],
     [
       'unavailable',
       'general',
@@ -295,6 +308,7 @@ describe('ProductFormDialog — edição', () => {
           description: 'Algodão orgânico.',
           price: '89.90',
           requiresHeight: false,
+          package: { weightGrams: 300, heightCm: 4, widthCm: 25, lengthCm: 30 },
         },
       },
     ])
@@ -307,6 +321,35 @@ describe('ProductFormDialog — edição', () => {
     await user.click(heightCheckbox())
     await user.click(saveButton())
     expect(productGateway.calls.update[0].input.requiresHeight).toBe(true)
+  })
+
+  it('mostra as medidas, com a explicação, e envia a mudança', async () => {
+    const { user, productGateway } = await setup('edit')
+    const weight = screen.getByLabelText<HTMLInputElement>('Peso (g)')
+    expect(weight.value).toBe('300')
+    expect(screen.getByText(/o frete do carrinho inteiro usa a tabela por região/)).toBeTruthy()
+    await user.clear(weight)
+    await user.type(weight, '450')
+    await user.click(saveButton())
+    expect(productGateway.calls.update[0].input.package).toEqual({
+      weightGrams: 450,
+      heightCm: 4,
+      widthCm: 25,
+      lengthCm: 30,
+    })
+  })
+
+  it('medidas incompletas ou fora do limite bloqueiam o envio', async () => {
+    const { user, productGateway } = await setup('edit')
+    const weight = screen.getByLabelText<HTMLInputElement>('Peso (g)')
+    await user.clear(weight)
+    await user.clear(screen.getByLabelText('Altura (cm)'))
+    await user.type(screen.getByLabelText('Altura (cm)'), '201')
+    await user.click(saveButton())
+    expect(screen.getByText('Preencha os quatro campos ou nenhum.')).toBeTruthy()
+    expect(screen.getByText('Use um valor de 1 a 200.')).toBeTruthy()
+    await waitFor(() => expect(document.activeElement).toBe(weight))
+    expect(productGateway.calls.update).toEqual([])
   })
 
   it('limpar o preço envia price nulo', async () => {
