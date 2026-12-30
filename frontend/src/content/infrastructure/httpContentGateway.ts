@@ -208,7 +208,9 @@ const SOCIAL_FIELDS: Record<keyof SocialLinks, string> = {
 
 function parseInformation(data: unknown): StoreInformation | null {
   if (!isRecord(data) || !isText(data.display_name)) return null
-  const { description, contact_email: contactEmail, contact_phone: contactPhone } = data
+  const { description, legal_name: legalName, cnpj } = data
+  const { contact_email: contactEmail, contact_phone: contactPhone } = data
+  if (!isNullableText(legalName) || !isNullableText(cnpj)) return null
   if (!isNullableText(description) || !isNullableText(contactEmail)) return null
   if (!isNullableText(contactPhone)) return null
   const address = data.address == null ? null : parseTexts<Address>(data.address, ADDRESS_FIELDS)
@@ -220,6 +222,8 @@ function parseInformation(data: unknown): StoreInformation | null {
   return {
     displayName: data.display_name,
     description: description ?? null,
+    legalName: legalName ?? null,
+    cnpj: cnpj ?? null,
     contactEmail: contactEmail ?? null,
     contactPhone: contactPhone ?? null,
     address,
@@ -251,6 +255,8 @@ const toDto = (values: object, fields: Record<string, string>) =>
 const informationBody = (input: StoreInformationInput): Schemas['StoreInformation'] => ({
   display_name: input.displayName,
   description: input.description,
+  legal_name: input.legalName,
+  cnpj: input.cnpj,
   contact_email: input.contactEmail,
   contact_phone: input.contactPhone,
   address: input.address && toDto(input.address, ADDRESS_FIELDS),

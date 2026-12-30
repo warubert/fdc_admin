@@ -1,4 +1,5 @@
 // Informações da loja (data-model.md). Sem dependência de React, Next, Redux ou HTTP.
+import { formatCnpj, isValidCnpj, normalizeCnpj } from './cnpj'
 import type { ContentImage, Seo } from './publication'
 
 export interface Address {
@@ -22,6 +23,10 @@ export interface SocialLinks {
 export interface StoreInformation {
   readonly displayName: string
   readonly description: string | null
+  /** Razão social. */
+  readonly legalName: string | null
+  /** 14 posições, sem pontuação. */
+  readonly cnpj: string | null
   readonly contactEmail: string | null
   readonly contactPhone: string | null
   readonly address: Address | null
@@ -43,6 +48,8 @@ export interface StoreInformationView {
 export interface StoreInformationDraft {
   displayName: string
   description: string
+  legalName: string
+  cnpj: string
   contactEmail: string
   contactPhone: string
   street: string
@@ -66,6 +73,8 @@ export type StoreInformationErrors = Partial<Record<keyof StoreInformationDraft,
 export const emptyDraft = (): StoreInformationDraft => ({
   displayName: '',
   description: '',
+  legalName: '',
+  cnpj: '',
   contactEmail: '',
   contactPhone: '',
   street: '',
@@ -92,6 +101,8 @@ export function draftFrom(info: StoreInformation | null): StoreInformationDraft 
     ...info.socialLinks,
     displayName: info.displayName,
     description: info.description,
+    legalName: info.legalName,
+    cnpj: info.cnpj && formatCnpj(info.cnpj),
     contactEmail: info.contactEmail,
     contactPhone: info.contactPhone,
     seoTitle: info.seo.title,
@@ -106,6 +117,7 @@ export function draftFrom(info: StoreInformation | null): StoreInformationDraft 
 const LIMITS: Partial<Record<keyof StoreInformationDraft, number>> = {
   displayName: 120,
   description: 500,
+  legalName: 200,
   contactEmail: 254,
   street: 120,
   number: 120,
@@ -133,6 +145,7 @@ export function validateStoreInformationDraft(
     if (value(key).length > limit) errors[key] = `Use no máximo ${limit} caracteres.`
   }
   if (!value('displayName')) errors.displayName = 'Informe o nome de exibição.'
+  if (value('cnpj') && !isValidCnpj(value('cnpj'))) errors.cnpj = 'CNPJ inválido.'
   if (value('contactEmail') && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value('contactEmail'))) {
     errors.contactEmail ??= 'E-mail inválido.'
   }
@@ -170,6 +183,8 @@ export function toStoreInformationInput(draft: StoreInformationDraft): StoreInfo
   return {
     displayName: draft.displayName.trim(),
     description: value('description'),
+    legalName: value('legalName'),
+    cnpj: normalizeCnpj(draft.cnpj) || null,
     contactEmail: value('contactEmail'),
     contactPhone: value('contactPhone'),
     address: Object.values(address).some(Boolean) ? address : null,

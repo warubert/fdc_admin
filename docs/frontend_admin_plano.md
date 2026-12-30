@@ -1757,6 +1757,15 @@ Aceite: em 29/12/2026, o lojista aprovou a etapa 24 com base nas duas execuçõe
     - PB-001 da etapa 24: o painel não tem favicon (404 no console). Proposta: adicionar o ícone
       da marca quando o lojista fornecer a identidade visual.
 
+11. **Razão social e CNPJ (resolvido em 29/12/2026):** o
+    [ADR-037](decisions/ADR-037-ajustes-para-o-frontend-da-loja.md) do backend acrescentou
+    `legal_name` e `cnpj` às informações da loja, e o `PUT` apaga do rascunho o que não for enviado.
+    `/vitrine/informacoes` passou a ler, editar e enviar os dois. O CNPJ aceita o formato numérico e
+    o alfanumérico, tem os dígitos verificadores conferidos e aparece com pontuação. No pedido, a
+    mesma variante pode ocupar uma linha por altura; a tabela de itens já não dependia de
+    `variant_id`, e um teste passou a garantir isso. O painel deve ser publicado depois do backend
+    com as migrações 0046 e 0047.
+
 ## Gate de entrega
 
 Com uma conta autorizada, executar a jornada de venda:

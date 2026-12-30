@@ -17,6 +17,13 @@ export const INFORMATION_FIELDS: readonly { title?: string; fields: readonly Fie
     ],
   },
   {
+    title: 'Dados da empresa',
+    fields: [
+      { key: 'legalName', label: 'Razão social', limit: 200 },
+      { key: 'cnpj', label: 'CNPJ' },
+    ],
+  },
+  {
     title: 'Endereço',
     fields: [
       { key: 'street', label: 'Rua' },

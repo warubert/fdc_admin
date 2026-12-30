@@ -25,11 +25,37 @@ describe('gateway: informações da loja', () => {
         draft: {
           displayName: 'Loja',
           description: null,
+          legalName: null,
+          cnpj: null,
           address: null,
           logo: { id: 'i1', contentType: 'image/png', sizeBytes: 3, uploadedAt: 10 },
         },
       },
     })
+  })
+
+  it('lê a razão social e o CNPJ e os devolve ao salvar', async () => {
+    const legal = { legal_name: 'Alfa Ltda', cnpj: '11222333000181' }
+    const { api, sent } = gateway(
+      { body: { ...view, draft: { ...info, ...legal } } },
+      { body: view },
+    )
+    const result = await api.getStoreInformation()
+    const draft = result.ok ? result.value.draft : null
+    expect(draft).toMatchObject({ legalName: 'Alfa Ltda', cnpj: '11222333000181' })
+    await api.saveStoreInformation(toStoreInformationInput(draftFrom(draft)))
+    expect(JSON.parse(sent[1].text)).toMatchObject(legal)
+  })
+
+  it('envia nulos quando a razão social e o CNPJ estão vazios', async () => {
+    const { api, sent } = gateway({ body: view })
+    await api.saveStoreInformation(toStoreInformationInput(draftFrom(storeInformation())))
+    expect(JSON.parse(sent[0].text)).toMatchObject({ legal_name: null, cnpj: null })
+  })
+
+  it.each([{ legal_name: 1 }, { cnpj: 1 }])('recusa %j fora do contrato', async (wrong) => {
+    const { api } = gateway({ body: { ...view, draft: { ...info, ...wrong } } })
+    expect(await api.getStoreInformation()).toEqual({ ok: false, error: { kind: 'unexpected' } })
   })
 
   it('salva o corpo inteiro em snake_case, sem logo', async () => {

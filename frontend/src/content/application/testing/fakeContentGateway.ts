@@ -39,6 +39,8 @@ export function storeInformation(overrides: Partial<StoreInformation> = {}): Sto
   return {
     displayName: 'Loja Alfa',
     description: 'Roupas',
+    legalName: null,
+    cnpj: null,
     contactEmail: 'contato@example.test',
     contactPhone: '11 99999-0000',
     address: null,

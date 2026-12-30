@@ -912,6 +912,7 @@ export interface components {
             };
             shipment: components["schemas"]["Shipment"] | null;
         };
+        /** @description The same variant repeats when its pieces have different heights (ADR-037); it does not identify an item. */
         OrderItem: {
             /** Format: uuid */
             product_id: string | null;
