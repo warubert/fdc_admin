@@ -39,10 +39,44 @@ describe('rascunho das informações', () => {
     ).toEqual({})
   })
 
+  it.each(['11222333000181', '11.222.333/0001-81', '12.ABC.345/01DE-35', '12abc34501de35'])(
+    'aceita o CNPJ %s',
+    (cnpj) => {
+      expect(errors({ cnpj })).toEqual({})
+    },
+  )
+
+  it.each([
+    '11222333000180',
+    '11222333000191',
+    '1122233300018',
+    '112223330001811',
+    '00000000000000',
+    '12ABC34501DEA5',
+    '11222333000181x',
+    'ÇÇ222333000181',
+  ])('recusa o CNPJ %s', (cnpj) => {
+    expect(errors({ cnpj })).toEqual({ cnpj: 'CNPJ inválido.' })
+  })
+
+  it('mostra o CNPJ com pontuação e o envia sem ela', () => {
+    const info = storeInformation({ legalName: 'Alfa Ltda', cnpj: '12ABC34501DE35' })
+    expect(draftFrom(info)).toMatchObject({ legalName: 'Alfa Ltda', cnpj: '12.ABC.345/01DE-35' })
+    expect(toStoreInformationInput(draftFrom(info))).toMatchObject({
+      legalName: 'Alfa Ltda',
+      cnpj: '12ABC34501DE35',
+    })
+    expect(toStoreInformationInput(valid({ cnpj: ' 12.abc.345/01de-35 ' })).cnpj).toBe(
+      '12ABC34501DE35',
+    )
+    expect(toStoreInformationInput(valid())).toMatchObject({ legalName: null, cnpj: null })
+  })
+
   it.each([
     ['displayName', { displayName: ' ' }, 'Informe o nome de exibição.'],
     ['displayName', { displayName: long(121) }, 'Use no máximo 120 caracteres.'],
     ['description', { description: long(501) }, 'Use no máximo 500 caracteres.'],
+    ['legalName', { legalName: long(201) }, 'Use no máximo 200 caracteres.'],
     ['contactEmail', { contactEmail: 'sem-arroba' }, 'E-mail inválido.'],
     ['contactEmail', { contactEmail: `${long(250)}@b.com` }, 'Use no máximo 254 caracteres.'],
     ['contactPhone', { contactPhone: '123' }, 'Telefone inválido.'],
@@ -82,6 +116,9 @@ describe('rascunho das informações', () => {
     expect(hasUnpublishedChanges(view())).toBe(false)
     expect(
       hasUnpublishedChanges(view(storeInformation({ description: 'x' }), storeInformation())),
+    ).toBe(true)
+    expect(
+      hasUnpublishedChanges(view(storeInformation({ cnpj: '11222333000181' }), storeInformation())),
     ).toBe(true)
     expect(
       hasUnpublishedChanges(

@@ -42,6 +42,8 @@ export interface paths {
                          *           "state": "PE",
                          *           "street": null
                          *         },
+                         *         "legal_name": "Loja Exemplo Comércio de Roupas Ltda",
+                         *         "cnpj": "11222333000181",
                          *         "contact_email": "contato@example.com",
                          *         "contact_phone": "+55 81 90000-0000",
                          *         "description": "Moda",
@@ -69,6 +71,8 @@ export interface paths {
                          *           "state": "PE",
                          *           "street": null
                          *         },
+                         *         "legal_name": "Loja Exemplo Comércio de Roupas Ltda",
+                         *         "cnpj": "11222333000181",
                          *         "contact_email": "contato@example.com",
                          *         "contact_phone": "+55 81 90000-0000",
                          *         "description": "Moda",
@@ -3227,6 +3231,10 @@ export interface components {
         StoreInformation: {
             display_name: string;
             description?: string | null;
+            /** @description Registered company name (razão social). Published with the store information. */
+            legal_name?: string | null;
+            /** @description Numeric or alphanumeric CNPJ, with or without the `NN.NNN.NNN/NNNN-NN` punctuation. The check digits are verified; answered without punctuation, in upper case. */
+            cnpj?: string | null;
             contact_email?: string | null;
             contact_phone?: string | null;
             address?: components["schemas"]["Address"] | null;

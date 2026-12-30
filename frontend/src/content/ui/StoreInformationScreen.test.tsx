@@ -95,6 +95,40 @@ describe('StoreInformationScreen', () => {
     expect(published().getByText('Nova')).toBeTruthy()
   })
 
+  it('editar outro campo preserva a razão social e o CNPJ', async () => {
+    const draft = storeInformation({ legalName: 'Alfa Ltda', cnpj: '11222333000181' })
+    const view = storeInformationView({ draft, published: draft, publishedAt: 1_798_511_878 })
+    const { user, contentGateway } = await show(view)
+    contentGateway.respond('saveStoreInformation', contentOk(view))
+    fireEvent.change(await name(), { target: { value: 'Outra' } })
+    expect(screen.getByRole('textbox', { name: 'Razão social' })).toHaveProperty(
+      'value',
+      'Alfa Ltda',
+    )
+    expect(screen.getByRole('textbox', { name: 'CNPJ' })).toHaveProperty(
+      'value',
+      '11.222.333/0001-81',
+    )
+    expect(published().getByText('Alfa Ltda')).toBeTruthy()
+    expect(published().getByText('11.222.333/0001-81')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Salvar rascunho' }))
+    expect(contentGateway.calls.saveStoreInformation[0][0]).toMatchObject({
+      displayName: 'Outra',
+      legalName: 'Alfa Ltda',
+      cnpj: '11222333000181',
+    })
+  })
+
+  it('CNPJ inválido é apontado no campo e não é enviado', async () => {
+    const { user, contentGateway } = await show()
+    fireEvent.change(await screen.findByRole('textbox', { name: 'CNPJ' }), {
+      target: { value: '11.222.333/0001-80' },
+    })
+    await user.click(screen.getByRole('button', { name: 'Salvar rascunho' }))
+    expect(screen.getByText('CNPJ inválido.')).toBeTruthy()
+    expect(contentGateway.calls.saveStoreInformation).toHaveLength(0)
+  })
+
   it('422 do servidor mantém o digitado', async () => {
     const { user, contentGateway } = await show()
     contentGateway.respond('saveStoreInformation', contentFail('validation'))
