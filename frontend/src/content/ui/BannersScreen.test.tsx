@@ -50,6 +50,18 @@ describe('BannersScreen', () => {
     )
   })
 
+  it('lista e filtra os banners do topo da loja', async () => {
+    navigation.params = new URLSearchParams('posicao=store_header')
+    const { contentGateway } = await show([bannerWithImage({ placement: 'store_header' })])
+    const row = within((await screen.findByRole('link', { name: 'Liquidação' })).closest('tr')!)
+    expect(row.getByText('Topo da loja')).toBeTruthy()
+    expect(contentGateway.calls.listBanners[0][0]).toMatchObject({ placement: 'store_header' })
+    expect(screen.getByRole('combobox', { name: 'Posição' })).toHaveProperty(
+      'value',
+      'store_header',
+    )
+  })
+
   it('vazios e criação por permissão', async () => {
     await show([])
     expect(await screen.findByText('Nenhum banner ainda.')).toBeTruthy()

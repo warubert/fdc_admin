@@ -89,6 +89,7 @@ export function SelectField({
   onChange,
   options,
   error,
+  hint,
   disabled,
 }: {
   label: string
@@ -96,9 +97,11 @@ export function SelectField({
   onChange: (value: string) => void
   options: readonly { value: string; label: string }[]
   error?: string
+  hint?: string
   disabled?: boolean
 }) {
   const id = useId()
+  const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ')
   return (
     <div className={fieldClass}>
       <label htmlFor={id} className={labelClass}>
@@ -110,7 +113,7 @@ export function SelectField({
         value={value}
         disabled={disabled}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
+        aria-describedby={describedBy || undefined}
         onChange={(event) => onChange(event.target.value)}
       >
         {options.map((option) => (
@@ -119,6 +122,11 @@ export function SelectField({
           </option>
         ))}
       </select>
+      {hint && (
+        <p id={`${id}-hint`} className={fieldHintClass}>
+          {hint}
+        </p>
+      )}
       {error && (
         <p id={`${id}-error`} className={fieldErrorClass}>
           {error}

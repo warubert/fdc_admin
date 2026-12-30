@@ -1766,6 +1766,23 @@ Aceite: em 29/12/2026, o lojista aprovou a etapa 24 com base nas duas execuçõe
     `variant_id`, e um teste passou a garantir isso. O painel deve ser publicado depois do backend
     com as migrações 0046 e 0047.
 
+12. **Topo da loja, faixa de aviso e mínimo do frete grátis (29/12/2026):** o
+    [ADR-038](decisions/ADR-038-topo-aviso-e-frete-gratis-na-loja.md) do backend (PR #111)
+    acrescentou a posição de banner `store_header` e o campo `announcement` nas informações da loja.
+    - **Banners:** o painel lê, cria, edita e filtra a posição "Topo da loja", com a explicação no
+      formulário. As seções da homepage continuam só com `home_hero` e `home_secondary`. A posição
+      não tem rascunho: ao mudá-la num banner publicado ou agendado, o formulário avisa, antes de
+      salvar, que a mudança vale na hora.
+    - **Faixa de aviso:** `/vitrine/informacoes` tem o grupo "Faixa de aviso", com texto e link. O
+      painel envia `announcement` em toda gravação, com o valor lido do rascunho; texto e link vazios
+      enviam `null`. Mais de 120 caracteres, link inválido e link sem texto são recusados na tela.
+    - **Frete:** a ajuda do mínimo para frete grátis explica a regra "maior ou igual" e o exemplo de
+      400,01 para "mais de R$ 400,00". A API administrativa de frete não mudou.
+    - **Ordem de publicação:** backend com a migração 0048, depois este painel, e só então o primeiro
+      banner `store_header` ou a primeira faixa. Com o painel anterior, a lista de banners deixa de
+      abrir e a faixa é apagada do rascunho a cada gravação.
+    - Instagram fica adiado, e as telas da loja pública não fazem parte deste repositório.
+
 ## Gate de entrega
 
 Com uma conta autorizada, executar a jornada de venda:

@@ -16,6 +16,7 @@ import {
 } from '../../shared/ui/styles'
 import type { CollectionSummary } from '../domain/collection'
 import {
+  BANNER_PLACEMENTS,
   emptySectionDraft,
   MAX_FEATURED_PRODUCTS,
   sectionDraftFrom,
@@ -38,7 +39,7 @@ const KINDS: readonly { value: SectionKind; label: string }[] = [
   { value: 'text', label: 'Texto' },
 ]
 
-const PLACEMENTS = Object.entries(PLACEMENT_LABELS).map(([value, label]) => ({ value, label }))
+const PLACEMENTS = BANNER_PLACEMENTS.map((value) => ({ value, label: PLACEMENT_LABELS[value] }))
 
 export interface SectionFormDialogProps {
   /** Ausente: nova seção. A edição mantém o tipo. */

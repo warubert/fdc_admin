@@ -1,6 +1,7 @@
 // Informações da loja (data-model.md). Sem dependência de React, Next, Redux ou HTTP.
 import { formatCnpj, isValidCnpj, normalizeCnpj } from './cnpj'
 import type { ContentImage, Seo } from './publication'
+import { targetUrlError } from './targetUrl'
 
 export interface Address {
   readonly street: string | null
@@ -20,6 +21,12 @@ export interface SocialLinks {
   readonly youtubeUrl: string | null
 }
 
+/** Faixa de aviso da loja (ADR-038). */
+export interface Announcement {
+  readonly text: string
+  readonly targetUrl: string | null
+}
+
 export interface StoreInformation {
   readonly displayName: string
   readonly description: string | null
@@ -32,6 +39,8 @@ export interface StoreInformation {
   readonly address: Address | null
   readonly socialLinks: SocialLinks
   readonly seo: Seo
+  /** `null`: a loja não mostra a faixa. */
+  readonly announcement: Announcement | null
   readonly logo: ContentImage | null
 }
 
@@ -48,6 +57,8 @@ export interface StoreInformationView {
 export interface StoreInformationDraft {
   displayName: string
   description: string
+  announcementText: string
+  announcementUrl: string
   legalName: string
   cnpj: string
   contactEmail: string
@@ -73,6 +84,8 @@ export type StoreInformationErrors = Partial<Record<keyof StoreInformationDraft,
 export const emptyDraft = (): StoreInformationDraft => ({
   displayName: '',
   description: '',
+  announcementText: '',
+  announcementUrl: '',
   legalName: '',
   cnpj: '',
   contactEmail: '',
@@ -101,6 +114,8 @@ export function draftFrom(info: StoreInformation | null): StoreInformationDraft 
     ...info.socialLinks,
     displayName: info.displayName,
     description: info.description,
+    announcementText: info.announcement?.text,
+    announcementUrl: info.announcement?.targetUrl,
     legalName: info.legalName,
     cnpj: info.cnpj && formatCnpj(info.cnpj),
     contactEmail: info.contactEmail,
@@ -117,6 +132,7 @@ export function draftFrom(info: StoreInformation | null): StoreInformationDraft 
 const LIMITS: Partial<Record<keyof StoreInformationDraft, number>> = {
   displayName: 120,
   description: 500,
+  announcementText: 120,
   legalName: 200,
   contactEmail: 254,
   street: 120,
@@ -145,6 +161,15 @@ export function validateStoreInformationDraft(
     if (value(key).length > limit) errors[key] = `Use no máximo ${limit} caracteres.`
   }
   if (!value('displayName')) errors.displayName = 'Informe o nome de exibição.'
+  // O servidor recusa caracteres de controle, como a tabulação de um texto colado.
+  if (/\p{Cc}/u.test(value('announcementText'))) {
+    errors.announcementText ??= 'Use só texto, em uma linha.'
+  }
+  if (value('announcementUrl') && !value('announcementText')) {
+    errors.announcementText = 'Informe o texto da faixa ou apague o link.'
+  }
+  const target = targetUrlError(draft.announcementUrl)
+  if (target) errors.announcementUrl = target
   if (value('cnpj') && !isValidCnpj(value('cnpj'))) errors.cnpj = 'CNPJ inválido.'
   if (value('contactEmail') && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value('contactEmail'))) {
     errors.contactEmail ??= 'E-mail inválido.'
@@ -180,6 +205,7 @@ export function toStoreInformationInput(draft: StoreInformationDraft): StoreInfo
     state: value('state')?.toUpperCase() ?? null,
     postalCode: value('postalCode'),
   }
+  const announcementText = value('announcementText')
   return {
     displayName: draft.displayName.trim(),
     description: value('description'),
@@ -196,5 +222,8 @@ export function toStoreInformationInput(draft: StoreInformationDraft): StoreInfo
       youtubeUrl: value('youtubeUrl'),
     },
     seo: { title: value('seoTitle'), description: value('seoDescription') },
+    announcement: announcementText
+      ? { text: announcementText, targetUrl: value('announcementUrl') }
+      : null,
   }
 }

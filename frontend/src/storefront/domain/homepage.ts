@@ -2,7 +2,9 @@
 import { sameContent } from '../../content/domain/contentDiff'
 import type { CollectionStatus, CollectionTrail } from './collection'
 
-export type BannerPlacement = 'home_hero' | 'home_secondary'
+/** Posições de banner aceitas em seção: `store_header` não vale aqui (ADR-038). */
+export const BANNER_PLACEMENTS = ['home_hero', 'home_secondary'] as const
+export type BannerPlacement = (typeof BANNER_PLACEMENTS)[number]
 
 export type SectionInput =
   | { readonly kind: 'hero_banners'; readonly bannerPlacement: BannerPlacement }

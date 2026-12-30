@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { useUnsavedChanges } from '../../identity/ui/unsavedChangesContext'
 import { Field } from '../../shared/ui/Field'
-import { buttonClass, formErrorClass } from '../../shared/ui/styles'
+import { buttonClass, fieldHintClass, formErrorClass } from '../../shared/ui/styles'
 import { useFocusInvalid } from '../../orders/ui/useFocusInvalid'
 import { sameContent } from '../domain/contentDiff'
 import {
@@ -60,7 +60,7 @@ export function StoreInformationForm({
     }
   }
 
-  const field = ({ key, label, limit, multiline }: FieldSpec) => (
+  const field = ({ key, label, limit, hint, multiline }: FieldSpec) => (
     <Field
       key={key}
       label={label}
@@ -68,6 +68,7 @@ export function StoreInformationForm({
       onChange={(value) => change(key, value)}
       error={errors[key]}
       maxLength={limit}
+      hint={hint}
       multiline={multiline}
     />
   )
@@ -78,6 +79,7 @@ export function StoreInformationForm({
         group.title ? (
           <fieldset key={group.title} className={GROUP_CLASS}>
             <legend className={GROUP_TITLE_CLASS}>{group.title}</legend>
+            {group.note && <p className={fieldHintClass}>{group.note}</p>}
             {group.fields.map(field)}
           </fieldset>
         ) : (

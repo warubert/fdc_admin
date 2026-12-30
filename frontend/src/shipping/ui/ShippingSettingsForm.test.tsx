@@ -292,6 +292,14 @@ describe('ShippingSettingsForm — alterações não salvas', () => {
     expect(unload()).toBe(false)
   })
 
+  it('explica a regra do mínimo para frete grátis', async () => {
+    await render()
+    const input = screen.getAllByLabelText('Frete grátis a partir de (R$)')[0]
+    const help = document.getElementById(input.getAttribute('aria-describedby')!)
+    expect(help?.textContent).toMatch(/maior ou igual/)
+    expect(help?.textContent).toMatch(/preencha 400,01 em cada modalidade de cada região/)
+  })
+
   it('durante a troca de loja não há campos nem "Salvar" habilitados', async () => {
     const { store, gateway, shippingGateway } = await render()
     gateway.respond('selectTenant', () => deferred<never>().promise)

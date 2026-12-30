@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   collectionSummary,
@@ -48,6 +48,17 @@ describe('SectionFormDialog', () => {
     await user.click(save())
     expect(screen.getByText('Escreva o texto.')).toBeTruthy()
     expect(onSave).not.toHaveBeenCalled()
+  })
+
+  it('oferece só as posições da homepage nos banners', async () => {
+    await show()
+    const options = within(
+      screen.getByRole('combobox', { name: 'Posição dos banners' }),
+    ).getAllByRole('option')
+    expect(options.map((option) => (option as HTMLOptionElement).value)).toEqual([
+      'home_hero',
+      'home_secondary',
+    ])
   })
 
   it('escolhe produtos publicados e salva', async () => {

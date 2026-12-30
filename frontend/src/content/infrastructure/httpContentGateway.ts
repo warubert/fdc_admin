@@ -21,11 +21,18 @@ import {
   rawBody,
   type StatusMap,
 } from './contentHttp'
-import type { Banner, BannerContent, BannerInput, BannerPlacement } from '../domain/banner'
+import {
+  PLACEMENT_LABELS,
+  type Banner,
+  type BannerContent,
+  type BannerInput,
+  type BannerPlacement,
+} from '../domain/banner'
 import type { Page, PageContent, PageInput } from '../domain/page'
 import type { PublicationStatus, Schedule } from '../domain/publication'
 import type {
   Address,
+  Announcement,
   SocialLinks,
   StoreInformation,
   StoreInformationInput,
@@ -135,7 +142,7 @@ const BANNER_IMAGE = `${ADMIN}/banners/{banner_id}/image` as const
 
 const IMAGE_REQUIRED = new Set(['banner_image_required'] as const)
 const UPLOAD_REASONS = new Set(IMAGE_REASONS)
-const PLACEMENTS: ReadonlySet<unknown> = new Set<BannerPlacement>(['home_hero', 'home_secondary'])
+const PLACEMENTS: ReadonlySet<unknown> = new Set(Object.keys(PLACEMENT_LABELS))
 
 function parseBannerContent(data: unknown): BannerContent | null {
   if (!isRecord(data) || !isText(data.title)) return null
@@ -206,6 +213,16 @@ const SOCIAL_FIELDS: Record<keyof SocialLinks, string> = {
   youtubeUrl: 'youtube_url',
 }
 
+/** Sem texto não há faixa (ADR-038); `undefined` quando está fora do contrato. */
+function parseAnnouncement(data: unknown): Announcement | null | undefined {
+  if (data == null) return null
+  if (Array.isArray(data)) return undefined
+  const fields = { text: 'text', targetUrl: 'target_url' }
+  const value = parseTexts<{ text: string | null; targetUrl: string | null }>(data, fields)
+  if (!value) return undefined
+  return value.text ? { text: value.text, targetUrl: value.targetUrl } : null
+}
+
 function parseInformation(data: unknown): StoreInformation | null {
   if (!isRecord(data) || !isText(data.display_name)) return null
   const { description, legal_name: legalName, cnpj } = data
@@ -216,9 +233,10 @@ function parseInformation(data: unknown): StoreInformation | null {
   const address = data.address == null ? null : parseTexts<Address>(data.address, ADDRESS_FIELDS)
   const socialLinks = parseTexts<SocialLinks>(data.social_links ?? {}, SOCIAL_FIELDS)
   const seo = parseSeo(data.seo)
+  const announcement = parseAnnouncement(data.announcement)
   const logo = data.logo == null ? null : parseImage(data.logo)
   if ((data.address != null && !address) || !socialLinks || !seo) return null
-  if (data.logo != null && !logo) return null
+  if (announcement === undefined || (data.logo != null && !logo)) return null
   return {
     displayName: data.display_name,
     description: description ?? null,
@@ -229,6 +247,7 @@ function parseInformation(data: unknown): StoreInformation | null {
     address,
     socialLinks,
     seo,
+    announcement,
     logo,
   }
 }
@@ -262,6 +281,11 @@ const informationBody = (input: StoreInformationInput): Schemas['StoreInformatio
   address: input.address && toDto(input.address, ADDRESS_FIELDS),
   social_links: toDto(input.socialLinks, SOCIAL_FIELDS),
   seo: { title: input.seo.title, description: input.seo.description },
+  // O `PUT` substitui tudo: sem o campo, a faixa seria apagada do rascunho.
+  announcement: input.announcement && {
+    text: input.announcement.text,
+    target_url: input.announcement.targetUrl,
+  },
 })
 
 /** Gateway do conteúdo sobre o cliente tipado autenticado; nada é registrado em log. */

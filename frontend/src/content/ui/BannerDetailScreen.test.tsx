@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   banner,
@@ -42,6 +42,9 @@ async function show(resource = banner(), permissions = READ_MANAGE) {
   })
 }
 
+const PLACEMENT_WARNING = /A posição não tem rascunho/
+const placement = () => screen.findByRole('combobox', { name: 'Posição' })
+
 const fill = (name: string, value: string) =>
   fireEvent.change(screen.getByRole('textbox', { name }), { target: { value } })
 
@@ -57,6 +60,19 @@ describe('BannerCreateScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Criar banner' }))
     expect(contentGateway.calls.createBanner).toHaveLength(1)
     expect(navigation.router.push).toHaveBeenCalledWith(`/vitrine/banners/${BANNER_ID}`)
+  })
+
+  it('cria um banner do topo da loja, com a explicação da posição', async () => {
+    const { user, contentGateway } = await create()
+    expect(screen.queryByText(/atrás do logo em todas as páginas/)).toBeNull()
+    await user.selectOptions(await placement(), 'store_header')
+    const help = screen.getByText(/atrás do logo em todas as páginas/)
+    expect(help.textContent).toMatch(/título serve de texto alternativo/)
+    expect(help.textContent).toMatch(/vale o primeiro na ordem/)
+    expect((await placement()).getAttribute('aria-describedby')).toBe(help.id)
+    expect(screen.queryByText(PLACEMENT_WARNING)).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Criar banner' }))
+    expect(contentGateway.calls.createBanner[0][0]).toMatchObject({ placement: 'store_header' })
   })
 
   it('criação ambígua mostra a mensagem e não reenvia', async () => {
@@ -117,6 +133,28 @@ describe('BannerDetailScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Publicar' }))
     const block = within(screen.getByRole('region', { name: 'Publicado' }))
     expect(await block.findByText('Enviada em 28/12/2026, 23:37')).toBeTruthy()
+  })
+
+  it.each(['published', 'scheduled'] as const)(
+    'avisa antes de salvar que a posição de um banner %s muda na hora',
+    async (status) => {
+      const published = bannerWithImage({ status, published: bannerWithImage().draft })
+      const { user, contentGateway } = await show(published)
+      await placement()
+      expect(screen.queryByText(PLACEMENT_WARNING)).toBeNull()
+      await user.selectOptions(await placement(), 'store_header')
+      expect(screen.getByText(PLACEMENT_WARNING)).toBeTruthy()
+      contentGateway.respond('saveBanner', contentOk({ ...published, placement: 'store_header' }))
+      await user.click(screen.getByRole('button', { name: 'Salvar rascunho' }))
+      expect(contentGateway.calls.saveBanner[0][1]).toMatchObject({ placement: 'store_header' })
+      await waitFor(() => expect(screen.queryByText(PLACEMENT_WARNING)).toBeNull())
+    },
+  )
+
+  it('em rascunho, mudar a posição não mostra o aviso', async () => {
+    const { user } = await show()
+    await user.selectOptions(await placement(), 'store_header')
+    expect(screen.queryByText(PLACEMENT_WARNING)).toBeNull()
   })
 
   it('409 banner_image_required usa a mesma mensagem', async () => {
