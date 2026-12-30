@@ -13,7 +13,9 @@ export interface FieldProps {
   readOnly?: boolean
   disabled?: boolean
   type?: 'text' | 'datetime-local'
-  inputMode?: 'numeric' | 'tel' | 'email' | 'url'
+  inputMode?: 'numeric' | 'decimal' | 'tel' | 'email' | 'url'
+  /** Só a aparência: quem envia converte o valor. */
+  uppercase?: boolean
 }
 
 /** Campo com rótulo, ajuda, contador e erro associados. */
@@ -29,6 +31,7 @@ export function Field({
   disabled,
   type = 'text',
   inputMode,
+  uppercase,
 }: FieldProps) {
   const id = useId()
   const describedBy = [hint && `${id}-hint`, maxLength && `${id}-count`, error && `${id}-error`]
@@ -60,7 +63,7 @@ export function Field({
           {...common}
           type={type}
           inputMode={inputMode}
-          className={inputClass}
+          className={uppercase ? `${inputClass} uppercase` : inputClass}
           onChange={(event) => onChange(event.target.value)}
         />
       )}

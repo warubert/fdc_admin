@@ -3,11 +3,20 @@ import type { ReactNode } from 'react'
 import { CATALOG_MESSAGE_CLASS, MESSAGE_LINK_CLASS } from '../../catalog/ui/catalogStyles'
 import { buttonClass, eyebrowClass, pageTitleClass } from './styles'
 
-export function ScreenHeader({ title, children }: { title: string; children?: ReactNode }) {
+export function ScreenHeader({
+  title,
+  eyebrow = 'VITRINE',
+  children,
+}: {
+  title: string
+  /** Área da tela, acima do título. */
+  eyebrow?: string
+  children?: ReactNode
+}) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-6">
       <div className="min-w-0">
-        <p className={eyebrowClass}>VITRINE</p>
+        <p className={eyebrowClass}>{eyebrow}</p>
         <h1 className={`${pageTitleClass} wrap-anywhere`}>{title}</h1>
       </div>
       {children}

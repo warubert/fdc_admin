@@ -7,6 +7,7 @@ import {
   Package,
   ShoppingBag,
   Store,
+  TicketPercent,
   Truck,
   type LucideIcon,
 } from 'lucide-react'
@@ -36,6 +37,7 @@ const AREA_ICONS: Record<string, LucideIcon> = {
   storefront: Store,
   shipping: Truck,
   orders: ShoppingBag,
+  coupons: TicketPercent,
   salesMetrics: ChartColumn,
 }
 
