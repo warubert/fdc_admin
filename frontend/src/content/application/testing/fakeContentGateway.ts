@@ -52,6 +52,7 @@ export function storeInformation(overrides: Partial<StoreInformation> = {}): Sto
       youtubeUrl: null,
     },
     seo: { title: null, description: null },
+    announcement: null,
     logo: null,
     ...overrides,
   }

@@ -4,16 +4,38 @@ export interface FieldSpec {
   key: keyof StoreInformationDraft
   label: string
   limit?: number
+  hint?: string
   multiline?: boolean
 }
 
-export const INFORMATION_FIELDS: readonly { title?: string; fields: readonly FieldSpec[] }[] = [
+export interface FieldGroup {
+  title?: string
+  note?: string
+  fields: readonly FieldSpec[]
+}
+
+export const INFORMATION_FIELDS: readonly FieldGroup[] = [
   {
     fields: [
       { key: 'displayName', label: 'Nome de exibição', limit: 120 },
       { key: 'description', label: 'Descrição', limit: 500, multiline: true },
       { key: 'contactEmail', label: 'E-mail de contato' },
       { key: 'contactPhone', label: 'Telefone de contato' },
+    ],
+  },
+  {
+    title: 'Faixa de aviso',
+    note:
+      'Aparece na loja quando há texto. O texto é livre: o sistema não confere se o valor citado ' +
+      'é o das regras de frete. Publicar a faixa publica também o que mais estiver no rascunho ' +
+      'das informações da loja.',
+    fields: [
+      { key: 'announcementText', label: 'Texto da faixa', limit: 120 },
+      {
+        key: 'announcementUrl',
+        label: 'Link da faixa (opcional)',
+        hint: 'Endereço https:// ou caminho da loja começando com /.',
+      },
     ],
   },
   {

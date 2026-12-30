@@ -53,7 +53,42 @@ describe('gateway: informações da loja', () => {
     expect(JSON.parse(sent[0].text)).toMatchObject({ legal_name: null, cnpj: null })
   })
 
-  it.each([{ legal_name: 1 }, { cnpj: 1 }])('recusa %j fora do contrato', async (wrong) => {
+  it('lê a faixa de aviso e a devolve ao salvar', async () => {
+    const announcement = { text: 'Frete grátis', target_url: '/paginas/frete' }
+    const { api, sent } = gateway(
+      { body: { ...view, draft: { ...info, announcement } } },
+      { body: view },
+    )
+    const result = await api.getStoreInformation()
+    const draft = result.ok ? result.value.draft : null
+    expect(draft?.announcement).toEqual({ text: 'Frete grátis', targetUrl: '/paginas/frete' })
+    await api.saveStoreInformation(toStoreInformationInput(draftFrom(draft)))
+    expect(JSON.parse(sent[1].text).announcement).toEqual(announcement)
+  })
+
+  it.each([undefined, null, {}, { text: null, target_url: null }])(
+    'sem faixa (%j), lê e envia null',
+    async (announcement) => {
+      const { api, sent } = gateway(
+        { body: { ...view, draft: { ...info, announcement } } },
+        { body: view },
+      )
+      const result = await api.getStoreInformation()
+      const draft = result.ok ? result.value.draft : null
+      expect(draft).toHaveProperty('announcement', null)
+      await api.saveStoreInformation(toStoreInformationInput(draftFrom(draft)))
+      expect(JSON.parse(sent[1].text)).toHaveProperty('announcement', null)
+    },
+  )
+
+  it.each([
+    { legal_name: 1 },
+    { cnpj: 1 },
+    { announcement: 'Aviso' },
+    { announcement: [] },
+    { announcement: { text: 1 } },
+    { announcement: { text: 'Aviso', target_url: 1 } },
+  ])('recusa %j fora do contrato', async (wrong) => {
     const { api } = gateway({ body: { ...view, draft: { ...info, ...wrong } } })
     expect(await api.getStoreInformation()).toEqual({ ok: false, error: { kind: 'unexpected' } })
   })

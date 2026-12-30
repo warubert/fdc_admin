@@ -119,6 +119,63 @@ describe('StoreInformationScreen', () => {
     })
   })
 
+  describe('faixa de aviso', () => {
+    const announcement = { text: 'Frete grátis', targetUrl: '/paginas/frete' }
+    const withStrip = storeInformationView({ draft: storeInformation({ announcement }) })
+    const text = () => screen.findByRole('textbox', { name: 'Texto da faixa' })
+    const link = () => screen.getByRole('textbox', { name: 'Link da faixa (opcional)' })
+    const type = (field: HTMLElement, value: string) =>
+      fireEvent.change(field, { target: { value } })
+    const save = () => screen.getByRole('button', { name: 'Salvar rascunho' })
+
+    it('editar outro campo a reenvia sem mudança', async () => {
+      const { user, contentGateway } = await show(withStrip)
+      expect(await text()).toHaveProperty('value', 'Frete grátis')
+      expect(link()).toHaveProperty('value', '/paginas/frete')
+      type(await name(), 'Outra')
+      await user.click(save())
+      expect(contentGateway.calls.saveStoreInformation[0][0]).toMatchObject({
+        displayName: 'Outra',
+        announcement,
+      })
+    })
+
+    it('limpar os dois campos envia null', async () => {
+      const { user, contentGateway } = await show(withStrip)
+      type(await text(), '')
+      type(link(), '')
+      await user.click(save())
+      expect(contentGateway.calls.saveStoreInformation[0][0]).toHaveProperty('announcement', null)
+    })
+
+    it.each([
+      ['a'.repeat(121), '', 'Use no máximo 120 caracteres.'],
+      ['Aviso', '//x', 'Use um endereço https:// ou um caminho começando com uma única /.'],
+      ['', '/paginas/frete', 'Informe o texto da faixa ou apague o link.'],
+    ])('recusa na tela o texto "%s" com o link "%s"', async (value, url, message) => {
+      const { user, contentGateway } = await show()
+      type(await text(), value)
+      type(link(), url)
+      await user.click(save())
+      expect(screen.getByText(message)).toBeTruthy()
+      expect(contentGateway.calls.saveStoreInformation).toHaveLength(0)
+    })
+
+    it('avisa que o texto é livre e que a publicação leva o rascunho inteiro', async () => {
+      await show()
+      await text()
+      const group = within(screen.getByRole('group', { name: 'Faixa de aviso' }))
+      expect(group.getByText(/não confere se o valor citado é o das regras de frete/)).toBeTruthy()
+      expect(group.getByText(/publica também o que mais estiver no rascunho/)).toBeTruthy()
+    })
+
+    it('auditor vê a faixa', async () => {
+      await show(withStrip, READ)
+      expect(await screen.findByText('Frete grátis')).toBeTruthy()
+      expect(screen.getByText('/paginas/frete')).toBeTruthy()
+    })
+  })
+
   it('CNPJ inválido é apontado no campo e não é enviado', async () => {
     const { user, contentGateway } = await show()
     fireEvent.change(await screen.findByRole('textbox', { name: 'CNPJ' }), {

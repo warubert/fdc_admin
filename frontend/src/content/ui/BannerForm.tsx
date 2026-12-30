@@ -11,7 +11,11 @@ import {
   type BannerDraft,
   type BannerPlacement,
 } from '../domain/banner'
-import { FORM_CLASS } from './contentStyles'
+import { FORM_CLASS, NOTICE_CLASS } from './contentStyles'
+
+const STORE_HEADER_HINT =
+  'A imagem aparece atrás do logo em todas as páginas da loja, e o título serve de texto ' +
+  'alternativo. Com mais de um banner vigente nesta posição, vale o primeiro na ordem.'
 
 const PLACEMENTS = Object.entries(PLACEMENT_LABELS).map(([value, label]) => ({ value, label }))
 
@@ -20,6 +24,7 @@ export function BannerForm({
   message,
   busy,
   submitLabel,
+  inStore = false,
   onSave,
   onDirtyChange,
 }: {
@@ -27,6 +32,8 @@ export function BannerForm({
   message: ReactNode
   busy: boolean
   submitLabel: string
+  /** Publicado ou agendado: a posição não tem rascunho, e mudá-la vale na hora. */
+  inStore?: boolean
   onSave: (draft: BannerDraft) => Promise<BannerDraft | null>
   onDirtyChange?: (dirty: boolean) => void
 }) {
@@ -44,6 +51,7 @@ export function BannerForm({
         label="Posição"
         value={draft.placement}
         options={PLACEMENTS}
+        hint={draft.placement === 'store_header' ? STORE_HEADER_HINT : undefined}
         onChange={(value) => set('placement', value as BannerPlacement)}
       />
       <Field
@@ -75,6 +83,11 @@ export function BannerForm({
         onChange={(value) => set('targetUrl', value)}
         error={errors.targetUrl}
       />
+      {inStore && draft.placement !== initial.placement && (
+        <p className={NOTICE_CLASS} role="status">
+          A posição não tem rascunho: ao salvar, a mudança vale na hora na loja, mesmo sem publicar.
+        </p>
+      )}
       {message && (
         <div className={formErrorClass} role="alert">
           {message}

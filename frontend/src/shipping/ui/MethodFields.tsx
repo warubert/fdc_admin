@@ -45,7 +45,7 @@ export function MethodFields({ number, method, errors, onChange, onRemove }: Met
         />
         <ShippingField
           label="Frete grátis a partir de (R$)"
-          hint="Em branco: sem frete grátis"
+          hint="Em branco: sem frete grátis. Vale para subtotal maior ou igual ao valor; para “mais de R$ 400,00”, preencha 400,01 em cada modalidade de cada região."
           inputMode="decimal"
           value={method.freeShippingMinSubtotal}
           onChange={set('freeShippingMinSubtotal')}

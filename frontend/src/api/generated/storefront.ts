@@ -42,6 +42,10 @@ export interface paths {
                          *           "state": "PE",
                          *           "street": null
                          *         },
+                         *         "announcement": {
+                         *           "text": "Frete grátis em compras acima de R$ 400",
+                         *           "target_url": "/paginas/frete"
+                         *         },
                          *         "legal_name": "Loja Exemplo Comércio de Roupas Ltda",
                          *         "cnpj": "11222333000181",
                          *         "contact_email": "contato@example.com",
@@ -70,6 +74,10 @@ export interface paths {
                          *           "postal_code": "50000123",
                          *           "state": "PE",
                          *           "street": null
+                         *         },
+                         *         "announcement": {
+                         *           "text": "Frete grátis em compras acima de R$ 400",
+                         *           "target_url": "/paginas/frete"
                          *         },
                          *         "legal_name": "Loja Exemplo Comércio de Roupas Ltda",
                          *         "cnpj": "11222333000181",
@@ -104,7 +112,7 @@ export interface paths {
         };
         /**
          * Replace the store information draft
-         * @description Requires `storefront.content.manage`.
+         * @description Requires `storefront.content.manage`. Replaces every field except the logo: an omitted optional field, `announcement` included, is cleared from the draft. Send back the value read from `draft` for whatever is not being changed.
          */
         put: {
             parameters: {
@@ -681,7 +689,7 @@ export interface paths {
             parameters: {
                 query?: {
                     status?: "draft" | "published" | "scheduled";
-                    placement?: "home_hero" | "home_secondary";
+                    placement?: "home_hero" | "home_secondary" | "store_header";
                     limit?: components["parameters"]["Limit"];
                     offset?: components["parameters"]["Offset"];
                 };
@@ -755,7 +763,7 @@ export interface paths {
         put?: never;
         /**
          * Create a draft banner
-         * @description Requires `storefront.content.manage`. Not idempotent: a retry creates another draft banner, which can be deleted.
+         * @description Requires `storefront.content.manage`. Not idempotent: a retry creates another draft banner, which can be deleted. `store_header` is the background image of the store header, shown on every page (ADR-038): the store shows the first live one, by `sort_order`, and it cannot be used in a `hero_banners` section.
          */
         post: {
             parameters: {
@@ -3228,6 +3236,12 @@ export interface components {
              */
             uploaded_at: number;
         };
+        Announcement: {
+            /** @description Plain text in a single line. Blank removes the announcement. */
+            text?: string | null;
+            /** @description Optional `https` URL or store path starting with `/`, as in banners. Refused without a text. */
+            target_url?: string | null;
+        };
         StoreInformation: {
             display_name: string;
             description?: string | null;
@@ -3240,6 +3254,8 @@ export interface components {
             address?: components["schemas"]["Address"] | null;
             social_links?: components["schemas"]["SocialLinks"];
             seo?: components["schemas"]["Seo"];
+            /** @description Notice strip of the store (ADR-038). Omitted, `null` or without text, there is none. */
+            announcement?: components["schemas"]["Announcement"] | null;
             /** @description Present in responses only; managed by the logo routes and ignored on input. */
             readonly logo?: components["schemas"]["ContentImage"] | null;
         };
@@ -3352,7 +3368,7 @@ export interface components {
         };
         BannerInput: {
             /** @enum {string} */
-            placement: "home_hero" | "home_secondary";
+            placement: "home_hero" | "home_secondary" | "store_header";
             sort_order: number;
             title: string;
             subtitle?: string | null;
@@ -3362,7 +3378,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            placement: "home_hero" | "home_secondary";
+            placement: "home_hero" | "home_secondary" | "store_header";
             sort_order: number;
             /** @description Whether the draft has an image (required to publish or schedule). */
             has_image: boolean;

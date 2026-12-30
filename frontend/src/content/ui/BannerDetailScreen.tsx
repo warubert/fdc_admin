@@ -155,6 +155,7 @@ function Detail({ banner }: { banner: Banner }) {
             message={save.error && contentErrorText(save.error, BANNER_REASONS, save.waiting)}
             busy={save.blocked}
             submitLabel="Salvar rascunho"
+            inStore={banner.status !== 'draft'}
             onSave={handleSave}
             onDirtyChange={setDirty}
           />

@@ -16,6 +16,8 @@ const valid = (overrides: Partial<StoreInformationDraft> = {}): StoreInformation
 })
 const errors = (overrides: Partial<StoreInformationDraft>) =>
   validateStoreInformationDraft(valid(overrides))
+const ANNOUNCEMENT_TEXT_MISSING = 'Informe o texto da faixa ou apague o link.'
+const TARGET = 'Use um endereço https:// ou um caminho começando com uma única /.'
 const long = (size: number) => 'a'.repeat(size)
 
 describe('rascunho das informações', () => {
@@ -87,6 +89,12 @@ describe('rascunho das informações', () => {
     ['street', { street: long(121) }, 'Use no máximo 120 caracteres.'],
     ['instagramUrl', { instagramUrl: 'http://x.com' }, 'O link deve começar com https://.'],
     ['youtubeUrl', { youtubeUrl: `https://${long(2048)}` }, 'Use no máximo 2048 caracteres.'],
+    ['announcementText', { announcementText: long(121) }, 'Use no máximo 120 caracteres.'],
+    ['announcementText', { announcementText: 'a\tb' }, 'Use só texto, em uma linha.'],
+    ['announcementText', { announcementUrl: '/frete' }, ANNOUNCEMENT_TEXT_MISSING],
+    ['announcementUrl', { announcementText: 'a', announcementUrl: '//x' }, TARGET],
+    ['announcementUrl', { announcementText: 'a', announcementUrl: 'http://x.com' }, TARGET],
+    ['announcementUrl', { announcementText: 'a', announcementUrl: `/${long(2048)}` }, TARGET],
     ['seoTitle', { seoTitle: long(71) }, 'Use no máximo 70 caracteres.'],
     ['seoDescription', { seoDescription: long(161) }, 'Use no máximo 160 caracteres.'],
   ] as const)('%s inválido', (field, overrides, message) => {
@@ -104,6 +112,36 @@ describe('rascunho das informações', () => {
       state: 'PE',
       street: null,
     })
+  })
+
+  it.each(['', '/paginas/frete', 'https://exemplo.com/x'])(
+    'aceita a faixa de 120 caracteres com o link "%s"',
+    (announcementUrl) => {
+      expect(errors({ announcementText: long(120), announcementUrl })).toEqual({})
+    },
+  )
+
+  it('devolve a faixa lida, e texto e link vazios viram null', () => {
+    const announcement = { text: 'Frete grátis', targetUrl: '/paginas/frete' }
+    const draft = draftFrom(storeInformation({ announcement }))
+    expect(draft).toMatchObject({
+      announcementText: 'Frete grátis',
+      announcementUrl: '/paginas/frete',
+    })
+    expect(toStoreInformationInput(draft).announcement).toEqual(announcement)
+    expect(toStoreInformationInput({ ...draft, announcementUrl: ' ' }).announcement).toEqual({
+      text: 'Frete grátis',
+      targetUrl: null,
+    })
+    expect(
+      toStoreInformationInput({ ...draft, announcementText: ' ', announcementUrl: '' }),
+    ).toHaveProperty('announcement', null)
+  })
+
+  it('a mudança da faixa conta como alteração não publicada', () => {
+    const draft = storeInformation({ announcement: { text: 'Aviso', targetUrl: null } })
+    expect(hasUnpublishedChanges({ draft, published: storeInformation() })).toBe(true)
+    expect(hasUnpublishedChanges({ draft, published: draft })).toBe(false)
   })
 
   it('compara rascunho e publicado, com o logo pelo id', () => {

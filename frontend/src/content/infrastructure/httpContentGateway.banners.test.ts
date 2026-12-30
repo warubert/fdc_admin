@@ -58,6 +58,27 @@ describe('gateway: banners', () => {
     })
   })
 
+  it('lista, cria e salva um banner do topo da loja', async () => {
+    const header = { ...dto, placement: 'store_header' }
+    const { api, sent } = gateway(
+      { body: { items: [dto, header] } },
+      { status: 201, body: header },
+      { body: header },
+    )
+    const list = await api.listBanners({ placement: 'store_header', limit: 25, offset: 0 })
+    expect(sent[0].path).toBe(`${BASE}?placement=store_header&limit=25&offset=0`)
+    expect(list).toMatchObject({
+      ok: true,
+      value: [{ placement: 'home_secondary' }, { placement: 'store_header' }],
+    })
+    const headerInput = { ...input, placement: 'store_header' as const }
+    expect((await api.createBanner(headerInput)).ok).toBe(true)
+    expect((await api.saveBanner('b1', headerInput)).ok).toBe(true)
+    for (const { text } of sent.slice(1)) {
+      expect(JSON.parse(text)).toMatchObject({ placement: 'store_header' })
+    }
+  })
+
   it.each([
     ['placement', { ...dto, placement: 'x' }],
     ['has_image', { ...dto, has_image: 1 }],

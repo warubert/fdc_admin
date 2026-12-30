@@ -1,8 +1,9 @@
-// Banners da homepage (data-model.md). Sem dependência de React, Next, Redux ou HTTP.
+// Banners da homepage e do topo da loja (data-model.md, ADR-038). Sem dependência de React, Next, Redux ou HTTP.
 import { sameContent } from './contentDiff'
 import type { ContentImage, PublicationStatus, PublicationTrail } from './publication'
+import { targetUrlError } from './targetUrl'
 
-export type BannerPlacement = 'home_hero' | 'home_secondary'
+export type BannerPlacement = 'home_hero' | 'home_secondary' | 'store_header'
 
 export interface BannerContent {
   readonly title: string
@@ -48,6 +49,7 @@ export type BannerErrors = Partial<Record<keyof BannerDraft, string>>
 export const PLACEMENT_LABELS: Record<BannerPlacement, string> = {
   home_hero: 'Principal da home',
   home_secondary: 'Secundário da home',
+  store_header: 'Topo da loja',
 }
 
 export const emptyBannerDraft = (): BannerDraft => ({
@@ -76,10 +78,8 @@ export function validateBannerDraft(draft: BannerDraft): BannerErrors {
   if (!title) errors.title = 'Informe o título.'
   else if (title.length > 120) errors.title = 'Use no máximo 120 caracteres.'
   if (draft.subtitle.trim().length > 500) errors.subtitle = 'Use no máximo 500 caracteres.'
-  const url = draft.targetUrl.trim()
-  if (url && (url.length > 2048 || !(url.startsWith('https://') || /^\/(?!\/)/.test(url)))) {
-    errors.targetUrl = 'Use um endereço https:// ou um caminho começando com uma única /.'
-  }
+  const target = targetUrlError(draft.targetUrl)
+  if (target) errors.targetUrl = target
   return errors
 }
 
