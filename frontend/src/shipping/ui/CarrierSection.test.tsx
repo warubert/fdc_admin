@@ -173,6 +173,17 @@ describe('SuperFrete — token', () => {
     expect(section().getByText('Conectado em 30/12/2026, 12:00')).toBeTruthy()
   })
 
+  it('origem desconhecida ao enviar o token: não culpa o token nem o apaga', async () => {
+    const { user } = await render(disconnected(), {
+      connectCarrier: shippingFail('validation', 'carrier_origin_not_found'),
+    })
+    await user.type(tokenField(), 'bom')
+    await user.click(button('Conectar'))
+    expect((await section().findByRole('alert')).textContent).toContain('CEP de origem salvo')
+    expect(tokenField().value).toBe('bom')
+    expect(tokenField().getAttribute('aria-invalid')).toBeNull()
+  })
+
   it('sem resposta clara, relê a situação sem reenviar', async () => {
     const { user, shippingGateway } = await render(disconnected(), {
       connectCarrier: shippingFail('network'),
@@ -248,6 +259,16 @@ describe('SuperFrete — configurações', () => {
     expect(shippingGateway.calls.replaceCarrier).toEqual([
       { enabled: true, origin_postal_code: '50000123', free_shipping_min_subtotal: null },
     ])
+  })
+
+  it('origem desconhecida é apontada no campo do CEP', async () => {
+    const { user } = await render(carrier(), {
+      replaceCarrier: shippingFail('validation', 'carrier_origin_not_found'),
+    })
+    await user.click(button('Salvar SuperFrete'))
+    expect(await section().findByText(/O SuperFrete não conhece este CEP/)).toBeTruthy()
+    expect(postalCode().getAttribute('aria-invalid')).toBe('true')
+    await waitFor(() => expect(document.activeElement).toBe(postalCode()))
   })
 
   it('a recusa mantém o digitado', async () => {

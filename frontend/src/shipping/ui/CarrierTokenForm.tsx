@@ -33,6 +33,10 @@ export interface CarrierTokenFormProps {
   onCancel?: () => void
 }
 
+/** Um `422` sem código próprio só pode ser do token, o único campo enviado. */
+const isTokenRefused = (error: ShippingError | null) =>
+  error?.kind === 'validation' && error.reason !== 'carrier_origin_not_found'
+
 /**
  * Conecta ou troca o token. O valor vive só neste componente, até a resposta: não vai para o
  * store, e o campo não tem `name`, para nunca aparecer num endereço.
@@ -53,12 +57,11 @@ export function CarrierTokenForm({
   const { busy, blocked, waiting, error, run, clear } = useAction<ShippingError>()
   useUnsavedChanges(token !== '')
 
-  const refused = error?.kind === 'validation'
+  const refused = isTokenRefused(error)
   const message = missing
     ? TOKEN_REQUIRED
     : error &&
       [
-        // Um `422` sem código próprio aqui só pode ser do token, o único campo enviado.
         refused
           ? CARRIER_REASONS.carrier_token_invalid
           : errorText(error, CARRIER_REASONS, waiting),
@@ -89,7 +92,7 @@ export function CarrierTokenForm({
       return
     }
     // Recusado: é preciso colar outro. Nas demais falhas, o mesmo token pode ser reenviado.
-    if (result.error?.kind === 'validation') setToken('')
+    if (isTokenRefused(result.error)) setToken('')
     if (isAmbiguous(result.error)) onUncertain()
   }
 

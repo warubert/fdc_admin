@@ -49,6 +49,7 @@ export interface ShippingError {
     | 'shipping_regions_overlap'
     | 'payload_too_large'
     | 'carrier_token_invalid'
+    | 'carrier_origin_not_found'
     | 'carrier_unavailable'
     | 'carrier_not_configured'
 }

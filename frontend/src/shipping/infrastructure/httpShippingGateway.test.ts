@@ -227,6 +227,7 @@ describe('SuperFrete', () => {
 
   it.each([
     [422, 'carrier_token_invalid', { kind: 'validation', reason: 'carrier_token_invalid' }],
+    [422, 'carrier_origin_not_found', { kind: 'validation', reason: 'carrier_origin_not_found' }],
     [422, 'validation_error', { kind: 'validation' }],
     [503, 'carrier_unavailable', { kind: 'unavailable', reason: 'carrier_unavailable' }],
     [503, 'carrier_not_configured', { kind: 'unavailable', reason: 'carrier_not_configured' }],

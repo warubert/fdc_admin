@@ -272,7 +272,7 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 413: components["responses"]["PayloadTooLarge"];
-                /** @description `validation_error`, including `enabled` without `origin_postal_code`. */
+                /** @description `validation_error`, including `enabled` without `origin_postal_code`; or `carrier_origin_not_found` when enabling an origin SuperFrete does not know. The origin is checked only while enabled and connected, which can take up to about 4 seconds; if SuperFrete is down, the settings are saved unchecked. */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -512,7 +512,7 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 413: components["responses"]["PayloadTooLarge"];
-                /** @description `validation_error`, or `carrier_token_invalid` for a malformed token or one SuperFrete refused. The previous connection is kept. */
+                /** @description `validation_error`, or `carrier_token_invalid` for a malformed token or one SuperFrete refused, or `carrier_origin_not_found` when the origin already enabled is unknown to SuperFrete: fix it in the settings and send the token again. The previous connection is kept. */
                 422: {
                     headers: {
                         [name: string]: unknown;
