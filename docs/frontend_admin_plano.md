@@ -8,12 +8,13 @@
 > existir: o custo da peça vem dos materiais, da mão de obra, da máquina e da
 > perda informados na própria variante, e o backend calcula o custo e a margem.
 > Com a Parte 2 do backend entregue, as etapas 19 a 24 levam ao painel a
-> publicação na vitrine, o frete, os pedidos e os indicadores de vendas; a loja
-> pública fica num repositório próprio (veja [Parte 2](#parte-2-loja-e-vendas)).
+> publicação na vitrine, o frete, os pedidos e os indicadores de vendas, e a
+> etapa 25, os cupons de desconto; a loja pública fica num repositório próprio (veja [Parte 2](#parte-2-loja-e-vendas)).
 
 Este plano segue os contratos de [identidade](openapi-admin-identity.yaml),
-[catálogo](openapi-admin-catalog.yaml), [estoque](openapi-admin-inventory.yaml)
-e [matérias-primas](openapi-admin-materials.yaml), e as mudanças descritas em
+[catálogo](openapi-admin-catalog.yaml), [estoque](openapi-admin-inventory.yaml),
+[matérias-primas](openapi-admin-materials.yaml) e, desde a etapa 25,
+[cupons](openapi-admin-promotions.yaml), e as mudanças descritas em
 [Mudanças de API para o frontend Admin](frontend_simplificacao.md). Também
 segue as diretrizes de [arquitetura](arquitetura_plano.md) e o
 [relatório de saída da Parte 1](saida-parte-1-admin.md). O relatório informa
@@ -38,9 +39,11 @@ integração real precisa ser confirmada no início.
 - Fotos da variante: envio, ordem (a primeira é a principal) e remoção.
 - Equipe da loja: lista dos membros com papel e permissões, troca de papel,
   convite por e-mail e remoção (etapa 18).
+- Cupons de desconto: listar, criar, editar e arquivar (etapa 25).
 - Tratamento de permissões, erros, carregamento e listas vazias.
 
-Ficam fora compras e recebimentos, clientes, cupons e notificações. A vitrine,
+Ficam fora compras e recebimentos, clientes e notificações. Os cupons estavam
+fora e entraram na etapa 25, por autorização de 29/12/2026. A vitrine,
 o frete, os pedidos e os indicadores entram com a Parte 2 (etapas 19 a 24); o
 checkout é da loja pública, fora deste repositório. Na equipe, ficam fora a listagem de convites pendentes, a
 tela de aceite de convite, a transferência de propriedade e o histórico de
@@ -87,6 +90,7 @@ ordens de produção, disponibilidade de material e valorização do estoque.
 | 22. Vitrine (concluída) | Informações da loja e logo, homepage (seções e ordem), banners e imagem, páginas, coleções e ordem dos produtos, configurações públicas e domínios, com rascunho, publicação, agendamento e retirada. | Rascunho e versão publicada são distinguíveis; imagens conferidas antes do envio e baixadas com o token; configurações só com `storefront.settings.manage`. |
 | 23. Indicadores de vendas (concluída) | Painel com período (até 366 dias): quantidade, total, ticket médio, pedidos por estado e produtos mais vendidos (`GET /admin/sales/metrics`). | Valores vêm do backend, sem cálculo no cliente; nenhum rótulo sugere dinheiro recebido; período vazio é exibido sem erro. |
 | 24. Validação da Parte 2 (concluída) | Roteiro no navegador com o backend local e a loja pública: publicar, configurar frete, comprar na loja, operar o pedido no painel e conferir estoque, avisos e indicadores, nos papéis e com troca de loja. | Jornada completa da venda sem pagamento; problemas que bloqueiam corrigidos. |
+| 25. Cupons (concluída) | Área "Cupons" (`/cupons`): lista com filtro por situação e paginação, criação, edição e arquivamento (`/admin/coupons`), com datas no fuso da loja. | Área só com `promotions.read` e alterações só com `promotions.manage`; valores e datas chegam exatos à API; código repetido é indicado no campo; cupom criado no painel é aceito na loja, conta o uso e, desativado, é recusado. |
 
 Seguindo o ritmo do plano existente, cada etapa deve ser dividida em sessões de
 30–60 minutos; a quantidade depende principalmente da integração e das lacunas
@@ -120,7 +124,8 @@ A ordem das etapas 19 a 24 põe primeiro o que a loja precisa para vender: sem
 produto publicado e regras de frete, a loja não tem o que oferecer, e sem a
 tela de pedidos ninguém confirma, cancela ou expede uma compra. A vitrine
 (etapa 22) é a maior área, com 51 rotas, e a loja funciona sem ela no começo;
-os indicadores (etapa 23) vêm por último.
+os indicadores (etapa 23) vêm por último. A etapa 25 acrescentou depois a gestão
+de cupons, que o backend já oferecia.
 
 A loja pública (catálogo, conta do consumidor, carrinho, frete, checkout e
 consulta do pedido, em [openapi-public-storefront.yaml](openapi-public-storefront.yaml))
@@ -1618,6 +1623,50 @@ Pendências: compra pela tela da loja pública e favicon (ver "Pontos a resolver
 local voltou à base `fdc_admin_stage15`.
 
 Aceite: em 29/12/2026, o lojista aprovou a etapa 24 com base nas duas execuções acima.
+
+### Evidências da etapa 25
+
+Em 30/12/2026, a gestão de cupons entrou no painel, sem mudança no backend. O
+módulo é `frontend/src/promotions/`, e os tipos vêm de
+[openapi-admin-promotions.yaml](openapi-admin-promotions.yaml), agora no
+`api:generate` e na CI.
+
+Decisões:
+
+- **Situação:** o backend guarda rascunho, ativo, inativo e arquivado.
+  "Programado", "Vencido" e "Esgotado" são calculados na tela para cupons ativos,
+  com o início incluído e o fim excluído, como no backend. O filtro usa a situação
+  guardada; por isso, "Ativo" também traz os três, e a tela avisa.
+- **Usos:** `redemption_count` não conta usos devolvidos; cancelar o pedido
+  devolve o uso.
+- **Edição:** o `PUT` substitui o cupom inteiro. O painel reenvia `priority`, que
+  não aparece na tela, e mantém o instante exato da data que não foi alterada.
+  Cupom arquivado é só leitura.
+- **Fuso:** `/cupons` carrega as configurações da Vitrine. Quem não tem acesso a
+  elas vê as datas no fuso de Brasília, com aviso. Se a consulta falhar, a lista
+  abre com aviso, e o formulário fica bloqueado até "Tentar de novo".
+- **Criação sem resposta:** o contrato não tem `Idempotency-Key`; o painel não
+  repete o envio e pede para conferir a lista.
+- **Textos:** o formulário informa que o desconto não vale sobre o frete e que o
+  frete grátis é conferido depois do desconto.
+
+Validação no Chromium com o backend local (`eef8c12`), 19 de 19 verificações:
+
+- cupom de 10% criado só com o teclado; com o navegador no fuso de Tóquio, o
+  início de 09:00 foi enviado como 09:00 de Brasília;
+- na API pública da loja, o cupom descontou R$ 12,99 de R$ 129,90, e o painel
+  mostrou "1" uso depois do pedido;
+- com limite 1, apareceu "Esgotado" e a loja recusou o cupom; cancelado o pedido, o
+  uso voltou;
+- desativado, a loja recusou o cupom com `coupon_not_applicable`;
+- código repetido, inclusive de cupom arquivado, foi indicado no campo;
+- `auditor` só lê, e `catalog_manager` não vê a área;
+- lista, criação, edição e confirmação sem rolagem horizontal a 360 px.
+
+A compra foi feita pela API pública, e não pelas telas da loja. A troca de loja, a
+falta de acesso à Vitrine e os erros 401, 429 e 503 foram verificados por testes
+automatizados. Os 3.905 testes e os demais gates do
+[AGENTS.md](../frontend/AGENTS.md) passaram.
 
 ## Regras importantes
 

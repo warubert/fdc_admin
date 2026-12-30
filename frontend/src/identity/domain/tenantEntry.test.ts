@@ -76,7 +76,7 @@ describe('navigationAreas', () => {
     ).toEqual(['overview', 'products'])
   })
 
-  it('a lista padrão contém "Visão geral", catálogo, materiais, "Vitrine", "Frete", "Pedidos", "Indicadores" e "Equipe"', () => {
+  it('a lista padrão contém "Visão geral", catálogo, materiais, "Vitrine", "Frete", "Pedidos", "Cupons", "Indicadores" e "Equipe"', () => {
     expect(ADMIN_AREAS.map((area) => area.label)).toEqual([
       'Visão geral',
       'Categorias',
@@ -85,6 +85,7 @@ describe('navigationAreas', () => {
       'Vitrine',
       'Frete',
       'Pedidos',
+      'Cupons',
       'Indicadores',
       'Equipe',
     ])

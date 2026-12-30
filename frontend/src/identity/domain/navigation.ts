@@ -38,6 +38,7 @@ export const ADMIN_AREAS: readonly AdminArea[] = [
   },
   { id: 'shipping', label: 'Frete', href: '/frete', requiredPermission: 'shipping.read' },
   { id: 'orders', label: 'Pedidos', href: '/pedidos', requiredPermission: 'sales.orders.read' },
+  { id: 'coupons', label: 'Cupons', href: '/cupons', requiredPermission: 'promotions.read' },
   {
     id: 'salesMetrics',
     label: 'Indicadores',

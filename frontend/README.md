@@ -30,8 +30,8 @@ A variável é pública e incorporada ao build. Quem usava `VITE_API_BASE_URL`
 precisa atualizar seu arquivo de ambiente local para `NEXT_PUBLIC_API_BASE_URL`.
 
 O cliente usa tipos gerados dos contratos OpenAPI de identidade, catálogo,
-estoque, matérias-primas, vitrine, frete e pedidos. Após alterar qualquer um
-deles, regenere e versione os tipos:
+estoque, matérias-primas, vitrine, frete, pedidos, notificações e cupons. Após
+alterar qualquer um deles, regenere e versione os tipos:
 
 ```bash
 npm run api:generate
@@ -208,6 +208,22 @@ Contratos em
 [`specs/017-vitrine/contracts/`](../specs/017-vitrine/contracts/) e roteiro
 manual em
 [`specs/017-vitrine/quickstart.md`](../specs/017-vitrine/quickstart.md).
+
+## Cupons
+
+A área "Cupons" (etapa 25) fica em `src/promotions/`, nas mesmas camadas do
+restante.
+
+| Rota                | Conteúdo                                    |
+| ------------------- | ------------------------------------------- |
+| `/cupons`           | lista, filtro por situação e paginação      |
+| `/cupons/novo`      | criação                                     |
+| `/cupons/[cupomId]` | edição e arquivamento; arquivado só leitura |
+
+`promotions.read` permite ver a área; `promotions.manage`, criar, editar e
+arquivar. As datas usam o fuso das configurações da Vitrine; sem acesso a elas,
+valem no fuso de Brasília, com aviso. "Programado", "Vencido" e "Esgotado" são
+calculados na tela.
 
 ## Verificações
 

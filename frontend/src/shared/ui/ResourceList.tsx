@@ -8,6 +8,7 @@ import { buttonClass } from './styles'
 
 export interface ResourceListProps<T> {
   title: string
+  eyebrow?: string
   /** Link de criação; ausente sem permissão. */
   create?: { href: string; label: string }
   filters?: ReactNode
@@ -27,6 +28,7 @@ export interface ResourceListProps<T> {
 /** Lista paginada com carregamento, erro e vazio. */
 export function ResourceList<T>({
   title,
+  eyebrow,
   create,
   filters,
   loading,
@@ -44,7 +46,7 @@ export function ResourceList<T>({
   const ready = !loading && !error
   return (
     <section>
-      <ScreenHeader title={title}>
+      <ScreenHeader title={title} eyebrow={eyebrow}>
         {create && (
           <Link href={create.href} className={buttonClass({ variant: 'primary' })}>
             {create.label}

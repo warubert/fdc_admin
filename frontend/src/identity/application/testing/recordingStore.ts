@@ -18,6 +18,7 @@ import { createFakeMaterialGateway } from '../../../materials/application/testin
 import { createFakeMaterialStockGateway } from '../../../materialStock/application/testing/fakeMaterialStockGateway'
 import { createFakeNotificationsGateway } from '../../../notifications/application/testing/fakeNotificationsGateway'
 import { createFakeOrdersGateway } from '../../../orders/application/testing/fakeOrdersGateway'
+import { createFakePromotionsGateway } from '../../../promotions/application/testing/fakePromotionsGateway'
 import { createFakeSalesMetricsGateway } from '../../../salesMetrics/application/testing/fakeSalesMetricsGateway'
 import { createFakeShippingGateway } from '../../../shipping/application/testing/fakeShippingGateway'
 import { createFakeStorefrontGateway } from '../../../storefront/application/testing/fakeStorefrontGateway'
@@ -56,6 +57,7 @@ export function createRecordingStore(overrides: Partial<StoreDeps> = {}) {
     ordersGateway: createFakeOrdersGateway(),
     notificationsGateway: createFakeNotificationsGateway(),
     salesMetricsGateway: createFakeSalesMetricsGateway(),
+    promotionsGateway: createFakePromotionsGateway(),
     newIdempotencyKey: sequentialKeys(),
     ...overrides,
   }

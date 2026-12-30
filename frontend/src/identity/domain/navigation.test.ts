@@ -87,6 +87,7 @@ describe('áreas "Vitrine" e "Frete"', () => {
       'storefront',
       'shipping',
       'orders',
+      'coupons',
       'salesMetrics',
       'team',
     ])
@@ -119,7 +120,7 @@ describe('área "Pedidos"', () => {
     })
     const ids = ADMIN_AREAS.map((item) => item.id)
     expect(ids.indexOf('orders')).toBe(ids.indexOf('shipping') + 1)
-    expect(ids.indexOf('salesMetrics')).toBe(ids.indexOf('orders') + 1)
+    expect(ids.indexOf('salesMetrics')).toBe(ids.indexOf('coupons') + 1)
     expect(isAreaActive(area('orders'), '/pedidos/abc')).toBe(true)
   })
 
@@ -136,8 +137,29 @@ describe('área "Pedidos"', () => {
   })
 })
 
+describe('área "Cupons"', () => {
+  it('leva a /cupons, exige promotions.read e vem logo após "Pedidos"', () => {
+    expect(area('coupons')).toEqual({
+      id: 'coupons',
+      label: 'Cupons',
+      href: '/cupons',
+      requiredPermission: 'promotions.read',
+    })
+    const ids = ADMIN_AREAS.map((item) => item.id)
+    expect(ids.indexOf('coupons')).toBe(ids.indexOf('orders') + 1)
+    expect(isAreaActive(area('coupons'), '/cupons/novo')).toBe(true)
+  })
+
+  it('aparece só com promotions.read', () => {
+    const ids = (permissions: string[]) =>
+      navigationAreas(membership(permissions)).map((item) => item.id)
+    expect(ids(['promotions.read'])).toContain('coupons')
+    expect(ids(['promotions.manage', 'sales.orders.read'])).not.toContain('coupons')
+  })
+})
+
 describe('área "Indicadores"', () => {
-  it('leva a /indicadores, exige sales.orders.read e vem logo após "Pedidos"', () => {
+  it('leva a /indicadores, exige sales.orders.read e vem logo após "Cupons"', () => {
     expect(area('salesMetrics')).toEqual({
       id: 'salesMetrics',
       label: 'Indicadores',
@@ -145,7 +167,7 @@ describe('área "Indicadores"', () => {
       requiredPermission: 'sales.orders.read',
     })
     const ids = ADMIN_AREAS.map((item) => item.id)
-    expect(ids.indexOf('salesMetrics')).toBe(ids.indexOf('orders') + 1)
+    expect(ids.indexOf('salesMetrics')).toBe(ids.indexOf('coupons') + 1)
     expect(isAreaActive(area('salesMetrics'), '/indicadores')).toBe(true)
     expect(isAreaActive(area('salesMetrics'), '/pedidos')).toBe(false)
   })
@@ -183,7 +205,7 @@ describe('área "Equipe"', () => {
 })
 
 describe('áreas extintas (ADR-027)', () => {
-  it('o painel só tem visão geral, categorias, produtos, materiais, vitrine, frete, pedidos, indicadores e equipe', () => {
+  it('o painel só tem visão geral, categorias, produtos, materiais, vitrine, frete, pedidos, cupons, indicadores e equipe', () => {
     expect(ADMIN_AREAS.map((item) => item.id)).toEqual([
       'overview',
       'categories',
@@ -192,6 +214,7 @@ describe('áreas extintas (ADR-027)', () => {
       'storefront',
       'shipping',
       'orders',
+      'coupons',
       'salesMetrics',
       'team',
     ])
