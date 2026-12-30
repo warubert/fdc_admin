@@ -35,6 +35,7 @@ describe('ProductDetailScreen — aviso de criação', () => {
           description: null,
           price: null,
           requiresHeight: true,
+          package: null,
         }),
       ),
     )
@@ -67,6 +68,7 @@ describe('ProductDetailScreen — aviso de criação', () => {
           description: null,
           price: null,
           requiresHeight: true,
+          package: null,
         }),
       ),
     )

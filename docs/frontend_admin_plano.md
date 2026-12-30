@@ -1832,6 +1832,18 @@ automatizados. Os 3.905 testes e os demais gates do
       abrir e a faixa é apagada do rascunho a cada gravação.
     - Instagram fica adiado, e as telas da loja pública não fazem parte deste repositório.
 
+13. **Frete pelo SuperFrete (30/12/2026):** o
+    [ADR-039](decisions/ADR-039-frete-pelo-superfrete-com-tabela-de-reserva.md) do backend
+    acrescentou a cotação pelo SuperFrete, com a tabela por região de reserva.
+    - **Frete:** `/frete` ganhou a seção "SuperFrete": conectar, trocar o token, desconectar, ativar,
+      CEP de origem e mínimo do frete grátis. Ela some quando a plataforma não está configurada.
+    - **Produto:** o formulário edita peso e medidas do produto embalado e envia `package` em toda
+      gravação; ausente, o backend apagaria as medidas.
+    - **Ordem de publicação:** backend primeiro, depois este painel. O painel exige `package` na
+      leitura do produto: com o backend anterior, a lista e a página do produto não abrem.
+    - **Pendente:** validar no navegador com o backend novo e um token do sandbox. A conexão por
+      OAuth não foi implementada.
+
 ## Gate de entrega
 
 Com uma conta autorizada, executar a jornada de venda:

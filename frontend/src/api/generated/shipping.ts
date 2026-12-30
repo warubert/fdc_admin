@@ -165,6 +165,380 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/shipping/carrier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the SuperFrete integration of the active store
+         * @description Requires `shipping.read`. Never returns the access token. `available` is false when the platform is not configured for SuperFrete: the store cannot connect and quotes use the regional table.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Settings and connection */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "provider": "superfrete",
+                         *       "available": true,
+                         *       "oauth_available": false,
+                         *       "enabled": true,
+                         *       "origin_postal_code": "50000123",
+                         *       "free_shipping_min_subtotal": {
+                         *         "amount": "400.00",
+                         *         "currency": "BRL"
+                         *       },
+                         *       "connection": {
+                         *         "status": "connected",
+                         *         "connected_at": "2026-12-30T15:00:00Z"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Carrier"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                503: components["responses"]["Unavailable"];
+            };
+        };
+        /**
+         * Replace the SuperFrete settings of the active store
+         * @description Requires `shipping.manage`. Replaces every field: an absent one becomes empty. A change raises the version of the delivery rules, so open quotes are revalidated at checkout, and records `shipping.carrier_settings.updated`. Enabling without a connection is allowed; quotes use the regional table until the store connects.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    /**
+                     * @example {
+                     *       "enabled": true,
+                     *       "origin_postal_code": "50000-123",
+                     *       "free_shipping_min_subtotal": {
+                     *         "amount": "400.00",
+                     *         "currency": "BRL"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["CarrierSettingsInput"];
+                };
+            };
+            responses: {
+                /** @description Settings now in force */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "provider": "superfrete",
+                         *       "available": true,
+                         *       "oauth_available": false,
+                         *       "enabled": true,
+                         *       "origin_postal_code": "50000123",
+                         *       "free_shipping_min_subtotal": {
+                         *         "amount": "400.00",
+                         *         "currency": "BRL"
+                         *       },
+                         *       "connection": {
+                         *         "status": "connected",
+                         *         "connected_at": "2026-12-30T15:00:00Z"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Carrier"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                413: components["responses"]["PayloadTooLarge"];
+                /** @description `validation_error`, including `enabled` without `origin_postal_code`. */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                503: components["responses"]["Unavailable"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/shipping/carrier/connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Finish connecting the SuperFrete account
+         * @description Requires `shipping.manage`. Exchanges the code on the server and stores the access token encrypted, replacing the previous one. The authorization is spent even when SuperFrete refuses the code or is down: start again. Records `shipping.carrier.connected`.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "9f8e7d",
+                     *       "state": "5f1c"
+                     *     }
+                     */
+                    "application/json": {
+                        code: string;
+                        state: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Connected */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "provider": "superfrete",
+                         *       "available": true,
+                         *       "oauth_available": false,
+                         *       "enabled": true,
+                         *       "origin_postal_code": "50000123",
+                         *       "free_shipping_min_subtotal": {
+                         *         "amount": "400.00",
+                         *         "currency": "BRL"
+                         *       },
+                         *       "connection": {
+                         *         "status": "connected",
+                         *         "connected_at": "2026-12-30T15:00:00Z"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Carrier"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                413: components["responses"]["PayloadTooLarge"];
+                /** @description `validation_error`, or `carrier_authorization_invalid` for an unknown, used or expired state, or a refused code. */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description `service_unavailable`, `carrier_not_configured` or `carrier_unavailable`. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        /**
+         * Start connecting the SuperFrete account of the store
+         * @description Requires `shipping.manage`. Send the browser to `authorization_url`. SuperFrete returns it to the Admin page registered as redirect URI with `code` and `state`, which that page sends to `PUT`. Valid for 10 minutes, once, for the same user and store; starting again cancels the previous one.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Authorization started */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "authorization_url": "https://sandbox.superfrete.com/#/auth/authorize?client_id=abc&redirect_uri=https%3A%2F%2Fadmin.example.com%2Ffrete&state=5f1c",
+                         *       "expires_at": "2026-12-30T15:10:00Z"
+                         *     }
+                         */
+                        "application/json": {
+                            /** Format: uri */
+                            authorization_url: string;
+                            /** Format: date-time */
+                            expires_at: string;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description `service_unavailable`, or `carrier_not_configured` when `oauth_available` is false. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        /**
+         * Disconnect the SuperFrete account
+         * @description Requires `shipping.manage`. Deletes the stored token and records `shipping.carrier.disconnected`; without a connection it does nothing. SuperFrete documents no revocation: the store must also remove the access in its SuperFrete account.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Disconnected */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                503: components["responses"]["Unavailable"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/shipping/carrier/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Connect with an access token generated by the store
+         * @description Requires `shipping.manage`. The merchant generates the token in their SuperFrete account (Integrations, developers) and pastes it here. The server first quotes a standard parcel with it; only a token that works is stored, encrypted, replacing the previous connection. It is never returned. Records `shipping.carrier.connected`. Use a sandbox token unless the API runs in production.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    /**
+                     * @example {
+                     *       "token": "token-generated-in-superfrete"
+                     *     }
+                     */
+                    "application/json": {
+                        /** @description Surrounding spaces are ignored. */
+                        token: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Connected */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "provider": "superfrete",
+                         *       "available": true,
+                         *       "oauth_available": false,
+                         *       "enabled": true,
+                         *       "origin_postal_code": "50000123",
+                         *       "free_shipping_min_subtotal": {
+                         *         "amount": "400.00",
+                         *         "currency": "BRL"
+                         *       },
+                         *       "connection": {
+                         *         "status": "connected",
+                         *         "connected_at": "2026-12-30T15:00:00Z"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Carrier"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                413: components["responses"]["PayloadTooLarge"];
+                /** @description `validation_error`, or `carrier_token_invalid` for a malformed token or one SuperFrete refused. The previous connection is kept. */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description `service_unavailable`, `carrier_not_configured`, or `carrier_unavailable` when the token could not be checked; nothing is stored. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -186,6 +560,34 @@ export interface components {
         };
         /** @description Eight digits, with or without the hyphen. */
         PostalCodeInput: string;
+        CarrierSettingsInput: {
+            /** @description Quote with SuperFrete first; the regional table covers its failures. */
+            enabled: boolean;
+            /** @description Where parcels leave from; required when enabled. */
+            origin_postal_code?: components["schemas"]["PostalCodeInput"] | null;
+            /** @description Cart subtotal after the coupon from which the cheapest SuperFrete method is free. The minimums of the regional table do not apply to SuperFrete methods. */
+            free_shipping_min_subtotal?: components["schemas"]["Money"] | null;
+        };
+        Carrier: {
+            /** @constant */
+            provider: "superfrete";
+            /** @description The platform is configured for SuperFrete; the store can connect with a token. */
+            available: boolean;
+            /** @description The store can also connect through `POST /carrier/connection`. */
+            oauth_available: boolean;
+            enabled: boolean;
+            origin_postal_code: string | null;
+            free_shipping_min_subtotal: components["schemas"]["Money"] | null;
+            connection: {
+                /**
+                 * @description `rejected`: SuperFrete refused the token; the store must connect again.
+                 * @enum {string}
+                 */
+                status: "disconnected" | "connected" | "rejected";
+                /** Format: date-time */
+                connected_at: string | null;
+            };
+        };
         ShippingSettingsInput: {
             /** @description Calendar days added to every transit time. */
             preparation_days: number;

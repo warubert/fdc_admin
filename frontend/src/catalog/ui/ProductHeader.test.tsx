@@ -27,6 +27,22 @@ describe('ProductHeader', () => {
     )
   })
 
+  it('mostra as medidas do produto embalado', () => {
+    const header = (overrides: Parameters<typeof product>[0]) => (
+      <ProductHeader
+        product={product(overrides)}
+        canWrite={false}
+        backHref="/produtos"
+        onEdit={() => {}}
+        onTransition={() => {}}
+      />
+    )
+    const { rerender } = render(header({}))
+    expect(screen.getByText('Embalado: sem medidas')).toBeTruthy()
+    rerender(header({ package: { weightGrams: 300, heightCm: 4, widthCm: 25, lengthCm: 30 } }))
+    expect(screen.getByText('Embalado: 300 g, 4 × 25 × 30 cm')).toBeTruthy()
+  })
+
   it('"Editar produto" só com escrita', async () => {
     const onEdit = vi.fn()
     render(

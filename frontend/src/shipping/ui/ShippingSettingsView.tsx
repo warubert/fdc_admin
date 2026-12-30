@@ -2,16 +2,21 @@ import { SECTION_TITLE_CLASS } from '../../catalog/ui/catalogStyles'
 import { formatBrl } from '../../catalog/domain/money'
 import { formatPostalCode } from '../domain/postalCode'
 import type { ShippingSettings } from '../domain/shippingSettings'
-import { NO_REGIONS, transitLabel } from './shippingMessages'
+import { useAppSelector } from '../../store/hooks'
+import { selectIsCarrierInUse } from '../state/shippingSelectors'
+import { NO_REGIONS, NO_REGIONS_WITH_CARRIER, transitLabel } from './shippingMessages'
 import { REGION_CLASS, VIEW_LIST_CLASS, VIEW_METHOD_CLASS } from './shippingStyles'
 
 /** Configuração somente para leitura. */
 export function ShippingSettingsView({ settings }: { settings: ShippingSettings }) {
+  const carrierInUse = useAppSelector(selectIsCarrierInUse)
   return (
     <div className="mt-6 flex max-w-160 flex-col gap-3">
       <p className="text-sm">Dias de preparo: {settings.preparationDays}</p>
       {settings.regions.length === 0 ? (
-        <p className="text-sm text-ink-soft">{NO_REGIONS}</p>
+        <p className="text-sm text-ink-soft">
+          {carrierInUse ? NO_REGIONS_WITH_CARRIER : NO_REGIONS}
+        </p>
       ) : (
         <ul className={VIEW_LIST_CLASS}>
           {settings.regions.map((region) => (

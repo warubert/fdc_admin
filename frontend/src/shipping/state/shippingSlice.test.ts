@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { sessionEnded, tenantContextReset } from '../../identity/state/events'
-import { loadShippingSettings, saveShippingSettings } from '../application/shippingThunks'
-import { settings } from '../application/testing/fakeShippingGateway'
+import {
+  connectCarrier,
+  disconnectCarrier,
+  loadCarrier,
+  loadShippingSettings,
+  saveShippingSettings,
+} from '../application/shippingThunks'
+import { carrier, settings } from '../application/testing/fakeShippingGateway'
 import { initialShippingState, shippingSlice } from './shippingSlice'
 
 const reducer = shippingSlice.reducer
@@ -51,6 +57,24 @@ describe('slice shipping', () => {
     expect(state.settings).toMatchObject({ status: 'ready', data: saved })
     const late = reducer(state, loadShippingSettings.fulfilled(settings(), 'r2'))
     expect(late.settings.data).toEqual(saved)
+  })
+
+  it('SuperFrete: conectar substitui o dado e invalida leituras em voo; desconectar o ajusta', () => {
+    const reading = reducer(initialShippingState, loadCarrier.pending('r1'))
+    const token = () => 'x'
+    const connected = reducer(
+      reading,
+      connectCarrier.fulfilled(carrier(), 'm1', { token }, undefined as never),
+    )
+    const late = reducer(
+      connected,
+      loadCarrier.fulfilled(carrier({ status: 'rejected' }), 'r1', undefined, undefined as never),
+    )
+    expect(late.carrier.data).toEqual(carrier())
+    const gone = disconnectCarrier.fulfilled(undefined, 'm2', undefined, undefined as never)
+    expect(reducer(late, gone).carrier.data).toEqual(
+      carrier({ status: 'disconnected', connectedAt: null }),
+    )
   })
 
   it.each([

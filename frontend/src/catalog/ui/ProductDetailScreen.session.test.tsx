@@ -42,6 +42,7 @@ const productDto = {
   variant_count: 0,
   photo: null,
   requires_height: true,
+  package: null,
 }
 const unauthorized = () =>
   Response.json({ error: { code: 'unauthenticated', message: 'x' } }, { status: 401 })

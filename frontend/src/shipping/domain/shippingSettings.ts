@@ -45,10 +45,15 @@ export interface ShippingSettings {
 
 export interface ShippingError {
   readonly kind: CatalogErrorKind
-  readonly reason?: 'shipping_regions_overlap' | 'payload_too_large'
+  readonly reason?:
+    | 'shipping_regions_overlap'
+    | 'payload_too_large'
+    | 'carrier_token_invalid'
+    | 'carrier_unavailable'
+    | 'carrier_not_configured'
 }
 
-interface MoneyInput {
+export interface MoneyInput {
   amount: Amount
   currency: 'BRL'
 }
@@ -248,7 +253,7 @@ function daysError(text: string, max: number): NumberError | undefined {
   return days < 0 || days > max ? 'out_of_range' : undefined
 }
 
-function moneyError(text: string): PriceInputError | undefined {
+export function moneyError(text: string): PriceInputError | undefined {
   const parsed = parsePriceInput(text)
   if (!parsed.ok) return parsed.error
   const [integer] = parsed.amount.split('.')
@@ -281,7 +286,7 @@ function methodErrors(method: MethodDraft, repeated: ReadonlySet<string>) {
   })
 }
 
-const postalCodeError = (text: string): PostalCodeError | undefined => {
+export const postalCodeError = (text: string): PostalCodeError | undefined => {
   if (text.trim() === '') return 'required'
   return normalizePostalCode(text) === null ? 'invalid' : undefined
 }
@@ -329,7 +334,7 @@ export function validateShippingDraft(draft: ShippingDraft): ShippingDraftErrors
   }
 }
 
-function money(text: string): MoneyInput {
+export function toMoneyInput(text: string): MoneyInput {
   const parsed = parsePriceInput(text)
   if (!parsed.ok) throw new Error('rascunho não validado')
   return { amount: parsed.amount, currency: 'BRL' }
@@ -345,11 +350,11 @@ export function toShippingInput(draft: ShippingDraft): ShippingSettingsInput {
       postal_code_end: normalizePostalCode(region.postalCodeEnd) ?? '',
       methods: region.methods.map((method) => ({
         name: method.name.trim(),
-        fee: money(method.fee),
+        fee: toMoneyInput(method.fee),
         free_shipping_min_subtotal:
           method.freeShippingMinSubtotal.trim() === ''
             ? null
-            : money(method.freeShippingMinSubtotal),
+            : toMoneyInput(method.freeShippingMinSubtotal),
         transit_min_days: Number(method.transitMinDays.trim()),
         transit_max_days: Number(method.transitMaxDays.trim()),
       })),

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createCredentialStore } from '../../identity/application/credentials'
+import { carrier } from '../application/testing/fakeShippingGateway'
 import type { ShippingSettingsInput } from '../domain/shippingSettings'
 import { createHttpShippingGateway } from './httpShippingGateway'
 
@@ -153,6 +154,94 @@ describe('getSettings', () => {
   ])('%i → %s', async (status, kind) => {
     const { gateway } = setup(() => json(status, { error: { code: 'x', message: 'x' } }))
     await expect(gateway.getSettings()).resolves.toEqual({ ok: false, error: { kind } })
+  })
+})
+
+const CARRIER = {
+  provider: 'superfrete',
+  available: true,
+  oauth_available: false,
+  enabled: true,
+  origin_postal_code: '50000123' as unknown,
+  free_shipping_min_subtotal: { amount: '400.00', currency: 'BRL' } as unknown,
+  connection: { status: 'connected', connected_at: '2026-12-30T15:00:00Z' as unknown },
+}
+const CARRIER_PATH = '/api/v1/admin/shipping/carrier'
+
+describe('SuperFrete', () => {
+  it('lê a situação', async () => {
+    const { gateway, requests } = setup(() => json(200, CARRIER))
+    await expect(gateway.getCarrier()).resolves.toEqual({ ok: true, value: carrier() })
+    expect(requests.map(path)).toEqual([`GET ${CARRIER_PATH}`])
+  })
+
+  it('aceita os campos nulos', async () => {
+    const { gateway } = setup(() =>
+      json(200, {
+        ...CARRIER,
+        origin_postal_code: null,
+        free_shipping_min_subtotal: null,
+        connection: { status: 'disconnected', connected_at: null },
+      }),
+    )
+    await expect(gateway.getCarrier()).resolves.toMatchObject({
+      ok: true,
+      value: {
+        originPostalCode: null,
+        freeShippingMinSubtotal: null,
+        status: 'disconnected',
+        connectedAt: null,
+      },
+    })
+  })
+
+  it.each([
+    ['disponível ausente', { ...CARRIER, available: undefined }],
+    ['estado desconhecido', { ...CARRIER, connection: { status: 'x', connected_at: null } }],
+    ['conexão ausente', { ...CARRIER, connection: undefined }],
+    ['CEP com hífen', { ...CARRIER, origin_postal_code: '50000-123' }],
+    ['mínimo numérico', { ...CARRIER, free_shipping_min_subtotal: 400 }],
+  ])('%s → unexpected', async (_, body) => {
+    const { gateway } = setup(() => json(200, body))
+    await expect(gateway.getCarrier()).resolves.toEqual({
+      ok: false,
+      error: { kind: 'unexpected' },
+    })
+  })
+
+  it('envia os três campos da configuração', async () => {
+    const { gateway, requests } = setup(() => json(200, CARRIER))
+    const input = { enabled: false, origin_postal_code: null, free_shipping_min_subtotal: null }
+    await expect(gateway.replaceCarrier(input)).resolves.toMatchObject({ ok: true })
+    expect(requests.map(path)).toEqual([`PUT ${CARRIER_PATH}`])
+    expect(await requests[0].json()).toEqual(input)
+  })
+
+  it('envia o token só no corpo', async () => {
+    const { gateway, requests } = setup(() => json(200, CARRIER))
+    await expect(gateway.connectCarrier('segredo')).resolves.toMatchObject({ ok: true })
+    expect(requests.map(path)).toEqual([`PUT ${CARRIER_PATH}/token`])
+    expect(requests[0].url).not.toContain('segredo')
+    expect(await requests[0].json()).toEqual({ token: 'segredo' })
+  })
+
+  it.each([
+    [422, 'carrier_token_invalid', { kind: 'validation', reason: 'carrier_token_invalid' }],
+    [422, 'validation_error', { kind: 'validation' }],
+    [503, 'carrier_unavailable', { kind: 'unavailable', reason: 'carrier_unavailable' }],
+    [503, 'carrier_not_configured', { kind: 'unavailable', reason: 'carrier_not_configured' }],
+    [503, 'service_unavailable', { kind: 'unavailable' }],
+    [403, 'forbidden', { kind: 'forbidden' }],
+  ])('token: %i %s', async (status, code, error) => {
+    const { gateway, requests } = setup(() => json(status, { error: { code, message: 'x' } }))
+    await expect(gateway.connectCarrier('x')).resolves.toEqual({ ok: false, error })
+    expect(requests).toHaveLength(1)
+  })
+
+  it('desconecta com 204', async () => {
+    const { gateway, requests } = setup(() => new Response(null, { status: 204 }))
+    await expect(gateway.disconnectCarrier()).resolves.toEqual({ ok: true, value: undefined })
+    expect(requests.map(path)).toEqual([`DELETE ${CARRIER_PATH}/connection`])
   })
 })
 

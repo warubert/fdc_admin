@@ -39,7 +39,10 @@ describe('criar e editar produto', () => {
       'conflict',
       { field: 'slug', text: 'Este slug já está em uso por outro produto.', uncertain: false },
     ],
-    ['validation', general('Não foi possível salvar. Verifique o nome, a descrição e o preço.')],
+    [
+      'validation',
+      general('Não foi possível salvar. Verifique o nome, a descrição, o preço e as medidas.'),
+    ],
     ['not_found', general(GONE)],
     ['forbidden', general(FORBIDDEN)],
     ['unauthorized', general(SESSION)],

@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { CATALOG_MESSAGE_CLASS } from '../../catalog/ui/catalogStyles'
+import { CATALOG_MESSAGE_CLASS, SECTION_TITLE_CLASS } from '../../catalog/ui/catalogStyles'
 import { selectIsSwitchingTenant, selectTenantContextVersion } from '../../identity/state/selectors'
 import { AccessDenied } from '../../identity/ui/Notices'
 import { formatIsoDateTime } from '../../shared/domain/dateTime'
@@ -11,8 +11,10 @@ import { loadShippingSettings } from '../application/shippingThunks'
 import {
   selectCanManageShipping,
   selectCanReadShipping,
+  selectCarrier,
   selectShippingSettings,
 } from '../state/shippingSelectors'
+import { CarrierSection } from './CarrierSection'
 import { shippingErrorMessage } from './shippingMessages'
 import { ShippingSettingsForm } from './ShippingSettingsForm'
 import { ShippingSettingsView } from './ShippingSettingsView'
@@ -31,6 +33,7 @@ function ShippingContent() {
   const switching = useAppSelector(selectIsSwitchingTenant)
   const canManage = useAppSelector(selectCanManageShipping)
   const { status, data, error } = useAppSelector(selectShippingSettings)
+  const hasCarrier = useAppSelector(selectCarrier)?.available ?? false
   // Quem começou a editar continua no formulário mesmo que um `403` retire a gestão.
   const [editing, setEditing] = useState(canManage)
   if (canManage && !editing) setEditing(true)
@@ -77,6 +80,8 @@ function ShippingContent() {
           </p>
         )}
       </header>
+      <CarrierSection canManage={canManage} editing={editing} />
+      {hasCarrier && <h2 className={`${SECTION_TITLE_CLASS} mt-8`}>Tabela por região</h2>}
       {loading && (
         <p className={CATALOG_MESSAGE_CLASS} role="status">
           Carregando frete…

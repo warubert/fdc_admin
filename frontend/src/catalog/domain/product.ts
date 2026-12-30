@@ -8,6 +8,23 @@ export type ProductStatus = 'draft' | 'active' | 'archived'
 /** Limite da descrição depois de aparada (contrato do catálogo). */
 export const DESCRIPTION_MAX_LENGTH = 2000
 
+export const MAX_PACKAGE_WEIGHT_GRAMS = 30_000
+export const MAX_PACKAGE_SIDE_CM = 200
+
+/** Peso e medidas do produto já embalado, valendo para todas as variantes (ADR-039). */
+export interface ProductPackage {
+  readonly weightGrams: number
+  readonly heightCm: number
+  readonly widthCm: number
+  readonly lengthCm: number
+}
+
+export type PackageField = keyof ProductPackage
+/** Como digitado; os quatro em branco → produto sem medidas. */
+export type PackageDraft = Readonly<Record<PackageField, string>>
+export type PackageFieldError = 'required' | 'not_integer' | 'out_of_range'
+export type PackageErrors = Partial<Readonly<Record<PackageField, PackageFieldError>>>
+
 /** Produto como devolvido pela API (data-model.md → Product). */
 export interface Product {
   readonly id: string
@@ -24,6 +41,8 @@ export interface Product {
   readonly photo: EntityPhoto | null
   /** O checkout pede a altura de quem vai usar a peça (ADR-034). */
   readonly requiresHeight: boolean
+  /** `null` sem medidas: o carrinho com este produto usa a tabela de frete por região. */
+  readonly package: ProductPackage | null
 }
 
 /** Rascunho do formulário de criação ou edição; o preço fica como digitado (formato brasileiro). */
@@ -33,12 +52,13 @@ export interface ProductDraft {
   readonly description: string
   readonly price: string
   readonly requiresHeight: boolean
+  readonly package: PackageDraft
 }
 
 /**
  * Dados enviados à API. `slug: null` → o servidor gera (criação) ou mantém (edição). O `PUT`
  * substitui tudo: `description` e `price` nulos são limpos e `requiresHeight` ausente vira
- * `true`, por isso ele vai sempre.
+ * `true`, por isso ele vai sempre. `package` ausente apaga as medidas: também vai sempre.
  */
 export interface ProductInput {
   readonly name: string
@@ -46,6 +66,7 @@ export interface ProductInput {
   readonly description: string | null
   readonly price: Amount | null
   readonly requiresHeight: boolean
+  readonly package: ProductPackage | null
 }
 
 /** Mudança de estado oferecida; `reactivate` usa a mesma operação de `activate`. */
@@ -56,6 +77,8 @@ export interface ProductDraftErrors {
   readonly description?: 'too_long'
   /** Preço em branco é aceito (sem preço); `required` nunca aparece aqui. */
   readonly price?: Exclude<PriceInputError, 'required'>
+  /** Só os campos com erro; `required` quando outro campo das medidas foi preenchido. */
+  readonly package?: PackageErrors
 }
 
 const blankToNull = (value: string) => (value.trim() === '' ? null : value)
@@ -71,7 +94,72 @@ export function parseOptionalPrice(
   return { ok: false, error: result.error === 'required' ? 'invalid' : result.error }
 }
 
+export const PACKAGE_FIELDS: readonly PackageField[] = [
+  'weightGrams',
+  'heightCm',
+  'widthCm',
+  'lengthCm',
+]
+
+export const EMPTY_PACKAGE_DRAFT: PackageDraft = {
+  weightGrams: '',
+  heightCm: '',
+  widthCm: '',
+  lengthCm: '',
+}
+
+export const packageFieldMax = (field: PackageField) =>
+  field === 'weightGrams' ? MAX_PACKAGE_WEIGHT_GRAMS : MAX_PACKAGE_SIDE_CM
+
+const isPackageBlank = (draft: PackageDraft) =>
+  PACKAGE_FIELDS.every((field) => draft[field].trim() === '')
+
+function packageFieldError(field: PackageField, text: string): PackageFieldError | undefined {
+  const trimmed = text.trim()
+  if (trimmed === '') return 'required'
+  if (!/^-?\d+$/.test(trimmed)) return 'not_integer'
+  const value = Number(trimmed)
+  return value < 1 || value > packageFieldMax(field) ? 'out_of_range' : undefined
+}
+
+/** Os quatro campos ou nenhum. */
+export function validatePackageDraft(draft: PackageDraft): PackageErrors {
+  if (isPackageBlank(draft)) return {}
+  return Object.fromEntries(
+    PACKAGE_FIELDS.flatMap((field) => {
+      const error = packageFieldError(field, draft[field])
+      return error ? [[field, error]] : []
+    }),
+  )
+}
+
+/** Medidas já validadas. */
+const packageOf = (draft: PackageDraft): ProductPackage | null =>
+  isPackageBlank(draft)
+    ? null
+    : {
+        weightGrams: Number(draft.weightGrams),
+        heightCm: Number(draft.heightCm),
+        widthCm: Number(draft.widthCm),
+        lengthCm: Number(draft.lengthCm),
+      }
+
+const packageDraftFrom = (value: ProductPackage | null): PackageDraft =>
+  value === null
+    ? EMPTY_PACKAGE_DRAFT
+    : {
+        weightGrams: String(value.weightGrams),
+        heightCm: String(value.heightCm),
+        widthCm: String(value.widthCm),
+        lengthCm: String(value.lengthCm),
+      }
+
+/** `"300 g, 4 × 25 × 30 cm"` (altura × largura × comprimento). */
+export const formatPackage = (value: ProductPackage) =>
+  `${value.weightGrams} g, ${value.heightCm} × ${value.widthCm} × ${value.lengthCm} cm`
+
 export function validateProductDraft(draft: ProductDraft): ProductDraftErrors {
+  const packageErrors = validatePackageDraft(draft.package)
   const price = parseOptionalPrice(draft.price)
   return {
     ...(draft.name.trim() === '' && { name: 'required' as const }),
@@ -79,6 +167,7 @@ export function validateProductDraft(draft: ProductDraft): ProductDraftErrors {
       description: 'too_long' as const,
     }),
     ...(!price.ok && { price: price.error }),
+    ...(Object.keys(packageErrors).length > 0 && { package: packageErrors }),
   }
 }
 
@@ -99,6 +188,7 @@ export function toCreateProductInput(draft: ProductDraft): ProductInput {
     description: blankToNull(draft.description),
     price: priceOf(draft.price),
     requiresHeight: draft.requiresHeight,
+    package: packageOf(draft.package),
   }
 }
 
@@ -115,6 +205,7 @@ export function draftFromProduct(product: Product): ProductDraft {
     description: product.description ?? '',
     price: product.price === null ? '' : toPriceInputValue(product.price),
     requiresHeight: product.requiresHeight,
+    package: packageDraftFrom(product.package),
   }
 }
 
@@ -124,7 +215,8 @@ export function isProductDraftDirty(draft: ProductDraft, baseline: ProductDraft)
     draft.slug !== baseline.slug ||
     draft.description !== baseline.description ||
     draft.price !== baseline.price ||
-    draft.requiresHeight !== baseline.requiresHeight
+    draft.requiresHeight !== baseline.requiresHeight ||
+    PACKAGE_FIELDS.some((field) => draft.package[field] !== baseline.package[field])
   )
 }
 
