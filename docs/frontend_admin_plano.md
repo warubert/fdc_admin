@@ -1618,7 +1618,8 @@ primeira se perdeu em parte na Alfa, mostrou 89 escritas sem repetição automá
 idempotência distintas nas 18 de estoque, expedição e movimento de material. As verificações da CI não
 foram repetidas nela, porque o código não mudou.
 
-Pendências: compra pela tela da loja pública e favicon (ver "Pontos a resolver"). As bases
+Pendências desta sessão, resolvidas depois: compra pela tela da loja pública e favicon (ver "Pontos
+a resolver"). As bases
 `fdc_admin_stage24` e `fdc_admin_stage24b` e o bucket `fdc-admin-stage24` permanecem, e o backend
 local voltou à base `fdc_admin_stage15`.
 
@@ -1800,11 +1801,15 @@ automatizados. Os 3.905 testes e os demais gates do
    - PB-004 (corrigido em 23/12/2026): a entrega do total recusada por operação em andamento tem
      mensagem própria.
 
-10. **Pendências da validação da Parte 2 (etapa 24):** nenhuma impede as jornadas no painel.
-    - Comprar pela tela da loja pública: a loja ainda não existe num repositório próprio, e a
-      validação comprou pela API pública. Repetir o passo da compra quando a loja existir.
-    - PB-001 da etapa 24: o painel não tem favicon (404 no console). Proposta: adicionar o ícone
-      da marca quando o lojista fornecer a identidade visual.
+10. **Pendências da validação da Parte 2 (etapa 24):** resolvidas.
+    - Comprar pela tela da loja pública (resolvido em 30/12/2026): a validação da etapa 24 comprou
+      pela API pública, porque a loja ainda não existia. Na etapa 9 da loja (repositório
+      `fdc_storefront`, `specs/009-validacao/validacao.md`), a jornada foi refeita pelas duas telas,
+      a 360 px e a 1300 px: publicar no painel, comprar na loja, confirmar, expedir e entregar no
+      painel, e cancelar pela loja.
+    - PB-001 da etapa 24 (corrigido em 01/01/2027): o painel não tinha favicon. Agora tem
+      `favicon.ico` e `icon.svg` em `frontend/src/app/`, com a marca "f." que já aparece no topo. O
+      logo da loja não foi usado porque o painel atende mais de uma loja.
 
 11. **Razão social e CNPJ (resolvido em 29/12/2026):** o
     [ADR-037](decisions/ADR-037-ajustes-para-o-frontend-da-loja.md) do backend acrescentou
