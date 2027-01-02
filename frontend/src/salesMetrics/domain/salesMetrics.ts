@@ -9,10 +9,23 @@ export interface StatusMetrics {
   readonly total: Money
 }
 
+/** Custo guardado na venda e lucro estimado (ADR-042); só das peças com custo. */
+export interface SalesCosts {
+  readonly unitsWithCost: number
+  readonly unitsWithoutCost: number
+  /** Linhas das peças com custo, após desconto e sem frete. */
+  readonly revenueWithCost: Money
+  readonly cost: Money
+  /** Pode ser negativo; `null` quando nenhuma peça vendida tem custo. */
+  readonly profit: string | null
+  readonly marginPercent: string | null
+}
+
 export interface DailyMetrics {
   readonly date: string
   readonly orders: number
   readonly total: Money
+  readonly costs: SalesCosts | null
 }
 
 export interface TopProduct {
@@ -22,6 +35,7 @@ export interface TopProduct {
   readonly units: number
   /** Valor das linhas após desconto, sem frete. */
   readonly revenue: Money
+  readonly costs: SalesCosts | null
 }
 
 export interface SalesMetrics {
@@ -37,6 +51,10 @@ export interface SalesMetrics {
   readonly shippingFee: Money
   /** `null` sem vendas. */
   readonly averageOrderValue: Money | null
+  /** Peças vendidas. */
+  readonly units: number
+  /** `null`, aqui e em cada linha, para quem não vê custos no catálogo. */
+  readonly costs: SalesCosts | null
   readonly byStatus: readonly StatusMetrics[]
   readonly daily: readonly DailyMetrics[]
   readonly topProducts: readonly TopProduct[]

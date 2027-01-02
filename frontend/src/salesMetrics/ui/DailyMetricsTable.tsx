@@ -18,7 +18,7 @@ import {
 const TITLE = 'Evolução diária'
 
 /** A tabela é a informação; a barra é só desenho, escondida dos leitores de tela. */
-export function DailyMetricsTable({ days }: { days: readonly DailyMetrics[] }) {
+export function DailyMetricsTable({ days }: { days: readonly Omit<DailyMetrics, 'costs'>[] }) {
   const widths = dailyBarWidths(days)
   return (
     <MetricsSection title={TITLE}>

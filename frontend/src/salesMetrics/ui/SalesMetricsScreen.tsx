@@ -2,11 +2,7 @@
 
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
-import {
-  selectCanReadProducts,
-  selectProductListRequired,
-} from '../../catalog/state/productSelectors'
-import { productListApplied } from '../../catalog/state/productsSlice'
+import { selectCanReadProducts } from '../../catalog/state/productSelectors'
 import { selectIsSwitchingTenant, selectTenantContextVersion } from '../../identity/state/selectors'
 import { AccessDenied } from '../../identity/ui/Notices'
 import { selectCanReadOrders } from '../../orders/state/ordersSelectors'
@@ -28,6 +24,7 @@ import { METRICS_NOTICE, metricsErrorMessage } from './metricsText'
 import { SALES_METRICS_PATH } from './salesMetricsRoute'
 import { StatusMetricsTable } from './StatusMetricsTable'
 import { TopProductsTable } from './TopProductsTable'
+import { useProductLinks } from './useProductLinks'
 
 /** Período recusado no formulário: não há o que consultar. */
 const NOT_QUERIED = { meta: { requestStatus: 'fulfilled' } }
@@ -46,7 +43,6 @@ function Content() {
   const dispatch = useAppDispatch()
   const switching = useAppSelector(selectIsSwitchingTenant)
   const canReadProducts = useAppSelector(selectCanReadProducts)
-  const productListRequired = useAppSelector(selectProductListRequired)
   const [today] = useState(() => dispatch(readStoreToday()))
   const query = parseMetricsParams(searchParams, today)
   const { from, to, top, periodError } = query
@@ -58,11 +54,7 @@ function Content() {
     if (!switching && replace) router.replace(address, { scroll: false })
   }, [switching, replace, address, router])
 
-  // Os links de produto partem daqui: sem limpar a marca de troca de loja, a página aberta
-  // voltaria à lista (PB-001).
-  useEffect(() => {
-    if (!switching && productListRequired) dispatch(productListApplied())
-  }, [switching, productListRequired, dispatch])
+  useProductLinks()
 
   const load = useCallback(
     () =>

@@ -85,7 +85,7 @@ describe('rota /login', () => {
 
 describe('rota / do painel', () => {
   it('renderiza a visão geral', () => {
-    render(<PanelHome />)
+    renderWithStore(<PanelHome />)
     expect(screen.getByRole('heading', { name: 'Visão geral' })).toBeTruthy()
   })
 })

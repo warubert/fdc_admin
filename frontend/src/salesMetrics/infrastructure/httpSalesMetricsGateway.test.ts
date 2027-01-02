@@ -6,6 +6,23 @@ const BASE = 'http://localhost:3000'
 const PRODUCT = '6f1c3f0e-6a0a-4a52-9d4a-0f3c3a1d2b10'
 const QUERY = { from: '2026-12-01', to: '2026-12-02', top: 10 }
 
+const costs = {
+  units_with_cost: 2,
+  units_without_cost: 1,
+  revenue_with_cost: '100.00',
+  cost: '120.00',
+  profit: '-20.00',
+  margin_percent: '-20.00',
+}
+const COSTS = {
+  unitsWithCost: 2,
+  unitsWithoutCost: 1,
+  revenueWithCost: '100.00',
+  cost: '120.00',
+  profit: '-20.00',
+  marginPercent: '-20.00',
+}
+
 const dto = {
   from: '2026-12-01',
   to: '2026-12-02',
@@ -17,6 +34,8 @@ const dto = {
   discount: '10.00',
   shipping_fee: '20.00',
   average_order_value: '150.00',
+  units: 3,
+  costs,
   by_status: [
     { status: 'awaiting_payment', orders: 1, total: '50.00' },
     { status: 'confirmed', orders: 2, total: '300.00' },
@@ -24,10 +43,12 @@ const dto = {
     { status: 'expired', orders: 0, total: '0.00' },
   ],
   daily: [
-    { date: '2026-12-01', orders: 2, total: '300.00' },
-    { date: '2026-12-02', orders: 0, total: '0.00' },
+    { date: '2026-12-01', orders: 2, total: '300.00', costs },
+    { date: '2026-12-02', orders: 0, total: '0.00', costs: null },
   ],
-  top_products: [{ product_id: PRODUCT, product_name: 'Camiseta', units: 3, revenue: '150.00' }],
+  top_products: [
+    { product_id: PRODUCT, product_name: 'Camiseta', units: 3, revenue: '150.00', costs },
+  ],
 }
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
@@ -83,9 +104,22 @@ describe('httpSalesMetricsGateway', () => {
         discount: '10.00',
         shippingFee: '20.00',
         averageOrderValue: '150.00',
+        units: 3,
+        costs: COSTS,
         byStatus: dto.by_status,
-        daily: dto.daily,
-        topProducts: [{ productId: PRODUCT, productName: 'Camiseta', units: 3, revenue: '150.00' }],
+        daily: [
+          { date: '2026-12-01', orders: 2, total: '300.00', costs: COSTS },
+          { date: '2026-12-02', orders: 0, total: '0.00', costs: null },
+        ],
+        topProducts: [
+          {
+            productId: PRODUCT,
+            productName: 'Camiseta',
+            units: 3,
+            revenue: '150.00',
+            costs: COSTS,
+          },
+        ],
       },
     })
   })
@@ -101,6 +135,16 @@ describe('httpSalesMetricsGateway', () => {
     const result = await gateway.getSalesMetrics(QUERY)
     expect(result.ok && result.value.averageOrderValue).toBeNull()
     expect(result.ok && result.value.topProducts[0].productId).toBeNull()
+  })
+
+  it('aceita custos ausentes e lucro desconhecido', async () => {
+    const unknown = { ...costs, units_with_cost: 0, profit: null, margin_percent: null }
+    const { gateway } = setup(() => json({ ...dto, costs: unknown }))
+    const result = await gateway.getSalesMetrics(QUERY)
+    expect(result.ok && result.value.costs).toMatchObject({ profit: null, marginPercent: null })
+    const hidden = setup(() => json({ ...dto, costs: null }))
+    const second = await hidden.gateway.getSalesMetrics(QUERY)
+    expect(second.ok && second.value.costs).toBeNull()
   })
 
   const [first, second, third, fourth] = dto.by_status
@@ -132,6 +176,9 @@ describe('httpSalesMetricsGateway', () => {
     ],
     ['nome ausente', { ...dto, top_products: [{ ...dto.top_products[0], product_name: null }] }],
     ['unidades negativas', { ...dto, top_products: [{ ...dto.top_products[0], units: -1 }] }],
+    ['custos sem o campo', { ...dto, costs: undefined }],
+    ['custo negativo', { ...dto, costs: { ...costs, cost: '-1.00' } }],
+    ['lucro fora do formato', { ...dto, costs: { ...costs, profit: '1' } }],
     ['lista que não é lista', { ...dto, daily: null }],
     ['corpo que não é objeto', 'ok'],
   ])('recusa a resposta inteira: %s', async (_, body) => {
