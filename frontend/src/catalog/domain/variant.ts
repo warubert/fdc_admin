@@ -8,6 +8,8 @@ export type VariantStatus = 'active' | 'archived'
 export interface VariantOption {
   readonly name: string
   readonly value: string
+  /** Tom da cor (`#rrggbb`, ADR-040). Lido: ausente é sem tom. Enviado: ausente mantém, `null` apaga. */
+  readonly color?: string | null
 }
 
 /** Variante como devolvida pela API (data-model.md → Variant). */
@@ -36,6 +38,8 @@ export interface OptionRow {
   readonly rowId: string
   readonly name: string
   readonly value: string
+  /** Só quando a pessoa mexeu no tom; `null` é "sem tom". */
+  readonly color?: string | null
 }
 
 /** Rascunho do formulário de variante (data-model.md → VariantDraft). */
@@ -70,6 +74,27 @@ export interface VariantDraftErrors {
 }
 
 const nameKey = (name: string) => name.trim().toLocaleLowerCase('pt-BR')
+
+/** Opção que recebe tom: "Cor", "Cores" ou "Cor de alguma coisa". */
+export function isColorOption(name: string): boolean {
+  return /^cor(es)?(\s|$)/.test(nameKey(name))
+}
+
+const toneKey = (name: string, value: string) => JSON.stringify([nameKey(name), nameKey(value)])
+
+/** Tons já usados nas variantes: o tom é do par nome + valor em todo o produto. */
+export function optionColors(variants: readonly Variant[]): ReadonlyMap<string, string> {
+  const tones = new Map<string, string>()
+  for (const { options } of variants)
+    for (const { name, value, color } of options) if (color) tones.set(toneKey(name, value), color)
+  return tones
+}
+
+/** Tom mostrado na linha: o escolhido nela ou, sem mexer, o que o produto já tem. */
+export function toneOf(row: OptionRow, known: ReadonlyMap<string, string>): string | null {
+  if (row.color !== undefined) return row.color
+  return known.get(toneKey(row.name, row.value)) ?? null
+}
 
 export function validateVariantDraft(draft: VariantDraft): VariantDraftErrors {
   const counts = new Map<string, number>()
@@ -112,7 +137,11 @@ export function toVariantInput(draft: VariantDraft): VariantInput {
   return {
     name: draft.name,
     sku: draft.sku,
-    options: draft.options.map(({ name, value }) => ({ name, value })),
+    options: draft.options.map(({ name, value, color }) => ({
+      name,
+      value,
+      ...(color !== undefined && isColorOption(name) && { color }),
+    })),
     price: price.ok ? price.amount : null,
   }
 }
@@ -138,7 +167,8 @@ export function isVariantDraftDirty(draft: VariantDraft, baseline: VariantDraft)
   return draft.options.some(
     (option, index) =>
       option.name !== baseline.options[index].name ||
-      option.value !== baseline.options[index].value,
+      option.value !== baseline.options[index].value ||
+      option.color !== baseline.options[index].color,
   )
 }
 

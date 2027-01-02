@@ -296,3 +296,57 @@ describe('archive', () => {
     expect(requests).toHaveLength(1)
   })
 })
+
+describe('tom da cor (ADR-040)', () => {
+  const listed = (options: unknown) =>
+    setup(() => Response.json([{ ...variantDto, options }])).gateway.list(PRODUCT_ID, {
+      limit: 25,
+      offset: 0,
+    })
+
+  it('lê o tom; sem tom ou de um backend anterior, a opção fica só com o nome', async () => {
+    const result = await listed([
+      { name: 'Cor', value: 'Azul', color: '#1f3a5f' },
+      { name: 'Tamanho', value: 'M', color: null },
+      { name: 'Tecido', value: 'Linho' },
+    ])
+    expect(result).toStrictEqual({
+      ok: true,
+      value: [
+        {
+          ...variant,
+          options: [
+            { name: 'Cor', value: 'Azul', color: '#1f3a5f' },
+            { name: 'Tamanho', value: 'M' },
+            { name: 'Tecido', value: 'Linho' },
+          ],
+        },
+      ],
+    })
+  })
+
+  it('tom fora do formato é resposta inesperada', async () => {
+    for (const color of ['azul', '#12345', 'url(x)', 1])
+      expect(await listed([{ name: 'Cor', value: 'Azul', color }])).toEqual({
+        ok: false,
+        error: { kind: 'unexpected' },
+      })
+  })
+
+  it('envia o tom trocado, `null` ao apagar e nada quando não mudou', async () => {
+    const { gateway, requests } = setup(status(204))
+    await gateway.update(PRODUCT_ID, VARIANT_ID, {
+      ...input,
+      options: [
+        { name: 'Cor', value: 'Azul', color: '#1f3a5f' },
+        { name: 'Cor da fita', value: 'Preta', color: null },
+        { name: 'Cor do fecho', value: 'Dourado' },
+      ],
+    })
+    expect((await requests[0].json()).options).toStrictEqual([
+      { name: 'Cor', value: 'Azul', color: '#1f3a5f' },
+      { name: 'Cor da fita', value: 'Preta', color: null },
+      { name: 'Cor do fecho', value: 'Dourado' },
+    ])
+  })
+})

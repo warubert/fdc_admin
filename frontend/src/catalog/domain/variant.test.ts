@@ -5,8 +5,11 @@ import {
   draftFromVariant,
   formatVariantOptions,
   hasDraftErrors,
+  isColorOption,
   isVariantDraftDirty,
+  optionColors,
   optionNameSuggestions,
+  toneOf,
   priceSource,
   toVariantInput,
   validateVariantDraft,
@@ -205,5 +208,62 @@ describe('formatVariantOptions e variantStatusLabel', () => {
   it('traduz o estado da variante', () => {
     expect(variantStatusLabel('active')).toBe('Ativa')
     expect(variantStatusLabel('archived')).toBe('Arquivada')
+  })
+})
+
+describe('tom da cor (ADR-040)', () => {
+  const blue = variant({
+    options: [
+      { name: 'Tamanho', value: 'M' },
+      { name: 'Cor', value: 'Azul', color: '#1f3a5f' },
+    ],
+  })
+
+  it('só opções chamadas "Cor" recebem tom', () => {
+    for (const name of ['Cor', ' cor ', 'CORES', 'Cor da fita'])
+      expect(isColorOption(name)).toBe(true)
+    for (const name of ['', 'Tamanho', 'Corte', 'Decoração'])
+      expect(isColorOption(name)).toBe(false)
+  })
+
+  it('a linha mostra o tom que o produto já tem para o mesmo valor', () => {
+    const known = optionColors([variant(), blue])
+    expect(toneOf(row('a', ' COR', 'azul '), known)).toBe('#1f3a5f')
+    expect(toneOf(row('a', 'Cor', 'Verde'), known)).toBeNull()
+    expect(toneOf({ ...row('a', 'Cor', 'Azul'), color: '#000000' }, known)).toBe('#000000')
+    expect(toneOf({ ...row('a', 'Cor', 'Azul'), color: null }, known)).toBeNull()
+  })
+
+  it('só envia o tom que a pessoa trocou ou apagou', () => {
+    const input = toVariantInput(
+      base({
+        options: [
+          row('a', 'Cor', 'Azul'),
+          { ...row('b', 'Cor da fita', 'Preta'), color: '#000000' },
+          { ...row('c', 'Cor do fecho', 'Dourado'), color: null },
+          { ...row('d', 'Tamanho', 'M'), color: '#ffffff' },
+        ],
+      }),
+    )
+    expect(input.options).toStrictEqual([
+      { name: 'Cor', value: 'Azul' },
+      { name: 'Cor da fita', value: 'Preta', color: '#000000' },
+      { name: 'Cor do fecho', value: 'Dourado', color: null },
+      { name: 'Tamanho', value: 'M' },
+    ])
+  })
+
+  it('abrir a edição não altera o tom; escolher um é alteração', () => {
+    let id = 0
+    const draft = draftFromVariant(blue, () => `r${++id}`)
+    expect(draft.options[1].color).toBeUndefined()
+    const changed = {
+      ...draft,
+      options: draft.options.map((item) =>
+        item.name === 'Cor' ? { ...item, color: '#000000' } : item,
+      ),
+    }
+    expect(isVariantDraftDirty(draft, draft)).toBe(false)
+    expect(isVariantDraftDirty(changed, draft)).toBe(true)
   })
 })

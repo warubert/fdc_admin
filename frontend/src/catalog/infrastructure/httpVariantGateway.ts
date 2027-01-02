@@ -3,7 +3,7 @@ import type { paths as CatalogPaths } from '../../api/generated/catalog'
 import type { CredentialStore } from '../../identity/application/ports'
 import type { CatalogErrorReason } from '../domain/category'
 import { isAmount } from '../domain/money'
-import type { Variant, VariantInput, VariantOption, VariantStatus } from '../domain/variant'
+import type { Variant, VariantInput, VariantStatus } from '../domain/variant'
 import type { Result, VariantGateway } from '../application/ports'
 import {
   attempt,
@@ -40,20 +40,28 @@ const REASONS: ReadonlySet<CatalogErrorReason> = new Set<CatalogErrorReason>([
   'active_variant_needs_price',
 ])
 
+type OptionDto = { name: string; value: string; color?: string | null }
+
 interface VariantDto {
   id: string
   product_id: string
   name: string
   sku: string
-  options: VariantOption[]
+  options: OptionDto[]
   status: VariantStatus
   price: string | null
   effective_price: string | null
   stock_quantity: number
 }
 
-const isOption = (value: unknown): value is VariantOption =>
-  isRecord(value) && typeof value.name === 'string' && typeof value.value === 'string'
+/** `color` falta em backend anterior à ADR-040; `null` é sem tom. */
+const isOption = (value: unknown): value is OptionDto =>
+  isRecord(value) &&
+  typeof value.name === 'string' &&
+  typeof value.value === 'string' &&
+  (value.color === undefined ||
+    value.color === null ||
+    (typeof value.color === 'string' && /^#[0-9a-f]{6}$/.test(value.color)))
 
 function isVariantDto(value: unknown): value is VariantDto {
   return (
@@ -78,7 +86,7 @@ const toVariant = (dto: VariantDto): Variant => ({
   productId: dto.product_id,
   name: dto.name,
   sku: dto.sku,
-  options: dto.options.map(({ name, value }) => ({ name, value })),
+  options: dto.options.map(({ name, value, color }) => ({ name, value, ...(color && { color }) })),
   status: dto.status,
   price: dto.price,
   effectivePrice: dto.effective_price,
@@ -89,7 +97,11 @@ const toVariant = (dto: VariantDto): Variant => ({
 const toBody = (input: VariantInput) => ({
   name: input.name,
   sku: input.sku,
-  options: input.options.map(({ name, value }) => ({ name, value })),
+  options: input.options.map(({ name, value, color }) => ({
+    name,
+    value,
+    ...(color !== undefined && { color }),
+  })),
   price: input.price,
 })
 

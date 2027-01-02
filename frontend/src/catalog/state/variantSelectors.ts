@@ -1,5 +1,5 @@
 import { createSelector } from '@reduxjs/toolkit'
-import { optionNameSuggestions } from '../domain/variant'
+import { optionColors, optionNameSuggestions } from '../domain/variant'
 import type { VariantsState } from './variantsSlice'
 
 /** Parte do estado raiz que as variantes conhecem. */
@@ -16,4 +16,10 @@ export const selectLocatedVariant = (state: VariantsRootState) => state.variants
 export const selectOptionNameSuggestions = createSelector(
   [(state: VariantsRootState) => state.variants.items],
   optionNameSuggestions,
+)
+
+/** Tons já usados nas variantes carregadas, por nome e valor da opção (ADR-040). */
+export const selectOptionColors = createSelector(
+  [(state: VariantsRootState) => state.variants.items],
+  optionColors,
 )

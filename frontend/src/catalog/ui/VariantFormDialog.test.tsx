@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   buildIdentity,
@@ -396,4 +396,66 @@ describe('VariantFormDialog — edição', () => {
     expect(screen.queryByRole('alert')).toBeNull()
     expect(onRefresh).not.toHaveBeenCalled()
   })
+})
+
+describe('VariantFormDialog — tom da cor', () => {
+  const tones = (n: number) => screen.queryByRole('group', { name: `Tom da opção ${n}` })
+  const tone = (name: string) => screen.getByRole('radio', { name }) as HTMLInputElement
+  const blue = variant({
+    id: 'v3',
+    productId: 'p1',
+    options: [{ name: 'Cor', value: 'Azul', color: '#1d4e89' }],
+  })
+
+  it('a paleta só aparece em opção de cor e o tom escolhido é enviado', async () => {
+    const { user, variantGateway } = await setup('create')
+    await fillCreate(user)
+    expect(tones(1)).toBeNull()
+    expect(tones(2)).toBeTruthy()
+    expect(tone('Sem tom').checked).toBe(true)
+    await user.click(tone('Terracota'))
+    expect(tone('Terracota').checked).toBe(true)
+    await user.click(submit('Criar variante'))
+    expect(variantGateway.calls.create[0].input.options).toStrictEqual([
+      { name: 'Tamanho', value: 'M' },
+      { name: 'Cor', value: 'Azul', color: '#b5573a' },
+    ])
+  })
+
+  it('aceita um tom fora da paleta', async () => {
+    const { user, variantGateway } = await setup('create')
+    await fillCreate(user)
+    fireEvent.change(screen.getByLabelText('Outro tom'), { target: { value: '#123abc' } })
+    expect(screen.getByText('Tom: #123abc')).toBeTruthy()
+    await user.click(submit('Criar variante'))
+    expect(variantGateway.calls.create[0].input.options[1].color).toBe('#123abc')
+  })
+
+  it('mostra o tom que o produto já tem para a cor, sem reenviar', async () => {
+    const { user, variantGateway } = await setup('create', {}, [blue])
+    await fillCreate(user)
+    expect(tone('Azul').checked).toBe(true)
+    await user.click(submit('Criar variante'))
+    expect(variantGateway.calls.create[0].input.options[1]).toStrictEqual({
+      name: 'Cor',
+      value: 'Azul',
+    })
+  })
+
+  it('"Sem tom" apaga o que o produto tinha', async () => {
+    const { user, variantGateway } = await setup('create', {}, [blue])
+    await fillCreate(user)
+    await user.click(tone('Sem tom'))
+    expect(tone('Sem tom').checked).toBe(true)
+    await user.click(submit('Criar variante'))
+    expect(variantGateway.calls.create[0].input.options[1].color).toBeNull()
+  })
+})
+
+it('sem tom, "Outro tom" não parte do branco: escolher branco ali também é uma troca', async () => {
+  const { user, variantGateway } = await setup('create')
+  await fillCreate(user)
+  fireEvent.change(screen.getByLabelText('Outro tom'), { target: { value: '#ffffff' } })
+  await user.click(screen.getByRole('button', { name: 'Criar variante' }))
+  expect(variantGateway.calls.create[0].input.options[1].color).toBe('#ffffff')
 })

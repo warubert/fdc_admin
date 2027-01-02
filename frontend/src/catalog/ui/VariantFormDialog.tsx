@@ -20,7 +20,9 @@ import type { CatalogError } from '../domain/category'
 import {
   draftFromVariant,
   hasDraftErrors,
+  isColorOption,
   isVariantDraftDirty,
+  toneOf,
   toVariantInput,
   validateVariantDraft,
   type OptionRow,
@@ -30,8 +32,9 @@ import {
   VARIANT_NAME_MAX_LENGTH,
 } from '../domain/variant'
 import { selectCanWriteProducts } from '../state/productSelectors'
-import { selectOptionNameSuggestions } from '../state/variantSelectors'
+import { selectOptionColors, selectOptionNameSuggestions } from '../state/variantSelectors'
 import { PRICE_INPUT_ERRORS } from './priceMessages'
+import { TonePicker } from './TonePicker'
 import { variantErrorMessage, type VariantMessage } from './variantMessages'
 
 const NAME_ERRORS = {
@@ -101,6 +104,7 @@ export function VariantFormDialog(props: VariantFormDialogProps) {
   const formRef = useRef<HTMLFormElement>(null)
   const canWrite = useAppSelector(selectCanWriteProducts)
   const suggestions = useAppSelector(selectOptionNameSuggestions)
+  const knownTones = useAppSelector(selectOptionColors)
   const prefix = useId()
   const ids = {
     name: `${prefix}-nome`,
@@ -379,6 +383,13 @@ export function VariantFormDialog(props: VariantFormDialogProps) {
                 >
                   Remover
                 </button>
+                {isColorOption(row.name) && (
+                  <TonePicker
+                    legend={`Tom da opção ${n}`}
+                    tone={toneOf(row, knownTones)}
+                    onChange={(color) => updateRow(row.rowId, { color })}
+                  />
+                )}
               </div>
             )
           })}

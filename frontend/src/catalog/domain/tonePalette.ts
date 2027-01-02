@@ -1,0 +1,23 @@
+/** Tons prontos do formulário de variante; qualquer outro sai do campo "Outro tom". */
+export const TONE_PALETTE: readonly { readonly label: string; readonly tone: string }[] = [
+  { label: 'Branco', tone: '#ffffff' },
+  { label: 'Off-white', tone: '#f5f0e6' },
+  { label: 'Bege', tone: '#d9c3a0' },
+  { label: 'Caramelo', tone: '#b07a45' },
+  { label: 'Marrom', tone: '#5c3a24' },
+  { label: 'Preto', tone: '#1a1a1a' },
+  { label: 'Cinza', tone: '#8c8c8c' },
+  { label: 'Prateado', tone: '#c0c0c0' },
+  { label: 'Terracota', tone: '#b5573a' },
+  { label: 'Vermelho', tone: '#c0262d' },
+  { label: 'Vinho', tone: '#6b1f33' },
+  { label: 'Rosa', tone: '#e8a0b4' },
+  { label: 'Lilás', tone: '#b39bc8' },
+  { label: 'Laranja', tone: '#e07b2a' },
+  { label: 'Amarelo', tone: '#edc23c' },
+  { label: 'Dourado', tone: '#c9a24b' },
+  { label: 'Verde-claro', tone: '#9dbf8a' },
+  { label: 'Verde', tone: '#3f6b45' },
+  { label: 'Azul-claro', tone: '#9cc3e0' },
+  { label: 'Azul', tone: '#1d4e89' },
+]

@@ -1,9 +1,8 @@
 import Link from 'next/link'
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import {
   canArchiveVariant,
   canEditVariant,
-  formatVariantOptions,
   variantStatusLabel,
   type Variant,
 } from '../domain/variant'
@@ -19,6 +18,7 @@ import {
   TABLE_MONO_CELL_CLASS,
   TABLE_ROW_CLASS,
 } from './catalogStyles'
+import { ToneSwatch } from './ToneSwatch'
 import { variantCostHref, variantPhotosHref } from './variantRoutes'
 import { VariantPriceCell } from './VariantPriceCell'
 
@@ -84,7 +84,20 @@ export function VariantTable({
                 {item.sku}
               </td>
               <td data-label="Opções" className={TABLE_CELL_CLASS}>
-                {item.options.length > 0 ? formatVariantOptions(item.options) : 'Sem opções'}
+                {item.options.length === 0 && 'Sem opções'}
+                {item.options.map(({ name, value, color }, index) => (
+                  <Fragment key={name}>
+                    {index > 0 && ' · '}
+                    <span>
+                      {color && (
+                        <span className="mr-1.5 inline-flex align-middle">
+                          <ToneSwatch tone={color} />
+                        </span>
+                      )}
+                      {`${name}: ${value}`}
+                    </span>
+                  </Fragment>
+                ))}
               </td>
               <VariantPriceCell variant={item} />
               {renderStock?.(item)}

@@ -36,6 +36,9 @@ integração real precisa ser confirmada no início.
   conversões de unidade, custo unitário, saldo e movimentos.
 - Custos da variante: materiais com quantidade por peça, mão de obra, máquina e
   perda; custo total e margem calculados pelo backend.
+- Tom da cor: nas opções "Cor" da variante, bolinha escolhida na paleta ou em "Outro tom", valendo
+  para todas as variantes do produto com a mesma cor; o nome aparece sempre e o tom é opcional
+  ([ADR-040](decisions/ADR-040-tom-da-cor-nas-opcoes-da-variante.md)).
 - Fotos da variante: envio, ordem (a primeira é a principal) e remoção.
 - Equipe da loja: lista dos membros com papel e permissões, troca de papel,
   convite por e-mail e remoção (etapa 18).
