@@ -748,6 +748,15 @@ export interface paths {
                          *       "discount": "10.00",
                          *       "shipping_fee": "20.00",
                          *       "average_order_value": "150.00",
+                         *       "units": 3,
+                         *       "costs": {
+                         *         "units_with_cost": 2,
+                         *         "units_without_cost": 1,
+                         *         "revenue_with_cost": "100.00",
+                         *         "cost": "60.00",
+                         *         "profit": "40.00",
+                         *         "margin_percent": "40.00"
+                         *       },
                          *       "by_status": [
                          *         {
                          *           "status": "awaiting_payment",
@@ -774,12 +783,28 @@ export interface paths {
                          *         {
                          *           "date": "2026-12-01",
                          *           "orders": 2,
-                         *           "total": "300.00"
+                         *           "total": "300.00",
+                         *           "costs": {
+                         *             "units_with_cost": 2,
+                         *             "units_without_cost": 1,
+                         *             "revenue_with_cost": "100.00",
+                         *             "cost": "60.00",
+                         *             "profit": "40.00",
+                         *             "margin_percent": "40.00"
+                         *           }
                          *         },
                          *         {
                          *           "date": "2026-12-02",
                          *           "orders": 0,
-                         *           "total": "0.00"
+                         *           "total": "0.00",
+                         *           "costs": {
+                         *             "units_with_cost": 0,
+                         *             "units_without_cost": 0,
+                         *             "revenue_with_cost": "0.00",
+                         *             "cost": "0.00",
+                         *             "profit": null,
+                         *             "margin_percent": null
+                         *           }
                          *         }
                          *       ],
                          *       "top_products": [
@@ -787,7 +812,15 @@ export interface paths {
                          *           "product_id": "6f1c3f0e-6a0a-4a52-9d4a-0f3c3a1d2b10",
                          *           "product_name": "Camiseta",
                          *           "units": 3,
-                         *           "revenue": "150.00"
+                         *           "revenue": "150.00",
+                         *           "costs": {
+                         *             "units_with_cost": 2,
+                         *             "units_without_cost": 1,
+                         *             "revenue_with_cost": "100.00",
+                         *             "cost": "60.00",
+                         *             "profit": "40.00",
+                         *             "margin_percent": "40.00"
+                         *           }
                          *         }
                          *       ]
                          *     }
@@ -972,6 +1005,9 @@ export interface components {
             discount: components["schemas"]["Money"];
             shipping_fee: components["schemas"]["Money"];
             average_order_value: string | null;
+            /** @description Units sold. */
+            units: number;
+            costs: components["schemas"]["SalesCosts"];
             by_status: {
                 status: components["schemas"]["OrderStatus"];
                 orders: number;
@@ -983,6 +1019,7 @@ export interface components {
                 date: string;
                 orders: number;
                 total: components["schemas"]["Money"];
+                costs: components["schemas"]["SalesCosts"];
             }[];
             top_products: {
                 /** Format: uuid */
@@ -990,8 +1027,21 @@ export interface components {
                 product_name: string;
                 units: number;
                 revenue: components["schemas"]["Money"];
+                costs: components["schemas"]["SalesCosts"];
             }[];
         };
+        /** @description Null when the membership cannot read catalog costs. */
+        SalesCosts: {
+            units_with_cost: number;
+            units_without_cost: number;
+            revenue_with_cost: components["schemas"]["Money"];
+            cost: components["schemas"]["Money"];
+            /** @description Null without any unit with cost. */
+            profit: components["schemas"]["SignedDecimal"];
+            /** @description `profit / revenue_with_cost` in percent; null without revenue. */
+            margin_percent: components["schemas"]["SignedDecimal"];
+        } | null;
+        SignedDecimal: string | null;
         Error: {
             error: {
                 code: string;
