@@ -128,3 +128,18 @@ describe('VariantTable — coluna Estoque', () => {
     ])
   })
 })
+
+describe('VariantTable — tom da cor', () => {
+  it('a bolinha acompanha o nome só nas opções com tom', () => {
+    const options = [
+      { name: 'Tamanho', value: 'M' },
+      { name: 'Cor', value: 'Azul', color: '#1d4e89' },
+    ]
+    const { container } = table({ items: [variant({ options })] })
+    const swatches = container.querySelectorAll<HTMLElement>('[data-tone]')
+    expect([...swatches].map((item) => item.dataset.tone)).toEqual(['#1d4e89'])
+    expect(swatches[0].getAttribute('aria-hidden')).toBe('true')
+    expect(swatches[0].style.backgroundColor).toBe('rgb(29, 78, 137)')
+    expect(screen.getByText(/Cor: Azul/)).toBeTruthy()
+  })
+})

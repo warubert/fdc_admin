@@ -1209,6 +1209,8 @@ export interface components {
             options: {
                 name: string;
                 value: string;
+                /** @description Shared by every variant of the product with this name and value. Absent keeps the stored color; null clears it. Returned in lowercase. */
+                color?: string | null;
             }[];
         };
         Variant: components["schemas"]["VariantInput"] & {
