@@ -237,6 +237,7 @@ export interface paths {
                          *           "created_at": 1798511878,
                          *           "draft": {
                          *             "body": "Corpo",
+                         *             "show_in_menu": false,
                          *             "seo": {
                          *               "description": null,
                          *               "title": null
@@ -247,6 +248,7 @@ export interface paths {
                          *           "is_live": true,
                          *           "published": {
                          *             "body": "Corpo",
+                         *             "show_in_menu": false,
                          *             "seo": {
                          *               "description": null,
                          *               "title": null
@@ -360,6 +362,7 @@ export interface paths {
                          *       "created_at": 1798511878,
                          *       "draft": {
                          *         "body": "Corpo",
+                         *         "show_in_menu": false,
                          *         "seo": {
                          *           "description": null,
                          *           "title": null
@@ -370,6 +373,7 @@ export interface paths {
                          *       "is_live": true,
                          *       "published": {
                          *         "body": "Corpo",
+                         *         "show_in_menu": false,
                          *         "seo": {
                          *           "description": null,
                          *           "title": null
@@ -427,6 +431,7 @@ export interface paths {
                          *       "created_at": 1798511878,
                          *       "draft": {
                          *         "body": "Corpo",
+                         *         "show_in_menu": false,
                          *         "seo": {
                          *           "description": null,
                          *           "title": null
@@ -437,6 +442,7 @@ export interface paths {
                          *       "is_live": true,
                          *       "published": {
                          *         "body": "Corpo",
+                         *         "show_in_menu": false,
                          *         "seo": {
                          *           "description": null,
                          *           "title": null
@@ -3296,11 +3302,15 @@ export interface components {
             title: string;
             body: string;
             seo?: components["schemas"]["Seo"];
+            /** @description Lists the page in the store menu. Omitted keeps the current choice; a new page starts out of the menu. */
+            show_in_menu?: boolean;
         };
         PageContent: {
             title: string;
             body: string;
             seo: components["schemas"]["Seo"];
+            /** @description Takes effect in the store when this version is published. */
+            show_in_menu: boolean;
         };
         Page: {
             /** Format: uuid */

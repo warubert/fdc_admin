@@ -6,7 +6,7 @@ const BASE = '/api/v1/admin/storefront/pages'
 const dto = {
   id: 'p1',
   slug: 'trocas',
-  draft: { title: 'T', body: 'B', seo: {} },
+  draft: { title: 'T', body: 'B', seo: {}, show_in_menu: true },
   published: null,
   status: 'scheduled',
   scheduled_start_at: 10,
@@ -19,7 +19,13 @@ const dto = {
   created_at: 1,
   updated_at: 2,
 }
-const input = { slug: 'trocas', title: 'T', body: 'B', seo: { title: null, description: null } }
+const input = {
+  slug: 'trocas',
+  title: 'T',
+  body: 'B',
+  seo: { title: null, description: null },
+  showInMenu: true,
+}
 const gateway = (...replies: Parameters<typeof stubFetch>) => {
   const stub = stubFetch(...replies)
   return { ...stub, api: createHttpContentGateway(stub.options) }
@@ -42,10 +48,20 @@ describe('gateway: páginas', () => {
   it.each([
     ['status', { ...dto, status: 'x' }],
     ['is_live', { ...dto, is_live: 'x' }],
+    ['show_in_menu', { ...dto, draft: { ...dto.draft, show_in_menu: 'x' } }],
     ['janela', { ...dto, scheduled_start_at: 'x' }],
   ])('recusa %s fora do contrato', async (_, body) => {
     const { api } = gateway({ body })
     expect(await api.getPage('p1')).toEqual({ ok: false, error: { kind: 'unexpected' } })
+  })
+
+  it('lê a escolha do menu; de um backend anterior, fora do menu', async () => {
+    const before = { title: 'T', body: 'B', seo: {} }
+    const { api } = gateway({ body: { ...dto, published: before } })
+    expect(await api.getPage('p1')).toMatchObject({
+      ok: true,
+      value: { draft: { showInMenu: true }, published: { showInMenu: false } },
+    })
   })
 
   it('cria, salva, publica, agenda, retira e exclui nas rotas certas', async () => {
@@ -71,7 +87,8 @@ describe('gateway: páginas', () => {
       `POST ${BASE}/p1/unpublish`,
       `DELETE ${BASE}/p1`,
     ])
-    expect(JSON.parse(sent[0].text)).toEqual(input)
+    const { showInMenu, ...rest } = input
+    expect(JSON.parse(sent[0].text)).toEqual({ ...rest, show_in_menu: showInMenu })
     expect(JSON.parse(sent[3].text)).toEqual({ starts_at: 10, ends_at: null })
   })
 

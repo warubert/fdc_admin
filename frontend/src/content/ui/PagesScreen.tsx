@@ -17,12 +17,15 @@ import {
 import { useAppDispatch, useAppSelector } from '../../store/hooks'
 import { CONTENT_PAGE_SIZE, loadPages } from '../application/pageThunks'
 import type { ContentError } from '../domain/contentError'
+import { pagePlacement } from '../domain/page'
 import type { PublicationStatus } from '../domain/publication'
 import { selectPages } from '../state/contentSelectors'
 import { contentErrorText } from './contentMessages'
 import { NEW_PAGE_PATH, pagePath, PAGES_PATH } from './contentRoute'
 import { FILTERS_CLASS, MESSAGE_LINK_CLASS } from './contentStyles'
 import { STATUS_LABELS, STATUS_OPTIONS } from './statusLabels'
+
+const PLACEMENT_LABELS = { menu: 'Menu', footer: 'Rodapé', none: '—' } as const
 
 export function PagesScreen() {
   const canRead = useAppSelector(selectCanReadStorefront)
@@ -79,6 +82,7 @@ function Content() {
         { label: 'Endereço', cell: (page) => `/${page.slug}` },
         { label: 'Situação', cell: (page) => STATUS_LABELS[page.status] },
         { label: 'No ar', cell: (page) => (page.isLive ? 'No ar' : 'Fora do ar') },
+        { label: 'Aparece em', cell: (page) => PLACEMENT_LABELS[pagePlacement(page) ?? 'none'] },
         { label: 'Atualizada em', cell: (page) => formatStoreUnix(page.updatedAt, timeZone) },
       ]}
       page={address.page}

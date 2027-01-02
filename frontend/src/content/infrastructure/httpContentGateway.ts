@@ -108,8 +108,11 @@ function parsePublishable(data: Record<string, unknown>) {
 
 function parsePageContent(data: unknown): PageContent | null {
   if (!isRecord(data) || !isText(data.title) || !isText(data.body)) return null
+  // Ausente em backend anterior à ADR-041.
+  const showInMenu = data.show_in_menu ?? false
+  if (typeof showInMenu !== 'boolean') return null
   const seo = parseSeo(data.seo)
-  return seo && { title: data.title, body: data.body, seo }
+  return seo && { title: data.title, body: data.body, seo, showInMenu }
 }
 
 function parsePage(data: unknown): Page | null {
@@ -126,6 +129,7 @@ const pageBody = (input: PageInput): Schemas['PageInput'] => ({
   title: input.title,
   body: input.body,
   seo: { title: input.seo.title, description: input.seo.description },
+  show_in_menu: input.showInMenu,
 })
 
 const scheduleBody = (schedule: Schedule): Schemas['Schedule'] => ({

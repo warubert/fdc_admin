@@ -1,10 +1,10 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 
 import { Field } from '../../shared/ui/Field'
 import { useDirtyReport } from '../../shared/ui/useDirtyReport'
-import { buttonClass, formErrorClass } from '../../shared/ui/styles'
+import { buttonClass, fieldClass, fieldHintClass, formErrorClass } from '../../shared/ui/styles'
 import { useDraftForm } from '../../shared/ui/useDraftForm'
 import { PAGE_LIMITS, validatePageDraft, type PageDraft } from '../domain/page'
 import { SLUG_LOCKED } from './contentMessages'
@@ -32,7 +32,8 @@ export function PageForm({
 }) {
   const { draft, set, errors, dirty, submit, formRef } = useDraftForm(initial, validatePageDraft)
   useDirtyReport(dirty, onDirtyChange)
-  const field = (key: keyof PageDraft, label: string, multiline?: boolean) => (
+  const menuHint = useId()
+  const field = (key: keyof typeof PAGE_LIMITS, label: string, multiline?: boolean) => (
     <Field
       label={label}
       value={draft[key]}
@@ -60,6 +61,21 @@ export function PageForm({
       />
       {field('title', 'Título')}
       {field('body', 'Conteúdo', true)}
+      <div className={fieldClass}>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={draft.showInMenu}
+            aria-describedby={menuHint}
+            onChange={(event) => set('showInMenu', event.target.checked)}
+          />
+          Mostrar no menu
+        </label>
+        <p id={menuHint} className={fieldHintClass}>
+          Coloca a página no menu do topo da loja. Desmarcada, ela aparece no rodapé. Vale depois de
+          publicar.
+        </p>
+      </div>
       {field('seoTitle', 'Título para buscadores')}
       {field('seoDescription', 'Descrição para buscadores')}
       {message && (

@@ -10,13 +10,27 @@ import {
   type PageDraft,
 } from './page'
 
-const valid: PageDraft = { slug: 'trocas', title: 'T', body: 'B', seoTitle: '', seoDescription: '' }
+const valid: PageDraft = {
+  slug: 'trocas',
+  title: 'T',
+  body: 'B',
+  seoTitle: '',
+  seoDescription: '',
+  showInMenu: true,
+}
 const long = (size: number) => 'a'.repeat(size)
 
 describe('página', () => {
   it('aceita o rascunho válido e começa vazia', () => {
     expect(validatePageDraft(valid)).toEqual({})
-    expect(Object.values(emptyPageDraft()).join('')).toBe('')
+    expect(emptyPageDraft()).toEqual({
+      slug: '',
+      title: '',
+      body: '',
+      seoTitle: '',
+      seoDescription: '',
+      showInMenu: false,
+    })
     expect(pageDraftFrom(page()).slug).toBe('trocas')
   })
 
@@ -40,6 +54,7 @@ describe('página', () => {
       title: 'T',
       body: 'B',
       seo: { title: null, description: null },
+      showInMenu: true,
     })
   })
 
@@ -54,6 +69,9 @@ describe('página', () => {
     expect(hasUnpublishedPageChanges(publishedPage())).toBe(false)
     expect(
       hasUnpublishedPageChanges(publishedPage({ draft: { ...page().draft, body: 'novo' } })),
+    ).toBe(true)
+    expect(
+      hasUnpublishedPageChanges(publishedPage({ draft: { ...page().draft, showInMenu: true } })),
     ).toBe(true)
   })
 })
