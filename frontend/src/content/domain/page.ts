@@ -6,6 +6,8 @@ export interface PageContent {
   readonly title: string
   readonly body: string
   readonly seo: Seo
+  /** Menu do topo da loja; fora dele, a página aparece no rodapé (ADR-041). */
+  readonly showInMenu: boolean
 }
 
 export interface Page {
@@ -27,6 +29,7 @@ export interface PageInput {
   readonly title: string
   readonly body: string
   readonly seo: Seo
+  readonly showInMenu: boolean
 }
 
 export interface PageDraft {
@@ -35,6 +38,7 @@ export interface PageDraft {
   body: string
   seoTitle: string
   seoDescription: string
+  showInMenu: boolean
 }
 
 export type PageErrors = Partial<Record<keyof PageDraft, string>>
@@ -45,6 +49,7 @@ export const emptyPageDraft = (): PageDraft => ({
   body: '',
   seoTitle: '',
   seoDescription: '',
+  showInMenu: false,
 })
 
 export const pageDraftFrom = (page: Page): PageDraft => ({
@@ -53,6 +58,7 @@ export const pageDraftFrom = (page: Page): PageDraft => ({
   body: page.draft.body,
   seoTitle: page.draft.seo.title ?? '',
   seoDescription: page.draft.seo.description ?? '',
+  showInMenu: page.draft.showInMenu,
 })
 
 export const PAGE_LIMITS = {
@@ -65,7 +71,7 @@ export const PAGE_LIMITS = {
 
 export function validatePageDraft(draft: PageDraft): PageErrors {
   const errors: PageErrors = {}
-  for (const [key, limit] of Object.entries(PAGE_LIMITS) as [keyof PageDraft, number][]) {
+  for (const [key, limit] of Object.entries(PAGE_LIMITS) as [keyof typeof PAGE_LIMITS, number][]) {
     if (draft[key].trim().length > limit) errors[key] = `Use no máximo ${limit} caracteres.`
   }
   const slug = draft.slug.trim()
@@ -84,6 +90,7 @@ export const toPageInput = (draft: PageDraft): PageInput => ({
     title: draft.seoTitle.trim() || null,
     description: draft.seoDescription.trim() || null,
   },
+  showInMenu: draft.showInMenu,
 })
 
 /** O endereço só muda enquanto a página é rascunho (contrato). */
@@ -91,3 +98,7 @@ export const isSlugLocked = (page: Page): boolean => page.status !== 'draft'
 
 export const hasUnpublishedPageChanges = (page: Page): boolean =>
   !sameContent(page.draft, page.published)
+
+/** Onde a loja mostra a página: vale a versão publicada; fora do ar, em nenhum lugar. */
+export const pagePlacement = (page: Page): 'menu' | 'footer' | null =>
+  !page.isLive || !page.published ? null : page.published.showInMenu ? 'menu' : 'footer'

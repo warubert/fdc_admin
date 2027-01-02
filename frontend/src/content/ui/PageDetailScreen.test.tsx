@@ -91,6 +91,36 @@ describe('PageCreateScreen', () => {
   })
 })
 
+describe('Mostrar no menu (ADR-041)', () => {
+  const box = () => screen.getByRole('checkbox', { name: 'Mostrar no menu' }) as HTMLInputElement
+
+  it('nasce desmarcado e diz onde a página vai aparecer', async () => {
+    const { user, contentGateway } = await renderContent(<PageCreateScreen />)
+    fill('Endereço', 'guia')
+    fill('Título', 'Guia')
+    fill('Conteúdo', 'Texto')
+    expect(box().checked).toBe(false)
+    expect(screen.getByText(/aparece no rodapé/)).toBeTruthy()
+    await user.click(box())
+    await user.click(screen.getByRole('button', { name: 'Criar página' }))
+    expect(contentGateway.calls.createPage[0][0]).toMatchObject({ showInMenu: true })
+  })
+
+  it('a troca é uma alteração a salvar e a publicar', async () => {
+    const { user, contentGateway } = await show(publishedPage())
+    const changed = publishedPage({ draft: { ...page().draft, showInMenu: true } })
+    contentGateway.respond('savePage', contentOk(changed))
+    await screen.findByRole('checkbox', { name: 'Mostrar no menu' })
+    await user.click(box())
+    expect(screen.getByText('Salve as alterações antes de publicar.')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Salvar rascunho' }))
+    expect(await screen.findByText('Alterações não publicadas')).toBeTruthy()
+    expect(box().checked).toBe(true)
+    const published = within(screen.getByRole('region', { name: 'Publicado' }))
+    expect(published.getByText('Mostrar no menu').nextElementSibling?.textContent).toBe('Não')
+  })
+})
+
 describe('PageDetailScreen', () => {
   it('salva o rascunho e mostra as alterações sem mudar o publicado', async () => {
     const { user, contentGateway } = await show(publishedPage())

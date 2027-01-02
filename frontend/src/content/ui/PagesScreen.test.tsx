@@ -43,11 +43,26 @@ describe('PagesScreen', () => {
     expect(row.getByText('/trocas')).toBeTruthy()
     expect(row.getByText('Publicada')).toBeTruthy()
     expect(row.getByText('No ar')).toBeTruthy()
+    expect(row.getByText('Rodapé')).toBeTruthy()
     expect(contentGateway.calls.listPages[0][0]).toEqual({
       status: 'published',
       limit: 25,
       offset: 25,
     })
+  })
+
+  it('mostra onde a página publicada aparece; sem publicar, em nenhum lugar', async () => {
+    const published = { ...page().draft, showInMenu: true }
+    await show([
+      publishedPage({ id: 'a', published }),
+      page({ id: 'b', draft: { ...page().draft, title: 'Rascunho', showInMenu: true } }),
+    ])
+    const cell = (name: string) =>
+      screen.getByRole('link', { name }).closest('tr')!.querySelector('td[data-label="Aparece em"]')
+        ?.textContent
+    await screen.findByRole('link', { name: 'Rascunho' })
+    expect(cell('Trocas e devoluções')).toBe('Menu')
+    expect(cell('Rascunho')).toBe('—')
   })
 
   it('o filtro vai para o endereço', async () => {

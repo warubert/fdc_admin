@@ -26,7 +26,13 @@ function setup() {
   return { store, contentGateway, content: () => store.getState().content }
 }
 
-const input = { slug: 's', title: 't', body: 'b', seo: { title: null, description: null } }
+const input = {
+  slug: 's',
+  title: 't',
+  body: 'b',
+  seo: { title: null, description: null },
+  showInMenu: false,
+}
 
 describe('thunks de páginas', () => {
   it('lê a lista com página e filtro', async () => {

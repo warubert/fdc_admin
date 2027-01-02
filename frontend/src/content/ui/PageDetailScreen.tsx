@@ -81,6 +81,7 @@ const contentFields = (content: PageContent) =>
   [
     ['Título', content.title],
     ['Conteúdo', content.body],
+    ['Mostrar no menu', content.showInMenu ? 'Sim' : 'Não'],
     ['Título para buscadores', content.seo.title],
     ['Descrição para buscadores', content.seo.description],
   ] as const

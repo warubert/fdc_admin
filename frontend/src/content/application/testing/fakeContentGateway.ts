@@ -74,6 +74,7 @@ const pageContent: PageContent = {
   title: 'Trocas e devoluções',
   body: 'Texto da página',
   seo: { title: null, description: null },
+  showInMenu: false,
 }
 
 export function page(overrides: Partial<Page> = {}): Page {
