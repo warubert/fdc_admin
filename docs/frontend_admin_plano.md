@@ -96,7 +96,7 @@ ordens de produção, disponibilidade de material e valorização do estoque.
 | 23. Indicadores de vendas (concluída) | Painel com período (até 366 dias): quantidade, total, ticket médio, pedidos por estado e produtos mais vendidos (`GET /admin/sales/metrics`). | Valores vêm do backend, sem cálculo no cliente; nenhum rótulo sugere dinheiro recebido; período vazio é exibido sem erro. |
 | 24. Validação da Parte 2 (concluída) | Roteiro no navegador com o backend local e a loja pública: publicar, configurar frete, comprar na loja, operar o pedido no painel e conferir estoque, avisos e indicadores, nos papéis e com troca de loja. | Jornada completa da venda sem pagamento; problemas que bloqueiam corrigidos. |
 | 25. Cupons (concluída) | Área "Cupons" (`/cupons`): lista com filtro por situação e paginação, criação, edição e arquivamento (`/admin/coupons`), com datas no fuso da loja. | Área só com `promotions.read` e alterações só com `promotions.manage`; valores e datas chegam exatos à API; código repetido é indicado no campo; cupom criado no painel é aceito na loja, conta o uso e, desativado, é recusado. |
-| 26. Visão geral | Página inicial com período (mês atual por padrão), vendas, faturamento, custos, lucro estimado, margem, gráficos por dia, peças mais vendidas, dia da semana e pedidos por estado (`GET /admin/sales/metrics`). | Faturamento é o valor vendido, não o recebido; peça sem custo é contada à parte; custo e lucro só para quem lê o catálogo (ADR-042); sem `sales.orders.read` nada é consultado. |
+| 26. Visão geral (concluída) | Página inicial com período (mês atual por padrão), vendas, faturamento, custos, lucro estimado, margem, gráficos por dia, peças mais vendidas, dia da semana e pedidos por estado (`GET /admin/sales/metrics`). | Faturamento é o valor vendido, não o recebido; peça sem custo é contada à parte; custo e lucro só para quem lê o catálogo (ADR-042); sem `sales.orders.read` nada é consultado. |
 
 Seguindo o ritmo do plano existente, cada etapa deve ser dividida em sessões de
 30–60 minutos; a quantidade depende principalmente da integração e das lacunas
@@ -697,7 +697,9 @@ segunda:
 Aceite: em 18/12/2026, o lojista aprovou a etapa 8 com base no roteiro acima
 (19 de 19 linhas com o backend da `main`, inclusive as correções da unidade-base
 na seção de conversões e do sinal de volta à lista), sem apontar problemas. O
-defeito equivalente da página do produto segue pendente, fora desta etapa.
+defeito equivalente da página do produto ficou fora desta etapa; em 02/01/2027,
+duas tentativas no navegador, com login novo, abriram o produto pela lista sem
+voltar a `/produtos`.
 
 ### Evidências da etapa 9
 
